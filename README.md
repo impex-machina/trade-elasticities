@@ -28,8 +28,7 @@ pipeline:
 Outputs cover 1,240 HS4 products across 233 importers and 233 exporters,
 producing 8,128,124 (importer, exporter, HS4) cell-level γ estimates with
 standard errors. Stage 1 estimates σ for 280,649 (importer, HS4) cells
-across 234 importers (one importer present at Stage 1 has no country-pair
-γ at Stage 2b after the minimum-destinations filter).
+across 234 importers (one importer present at Stage 1 has no country-pair γ at Stage 2b after the minimum-destinations filter).
 
 The accompanying paper is in preparation; this repo will be the reference
 replication artifact when it is submitted.
@@ -125,7 +124,7 @@ it runs.
 ```
 trade-elasticities/
 ├── R/                 # estimation library (HLIML, Stage 2 solvers, SEs, CLI)
-├── scripts/           # entry points: run_estimation.R, download_outputs.R
+├── scripts/           # entry points: run_estimation.R, download_outputs.R, build_readme.R
 ├── analysis/          # master.R + 7 numbered pillar scripts (figures/tables)
 ├── validation/        # synthetic-recovery, SE Monte Carlo, Tier 4 harnesses
 ├── tests/             # testthat suite
@@ -135,8 +134,10 @@ trade-elasticities/
 │   └── manifest.csv   # the 12 published files, with SHA-256 checksums
 ├── docs/methodology/  # methodology write-up + three-pillar evidence base
 ├── inst/              # Grant & Soderbery (2024) reference PDF
+├── results/           # generated summary JSONs feeding the README build
 ├── renv.lock          # pinned package versions
-└── README.md
+├── README.template.md # README source; do not edit README.md directly
+└── README.md          # GENERATED from README.template.md + results/*.json
 ```
 
 ## Methodology
