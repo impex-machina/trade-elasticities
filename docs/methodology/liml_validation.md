@@ -1,4 +1,4 @@
-# LIML estimator validation -- August 18, 2026
+# LIML estimator validation -- September 01, 2026
 
 **Companion artifact** to `R/liml_estimator.R` and `validation/validate_liml.R`.
 
@@ -6,7 +6,7 @@ Runs the synthetic-recovery battery (Tier 1) and closed-form sanity checks (Tier
 
 ## Summary
 
-Tier 1 documents three properties of the HLIML estimator on synthetic data drawn from the Feenstra-Soderbery reduced form with cross-exporter heteroskedasticity. (1) **Estimation success rate**: min 40%, median 72%, max 96% across the (sigma, omega) parameter grid at J=25 exporters, T=30 periods. (2) **Median sigma bias conditional on success** ranges from -46% to +6% ; the worst absolute median bias on either parameter is 89% (omega, at sigma = 8, omega = 3). (3) **CI coverage**: 91% median against nominal 95%. Tier 1b shows that success rate **rises** with sample size (72% at n=150 to 99% at n=3000), consistent with a consistent estimator whose admissible-inversion rate improves with information.
+Tier 1 documents three properties of the HLIML estimator on synthetic data drawn from the Feenstra-Soderbery reduced form with cross-exporter heteroskedasticity. (1) **Estimation success rate**: min 80%, median 98%, max 100% across the (sigma, omega) parameter grid at J=25 exporters, T=30 periods. (2) **Median sigma bias conditional on success** ranges from -37% to +30%; the worst absolute median bias on either parameter is 93% (omega, at sigma = 8, omega = 3). (3) **CI coverage**: 91% median against nominal 95%. Tier 1b shows that success rate **rises** with sample size (93% at n=150 to 100% at n=3000), consistent with a consistent estimator whose admissible-inversion rate improves with information.
 
 Tier 2 confirms the algebra is correct: structural inversion round-trips to 1e-14, Fuller kappa lands in the documented range (0.9 < kappa < 5), and degenerate cells produce explicit status flags rather than silent NAs. No Tier 2 test was skipped.
 
@@ -18,18 +18,18 @@ Grid: sigma in {2, 3, 5, 8}, omega in {0.3, 1.0, 3.0}. Sample size: J=25 exporte
 
 | sigma_true | omega_true | success_rate | sigma_med | sigma_bias | omega_med | omega_bias | sigma_cov | omega_cov | med_fstat |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2.000 | 0.300 | 0.905 | 1.994 | -0.003 | 0.294 | -0.020 | 0.967 | 0.972 | 1.202 |
-| 2.000 | 1.000 | 0.955 | 2.057 | 0.028 | 0.934 | -0.066 | 0.952 | 0.937 | 1.065 |
-| 2.000 | 3.000 | 0.580 | 2.112 | 0.056 | 3.162 | 0.054 | 0.923 | 0.954 | 0.758 |
-| 3.000 | 0.300 | 0.860 | 2.991 | -0.003 | 0.283 | -0.057 | 0.971 | 0.953 | 1.194 |
-| 3.000 | 1.000 | 0.930 | 2.940 | -0.020 | 0.980 | -0.020 | 0.908 | 0.900 | 1.166 |
-| 3.000 | 3.000 | 0.690 | 2.978 | -0.007 | 2.844 | -0.052 | 0.885 | 0.914 | 0.969 |
-| 5.000 | 0.300 | 0.565 | 4.932 | -0.014 | 0.299 | -0.004 | 0.965 | 0.920 | 0.821 |
-| 5.000 | 1.000 | 0.850 | 5.113 | 0.023 | 0.840 | -0.160 | 0.936 | 0.890 | 0.973 |
-| 5.000 | 3.000 | 0.730 | 3.522 | -0.296 | 1.553 | -0.482 | 0.772 | 0.815 | 0.944 |
-| 8.000 | 0.300 | 0.405 | 7.836 | -0.021 | 0.171 | -0.432 | 0.905 | 0.901 | 0.688 |
-| 8.000 | 1.000 | 0.585 | 7.484 | -0.065 | 0.703 | -0.297 | 0.848 | 0.886 | 0.709 |
-| 8.000 | 3.000 | 0.705 | 4.300 | -0.462 | 0.344 | -0.885 | 0.670 | 0.760 | 0.818 |
+| 2.000 | 0.300 | 0.990 | 1.995 | -0.002 | 0.281 | -0.065 | 0.967 | 0.972 | 1.163 |
+| 2.000 | 1.000 | 0.975 | 2.022 | 0.011 | 0.916 | -0.084 | 0.931 | 0.927 | 1.046 |
+| 2.000 | 3.000 | 0.800 | 2.608 | 0.304 | 3.190 | 0.063 | 0.930 | 0.938 | 0.818 |
+| 3.000 | 0.300 | 1.000 | 2.988 | -0.004 | 0.242 | -0.194 | 0.971 | 0.948 | 1.176 |
+| 3.000 | 1.000 | 0.990 | 2.924 | -0.025 | 0.923 | -0.077 | 0.908 | 0.891 | 1.096 |
+| 3.000 | 3.000 | 0.885 | 3.310 | 0.103 | 2.926 | -0.025 | 0.845 | 0.887 | 0.993 |
+| 5.000 | 0.300 | 1.000 | 4.932 | -0.014 | 0.120 | -0.598 | 0.962 | 0.915 | 0.824 |
+| 5.000 | 1.000 | 0.985 | 5.010 | 0.002 | 0.602 | -0.398 | 0.924 | 0.877 | 0.955 |
+| 5.000 | 3.000 | 0.910 | 3.792 | -0.242 | 1.397 | -0.534 | 0.713 | 0.793 | 0.946 |
+| 8.000 | 0.300 | 0.995 | 7.833 | -0.021 | 0.105 | -0.649 | 0.909 | 0.874 | 0.713 |
+| 8.000 | 1.000 | 0.965 | 7.299 | -0.088 | 0.322 | -0.678 | 0.827 | 0.875 | 0.686 |
+| 8.000 | 3.000 | 0.925 | 5.027 | -0.372 | 0.207 | -0.931 | 0.555 | 0.679 | 0.821 |
 
 Bias is measured as `(median_estimate - true) / true`. Coverage is the fraction of replications where |estimate - true| <= 1.96 * SE.
 
@@ -39,15 +39,15 @@ Fixed (sigma=3, omega=1) -- the most identifiable region of the Tier 1a grid. Gr
 
 | J | T | n_obs | sigma_bias | omega_bias | success_rate |
 | --- | --- | --- | --- | --- | --- |
-| 10.000 | 15.000 | 150.000 | -0.088 | -0.188 | 0.720 |
-| 10.000 | 30.000 | 300.000 | -0.033 | -0.233 | 0.850 |
-| 25.000 | 15.000 | 375.000 | 0.050 | -0.225 | 0.810 |
-| 10.000 | 60.000 | 600.000 | -0.026 | 0.076 | 0.970 |
-| 25.000 | 30.000 | 750.000 | -0.020 | -0.049 | 0.940 |
-| 50.000 | 15.000 | 750.000 | 0.007 | -0.149 | 0.860 |
-| 25.000 | 60.000 | 1500.000 | 0.009 | -0.108 | 1.000 |
-| 50.000 | 30.000 | 1500.000 | -0.017 | 0.199 | 0.990 |
-| 50.000 | 60.000 | 3000.000 | -0.023 | -0.006 | 0.990 |
+| 10.000 | 15.000 | 150.000 | -0.118 | -0.509 | 0.930 |
+| 10.000 | 30.000 | 300.000 | 0.020 | -0.302 | 0.960 |
+| 25.000 | 15.000 | 375.000 | 0.061 | -0.388 | 0.930 |
+| 10.000 | 60.000 | 600.000 | -0.027 | -0.020 | 1.000 |
+| 25.000 | 30.000 | 750.000 | 0.004 | -0.134 | 0.990 |
+| 50.000 | 15.000 | 750.000 | 0.006 | -0.235 | 0.950 |
+| 25.000 | 60.000 | 1500.000 | 0.002 | -0.062 | 1.000 |
+| 50.000 | 30.000 | 1500.000 | -0.014 | 0.130 | 1.000 |
+| 50.000 | 60.000 | 3000.000 | -0.021 | -0.003 | 1.000 |
 
 An unbiased, consistent estimator should show median bias shrinking and success rate rising as `n_obs = J*T` grows. Pattern matches the expected consistency direction.
 
@@ -65,12 +65,14 @@ At extreme parameter values (sigma=20, omega=10, or both), the estimator is docu
 | 2.4 Fuller kappa in plausible range | PASS |
 | 2.5 Degenerate cell -> status flag, not NA | PASS |
 
-SKIPs occur when the estimator fails on the underlying simulated cell, preventing the invariance check from running. The simulated cell uses (sigma=3, omega=1, J=25, T=30, seed=20260511) -- a point in the most identifiable region of the Tier 1a grid, where Tier 1a measured a 93% success rate. The deterministic failure at this seed is consistent with the population-level success rate.
+SKIPs occur when the estimator fails on the underlying simulated cell, preventing the invariance check from running. The simulated cell uses (sigma=3, omega=1, J=25, T=30, seed=20260511) -- a point in the most identifiable region of the Tier 1a grid, where Tier 1a measured a 99% success rate. The deterministic failure at this seed is consistent with the population-level success rate.
 
 ## Reproducing
 
 ```r
 setwd('<repo_root>')
+source('R/utils_general.R')
+source('R/hs_codes.R')
 source('R/liml_estimator.R')
 source('validation/validate_liml.R')
 run_standalone_validations()
