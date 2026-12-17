@@ -54,8 +54,16 @@ GOT=$(sha256sum "$OUT/$S1" | cut -d' ' -f1)
 echo "  Stage 1 placed and verified (${GOT:0:16})"
 # (patch 0156) the released Stage-2a table too: Stage 2a takes the Stage-1 sigma, which the sigma update
 # (patches 0152-0155, the default) does not touch, so a --stage all run LOADS it and 2a stays bit-identical
+# (patch 0169) -- unless the release ran the 2a2b scope (the default since patch 0167; v0.13.0 on): its
+# published Stage-2a table is then the re-run at the updated sigma, which a run must not load as its
+# Stage-1-sigma Stage 2a. The released pass log says which; such a run re-estimates Stage 2a (~3 min), or
+# loads the Stage-1-sigma table of the run it continues, which its run sheet places in OUT_DIR.
 S2A="baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds"
-if [ -f "data/derived/stage2a/$S2A" ]; then
+PLOG="data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_sigma_update_passes.csv"
+SCOPE=$( [ -f "$PLOG" ] && awk -F, 'NR==1{for(i=1;i<=NF;i++) if($i=="scope") c=i} NR==2 && c{gsub(/"/,"",$c); print $c}' "$PLOG" || true )
+if [ "$SCOPE" = "2a2b" ]; then
+  echo "  the released Stage-2a table is the 2a2b re-run at the updated sigma (pass log scope 2a2b): NOT placed -- the run re-estimates the Stage-1-sigma Stage 2a (~3 min) unless its run sheet places one"
+elif [ -f "data/derived/stage2a/$S2A" ]; then
   cp "data/derived/stage2a/$S2A" "$OUT/"
   WANT2=$(grep "stage2a/$S2A" data/manifest.csv | grep -o '[0-9a-f]\{64\}')
   GOT2=$(sha256sum "$OUT/$S2A" | cut -d' ' -f1)

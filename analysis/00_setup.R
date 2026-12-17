@@ -421,12 +421,13 @@ stage2b_summary$sigma_update <- list(
 rm(.su_src, .su_log, .su, .g, .gs)
 
 # (patch 0168) the gamma_V refreshes after the update (patch 0165; one by default in patch 0167, two
-# since 0168) and the published gamma's own distance from its gamma_V fixed point: the run's
+# in 0168, until a stop rule since 0169) and the published gamma's own distance from its gamma_V fixed point: the run's
 # _gamma_v_refresh.csv, which the release carries beside the table since v0.13.0 (no steps
 # otherwise), and gamma_v_resid over the published rows -- since v0.13.0 the last refresh's step,
 # through v0.12.1 pass 3 against pass 2 at the Stage-1 sigma.
 .gr_log <- file.path(DERIVED_S2B, "baci_hs92_v202601_elast_country_hs4_gamma_v_refresh.csv")
 .gr <- if (file.exists(.gr_log)) data.table::fread(.gr_log) else data.table::data.table()
+if (nrow(.gr) && "refresh" %in% names(.gr)) data.table::setorderv(.gr, "refresh")   # patch 0169: in refresh order
 .gr_num <- function(z, k) { v <- if (k %in% names(z)) suppressWarnings(as.numeric(z[[k]])) else NA_real_; if (length(v) != 1L || !is.finite(v)) NA_real_ else v }
 .gr_steps <- lapply(seq_len(nrow(.gr)), function(i) {
   z <- .gr[i]
@@ -443,6 +444,14 @@ stage2b_summary$gamma_v_refresh <- list(
   resid = list(n_filled = length(.gvr), denominator = nrow(stage2b_dt), p50 = .gq(0.5), p90 = .gq(0.9), p99 = .gq(0.99),
                max = if (length(.gvr)) max(.gvr) else NA_real_, share_lt_1e2 = if (length(.gvr)) mean(.gvr < 1e-2) else NA_real_)
 )
+# (patch 0169) the stop rule the refreshes ran under -- the log's until / cap / rule_met columns since
+# patch 0169 (absent before): the tolerance, the cap, and whether the last refresh met the rule
+if (nrow(.gr) && all(c("until", "cap", "rule_met") %in% names(.gr))) {
+  .gl <- .gr[nrow(.gr)]
+  stage2b_summary$gamma_v_refresh$rule <- list(until = .gr_num(.gl, "until"), cap = .gr_num(.gl, "cap"),
+                                               met = isTRUE(as.logical(.gl$rule_met)))
+  rm(.gl)
+}
 rm(.gr_log, .gr, .gr_num, .gr_steps, .gvr, .gq)
 
 # (b) published-gamma floor. Stage 2b floors gamma at 0 for both the J

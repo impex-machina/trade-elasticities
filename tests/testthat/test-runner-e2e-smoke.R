@@ -207,8 +207,10 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   expect_equal(s2bj$sigma_update$n_shrunk, sum(pub$sigma_source == "updated_import_shrunk"))
   expect_equal(s2bj$sigma_update$shrink_b_full, 2 * 0.146 / 1.146, tolerance = 1e-9)
   expect_true(is.finite(s2bj$sigma_update$level_sigma) && s2bj$sigma_update$cells_profiled > 0)
-  # (patch 0168) the refreshes and the rules of the final pass reach the summary (two refreshes by default)
-  expect_true(isTRUE(s2bj$gamma_v_refresh$present)); expect_equal(s2bj$gamma_v_refresh$n_refresh, 2)
+  # (patch 0168) the refreshes and the rules of the final pass reach the summary; (patch 0169) under the stop
+  # rule the synthetic world stops at the first refresh, and the rule reaches the summary too
+  expect_true(isTRUE(s2bj$gamma_v_refresh$present)); expect_equal(s2bj$gamma_v_refresh$n_refresh, 1)
+  expect_equal(s2bj$gamma_v_refresh$rule$until, 0.01); expect_equal(s2bj$gamma_v_refresh$rule$cap, 8); expect_true(isTRUE(s2bj$gamma_v_refresh$rule$met))
   expect_equal(s2bj$gamma_v_refresh$resid$n_filled, sum(is.finite(pub$gamma_v_resid)))
   expect_identical(s2bj$sigma_update$scope, "2a2b"); expect_identical(s2bj$sigma_update$unprofiled, "level")
 
@@ -224,7 +226,9 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   # says the standard-error columns' state from the JSON this run wrote
   expect_match(txt, "| `gamma_exposure` | Number of moment rows that involve the row's", fixed = TRUE)
   if (identical(as.numeric(s2bj$sigma_robust$robust), 0)) expect_match(txt, "so it is `NA` throughout", fixed = TRUE)
-  expect_match(txt, "Since v0.13.0 it is the step of the last of two \u03b3_V refreshes", fixed = TRUE)   # patch 0168
+  expect_match(txt, "Since v0.13.0 it is the step of the last \u03b3_V refresh at the updated", fixed = TRUE)   # patch 0168
+  expect_match(txt, "Since v0.14.0 the refreshes run until one moves fewer than 1% of directly estimated rows", fixed = TRUE)   # patch 0169
+  expect_match(txt, "here the first already met it", fixed = TRUE)
   rtxt <- paste(readLines(rec, warn = FALSE, encoding = "UTF-8"), collapse = "\n")   # patch 0143: the record renders too
   expect_match(rtxt, "the long-form record", fixed = TRUE)
   expect_false(grepl("{{", rtxt, fixed = TRUE))

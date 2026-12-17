@@ -123,7 +123,7 @@ Stated forthrightly:
   carries that rule. The two σ columns of the table therefore rest on different
   samples (`sigma` trimmed, `sigma_stage1` untrimmed). The updated σ moves with
   the threshold as Stage 1's does (patches 0165 and 0168):
-  {{uv_threshold_phrase(SUSC_FULL, SUSC, detail = TRUE)}}. No threshold is privileged
+  {{uv_threshold_phrase(SUSC_TRIM, SUSC, detail = TRUE)}}. No threshold is privileged
   by the data, and the profile uses the panel γ is estimated on, so the shipped
   rule stays and the published level is conditional on it. These data-construction choices
   reshape the cross-exporter second moments that identify σ and ω, and

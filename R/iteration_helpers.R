@@ -476,6 +476,225 @@ gamma_v_step <- function(prev, cur) {
 }
 
 
+# ===========================================================================
+#  (patch 0169) THE gamma_V REFRESHES: A STOP RULE, AND CONTINUING A RUN
+# ===========================================================================
+# v0.13.0 ran exactly two refreshes after the sigma update and the second
+# still moved 5.8% of directly estimated rows by more than 1%. Since patch
+# 0169 the refreshes run until one meets a stop rule fixed before the run
+# (docs/next_session_queue.md), at most --stage2-gamma-v-refresh of them, and
+# --stage2b-refresh-from continues an earlier run's refreshes instead of
+# re-running them: the earlier run's update-pass table and refreshes 1..K are
+# taken from its folder once this run's rebuilt state is shown to be that
+# run's, and the refreshes go on from K + 1. The helpers below are the rule,
+# the one definition of a refresh's log row and lookup, and the checks.
+
+#' The exporter gamma_V lookup a refresh builds from the table before it (the rule of the gamma_V
+#' passes, patch 0093: directly estimated, converged, published rows with a positive gamma).
+refresh_gv_lookup <- function(tab) {
+  tab[is_estimated_row(tier, convergence) & convergence == 0L & is.finite(gamma) & gamma > 0 & is_published_row(tab),
+      .(importer = as.character(importer), exporter = as.character(exporter), good = as.character(good), gamma)]
+}
+
+#' The stop rule: fewer than `tol` of the rows AND fewer than `tol` of the cells moved by more than 1%
+#' (refresh_step()'s shares). `tol` 0 means no rule. NA shares do not meet it.
+refresh_rule_met <- function(share_rows, share_cells, tol) {
+  isTRUE(is.finite(tol) && tol > 0) && isTRUE(share_rows < tol) && isTRUE(share_cells < tol)
+}
+
+#' One row of _gamma_v_refresh.csv: refresh `r` from `prev` to `cur` (patch 0165's columns, and since
+#' patch 0169 the rule it ran under -- until, cap -- and whether this step meets it).
+refresh_log_row <- function(r, prev, cur, usable_rows, until = 0, cap = NA_integer_) {
+  st1 <- gamma_v_step(prev, cur); st <- refresh_step(prev, cur)
+  data.table::data.table(refresh = r, usable_rows = usable_rows, tier1_rows = st1[["n"]], tier1_abs_dlng_p90 = st1[["p90"]],
+                         rows = st$rows, abs_dlng_p50 = st$p50, abs_dlng_p90 = st$p90, abs_dlng_p99 = st$p99, abs_dlng_max = st$max,
+                         share_rows_gt_1pct = st$share_rows_gt_1pct, cells = st$cells, share_cells_tariff_gt_1pct = st$share_cells_tariff_gt_1pct,
+                         tariff_abs_dln_p50 = st$tariff_p50, until = until, cap = as.integer(cap),
+                         rule_met = refresh_rule_met(st$share_rows_gt_1pct, st$share_cells_tariff_gt_1pct, until))
+}
+
+#' Two tables compared row by row on a key: rows only in one, and per column the rows that differ
+#' (numbers by more than `tol` relative to max(1, |b|); anything else exactly; NA equals NA).
+compare_tables <- function(a, b, key, cols = NULL, tol = 1e-10) {
+  a <- data.table::as.data.table(a); b <- data.table::as.data.table(b)
+  if (is.null(cols)) cols <- setdiff(intersect(names(a), names(b)), key)
+  kf <- function(x) do.call(paste, c(lapply(key, function(k) as.character(x[[k]])), sep = "\r"))
+  ka <- kf(a); kb <- kf(b)
+  if (anyDuplicated(ka) || anyDuplicated(kb)) stop("compare_tables(): the key does not identify rows", call. = FALSE)
+  m <- match(ka, kb); hit <- !is.na(m)
+  bad <- stats::setNames(integer(length(cols)), cols); mx <- stats::setNames(rep(NA_real_, length(cols)), cols)
+  for (cl in cols) {
+    x <- a[[cl]][hit]; y <- b[[cl]][m[hit]]
+    if (is.numeric(x) && is.numeric(y)) {
+      same <- (is.na(x) & is.na(y)) | (!is.na(x) & !is.na(y) & x == y)
+      d <- abs(x - y) / pmax(1, abs(y)); d[same] <- 0; d[!same & (is.na(d) | is.nan(d))] <- Inf
+      bad[[cl]] <- sum(d > tol); mx[[cl]] <- if (length(d)) max(d) else 0
+    } else {
+      eq <- (is.na(x) & is.na(y)) | (!is.na(x) & !is.na(y) & as.character(x) == as.character(y))
+      bad[[cl]] <- sum(!eq)
+    }
+  }
+  list(rows_a = nrow(a), rows_b = nrow(b), only_a = sum(!hit), only_b = sum(!kb %in% ka), mismatch = bad, max_rel = mx,
+       ok = sum(!hit) == 0L && sum(!kb %in% ka) == 0L && all(bad == 0L))
+}
+
+#' The sigma of every row of a Stage-2b table against a config's lookups: the cell's first lookup row,
+#' or the fallback where the lookup has none (or one <= 1) -- the estimator's rule
+#' (R/estimate_cell_fixed_sigma.R). Rows with no finite sigma are not checked.
+sigma_matches_config <- function(tab, cfg, tol = 1e-10) {
+  sl <- cfg$sigma_lookup
+  kt <- paste(as.character(tab$importer), as.character(tab$good), sep = "\r")
+  want <- rep(NA_real_, nrow(tab))
+  if (!is.null(sl) && nrow(sl)) want <- sl$sigma[match(kt, paste(as.character(sl$importer), as.character(sl$good), sep = "\r"))]
+  fb <- is.na(want) | want <= 1
+  want[fb] <- if (is.null(cfg$sigma_fallback)) NA_real_ else cfg$sigma_fallback
+  fin <- is.finite(tab$sigma)
+  d <- abs(tab$sigma[fin] - want[fin]) / pmax(1, abs(want[fin]))
+  list(rows = nrow(tab), checked = sum(fin), bad = sum(!(d <= tol)), max_rel = if (length(d)) max(d, na.rm = TRUE) else 0)
+}
+
+#' A table after a refresh as the refresh loop holds it. A run stopped during refresh K + 1 saved it
+#' as _fixed_sigma_prerefresh<K+1>.rds; a finished run's _fixed_sigma.rds carries the columns the
+#' runner adds after the loop (sigma_source_stage1, sigma_update, sigma_stage1, sigma_source) and a
+#' filled gamma_v_resid: keep the columns of `template` (the update-pass table, which the loop's tables
+#' share), in its order, with gamma_v_resid NA as in every table the estimator returns.
+refresh_table_as_loop <- function(tab, template_names) {
+  tab <- data.table::as.data.table(tab)
+  miss <- setdiff(template_names, names(tab))
+  if (length(miss)) stop("--stage2b-refresh-from: the earlier run's final table lacks column(s) ", paste(miss, collapse = ", "), call. = FALSE)
+  out <- data.table::copy(tab[, template_names, with = FALSE])
+  if ("gamma_v_resid" %in% names(out)) data.table::set(out, j = "gamma_v_resid", value = NA_real_)
+  out
+}
+
+#' Open an earlier run's refreshes for --stage2b-refresh-from (before anything is estimated).
+#'
+#' @param dir the earlier run's --out-dir; @param cbase, rbase the basenames of this run's country and
+#'   regional output prefixes (the same flags give the same names); @param cap, tol this run's
+#'   --stage2-gamma-v-refresh and --stage2-gamma-v-refresh-until; @param scope its sigma-update scope.
+#' @return list(dir, K, log, files): K refreshes to take over, the log (in refresh order), the paths.
+refresh_continuation_open <- function(dir, cbase, rbase, cap, tol, scope = "2a2b") {
+  f <- function(base, suffix) file.path(dir, paste0(base, suffix))
+  log_p <- f(cbase, "_gamma_v_refresh.csv")
+  if (!file.exists(log_p))
+    stop(sprintf("--stage2b-refresh-from: %s has no %s -- the run made no gamma_V refresh, or none finished", dir, basename(log_p)), call. = FALSE)
+  lg <- data.table::fread(log_p)
+  need <- c("refresh", "usable_rows", "tier1_rows", "rows", "share_rows_gt_1pct", "cells", "share_cells_tariff_gt_1pct")
+  miss <- setdiff(need, names(lg))
+  if (length(miss)) stop(sprintf("--stage2b-refresh-from: %s lacks column(s) %s", basename(log_p), paste(miss, collapse = ", ")), call. = FALSE)
+  data.table::setorderv(lg, "refresh"); K <- nrow(lg)
+  if (!K || !identical(as.integer(lg$refresh), seq_len(K)))
+    stop(sprintf("--stage2b-refresh-from: %s does not hold refreshes 1..K", basename(log_p)), call. = FALSE)
+  if (K >= cap)
+    stop(sprintf("--stage2b-refresh-from: the earlier run made %d refreshes and this run allows %d (--stage2-gamma-v-refresh): nothing to continue", K, cap), call. = FALSE)
+  met <- vapply(seq_len(K), function(i) refresh_rule_met(lg$share_rows_gt_1pct[i], lg$share_cells_tariff_gt_1pct[i], tol), TRUE)
+  if (any(met))
+    stop(sprintf("--stage2b-refresh-from: refresh %d of the earlier run already meets this run's stop rule (fewer than %s of rows and of cells moved by more than 1%%), so a run under the rule stops there and its table is that refresh's: there is nothing to continue",
+                 which(met)[1L], sprintf("%g%%", 100 * tol)), call. = FALSE)
+  files <- c(update = f(cbase, "_fixed_sigma_prerefresh1.rds"), prev_k = f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", K)),
+             after_k = f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", K + 1L)), final = f(cbase, "_fixed_sigma.rds"),
+             profile = f(cbase, "_sigma_update_pass1.csv"), passes = f(cbase, "_sigma_update_passes.csv"),
+             stage1 = f(cbase, "_feenstra_sigma.rds"), stage2a = f(rbase, "_fixed_sigma.rds"), stage2a_rerun = f(rbase, "_fixed_sigma_sigmaupd1.rds"))
+  req <- c("update", "prev_k", "profile", "stage1", "stage2a", if (file.exists(files[["after_k"]])) "after_k" else "final",
+           if (identical(scope, "2a2b")) "stage2a_rerun")
+  miss <- req[!file.exists(files[req])]
+  if (length(miss))
+    stop(sprintf("--stage2b-refresh-from: %s lacks %s", dir, paste(basename(files[miss]), collapse = ", ")), call. = FALSE)
+  list(dir = dir, K = K, log = lg, files = files)
+}
+
+#' This run's Stage-1 and Stage-2a tables must be the files the earlier run used: the update pass's
+#' starting values come from the Stage-2a table, which no later check would catch.
+refresh_continuation_inputs <- function(cont, sigma_file, regional_file) {
+  h <- function(p) unname(tools::md5sum(p))
+  for (x in list(c("Stage-1", sigma_file, cont$files[["stage1"]]), c("Stage-2a", regional_file, cont$files[["stage2a"]])))
+    if (!identical(h(x[2]), h(x[3])))
+      stop(sprintf("--stage2b-refresh-from: this run's %s table (%s) is not the earlier run's (%s); copy the earlier run's table into --out-dir so this run loads it",
+                   x[1], x[2], x[3]), call. = FALSE)
+  invisible(TRUE)
+}
+
+#' The update pass under --stage2b-refresh-from: the state this run rebuilt -- the sigma profile and,
+#' under 2a2b, the Stage-2a re-run -- checked against the earlier run's records, then the earlier run's
+#' update-pass table, its sigma checked against this run's lookups. Stops on any difference.
+#' @return the update-pass table (data.table).
+refresh_continuation_update <- function(cont, cfg, prof, s2a_rerun = NULL, tol = 1e-10) {
+  say <- function(lbl, cmp) cat(sprintf("  refresh-from check, %s: %s rows here, %s there, %d / %d unmatched, largest relative difference %.2g -- %s\n", lbl,
+                                        format(cmp$rows_a, big.mark = ","), format(cmp$rows_b, big.mark = ","), cmp$only_a, cmp$only_b,
+                                        max(c(0, cmp$max_rel), na.rm = TRUE), if (cmp$ok) "same" else "DIFFERENT"))
+  old_prof <- data.table::fread(cont$files[["profile"]], colClasses = list(character = c("importer", "good")))
+  cp <- compare_tables(prof, old_prof, c("importer", "good"), tol = 1e-12)   # every column the record has; the CSV carries 15 significant digits
+  say("sigma profile", cp)
+  if (!cp$ok) stop(sprintf("--stage2b-refresh-from: the sigma profile differs from the earlier run's (%s): the resume table, Stage 1 or the flags are not that run's",
+                           paste(names(cp$mismatch)[cp$mismatch > 0L], collapse = ", ")), call. = FALSE)
+  if (!is.null(s2a_rerun)) {
+    old <- readRDS(cont$files[["stage2a_rerun"]])
+    cr <- compare_tables(finalize_saved_output(s2a_rerun), old, c("importer", "exporter", "good"), tol = tol)
+    say("Stage-2a re-run", cr)
+    if (!cr$ok) stop(sprintf("--stage2b-refresh-from: the Stage-2a re-run differs from the earlier run's %s (%s)", basename(cont$files[["stage2a_rerun"]]),
+                             paste(names(cr$mismatch)[cr$mismatch > 0L], collapse = ", ")), call. = FALSE)
+  }
+  up <- data.table::as.data.table(readRDS(cont$files[["update"]]))
+  sm <- sigma_matches_config(up, cfg, tol = tol)
+  cat(sprintf("  refresh-from check, update-pass table %s: %s rows, sigma checked on %s against this run's lookups, %d differ (largest %.2g)\n",
+              basename(cont$files[["update"]]), format(sm$rows, big.mark = ","), format(sm$checked, big.mark = ","), sm$bad, sm$max_rel))
+  if (sm$bad > 0L) stop("--stage2b-refresh-from: the earlier run's update-pass table carries a sigma this run's update does not give its cell", call. = FALSE)
+  up
+}
+
+#' The earlier run's sigma-update pass log against the row this run computed (numbers at the CSV's
+#' 15 significant digits, the rest exactly); a log the earlier run did not write is not checked.
+refresh_continuation_passes <- function(cont, su_row) {
+  p <- cont$files[["passes"]]
+  if (!file.exists(p)) { cat("  refresh-from check, sigma-update pass log: not in the earlier run's folder (not checked)\n"); return(invisible(NULL)) }
+  old <- data.table::fread(p)[update_pass == 1L]
+  new <- data.table::as.data.table(su_row)
+  cmp <- compare_tables(new, old, "update_pass", intersect(setdiff(names(new), "update_pass"), names(old)), tol = 1e-12)
+  cat(sprintf("  refresh-from check, sigma-update pass log: %s\n", if (cmp$ok) "same" else "DIFFERENT"))
+  if (!cmp$ok) stop(sprintf("--stage2b-refresh-from: the update pass's log row differs from the earlier run's (%s): the resume table is not the one that run started from",
+                            paste(names(cmp$mismatch)[cmp$mismatch > 0L], collapse = ", ")), call. = FALSE)
+  invisible(cmp)
+}
+
+#' The earlier run's tables before refreshes 1..K, copied into this run's folder beside the ones this run
+#' writes from K + 1 on, so the folder holds every table of its refresh log and can itself be continued
+#' (a run stopped during refresh K + 1 needs the table before refresh K).
+refresh_continuation_carry <- function(cont, out_base_country) {
+  K <- cont$K
+  from <- file.path(cont$dir, paste0(basename(out_base_country), sprintf("_fixed_sigma_prerefresh%d.rds", seq_len(K))))
+  to <- paste0(out_base_country, sprintf("_fixed_sigma_prerefresh%d.rds", seq_len(K)))
+  ok <- file.copy(from, to, overwrite = TRUE, copy.date = TRUE)
+  if (!all(ok)) stop("--stage2b-refresh-from: could not copy ", paste(basename(from[!ok]), collapse = ", "), " into this run's folder", call. = FALSE)
+  invisible(to)
+}
+
+#' The earlier run's refreshes 1..K: the table after refresh K, its sigma checked against this run's
+#' lookups, and refresh K's logged step recomputed from the tables before and after it; the log's rows
+#' carry this run's rule (until, cap, rule_met) from here on.
+#' @return list(cur = the table after refresh K, as the loop holds it; log = list of K log rows).
+refresh_continuation_refreshes <- function(cont, update_tab, cfg, until, cap, tol = 1e-10) {
+  K <- cont$K
+  prev_k <- if (K == 1L) update_tab else data.table::as.data.table(readRDS(cont$files[["prev_k"]]))
+  stopped <- file.exists(cont$files[["after_k"]])
+  cur <- if (stopped) data.table::as.data.table(readRDS(cont$files[["after_k"]])) else refresh_table_as_loop(readRDS(cont$files[["final"]]), names(update_tab))
+  sm <- sigma_matches_config(cur, cfg, tol = tol)
+  if (sm$bad > 0L) stop("--stage2b-refresh-from: the earlier run's table after refresh ", K, " carries a sigma this run's update does not give its cell", call. = FALSE)
+  row_k <- refresh_log_row(K, prev_k, cur, usable_rows = nrow(refresh_gv_lookup(prev_k)), until = until, cap = cap)
+  cols <- intersect(setdiff(names(cont$log), c("refresh", "until", "cap", "rule_met")), names(row_k))   # the step, not the rule it ran under
+  cmp <- compare_tables(row_k, cont$log[K], "refresh", cols, tol = 1e-12)
+  cat(sprintf("  refresh-from check, refresh %d (%s -> %s): sigma checked on %s rows; the logged step %s\n", K, basename(cont$files[["prev_k"]]),
+              basename(if (stopped) cont$files[["after_k"]] else cont$files[["final"]]), format(sm$checked, big.mark = ","),
+              if (cmp$ok) "reproduces" else "DOES NOT reproduce"))
+  if (!cmp$ok) stop(sprintf("--stage2b-refresh-from: refresh %d's logged step is not the step between the earlier run's tables (%s)", K,
+                            paste(names(cmp$mismatch)[cmp$mismatch > 0L], collapse = ", ")), call. = FALSE)
+  lg <- data.table::copy(cont$log)
+  u <- as.numeric(until); cp <- as.integer(cap)   # set(), not j: a log of patch 0169 has columns of these names
+  data.table::set(lg, j = "until", value = rep(u, K)); data.table::set(lg, j = "cap", value = rep(cp, K))
+  data.table::set(lg, j = "rule_met", value = vapply(seq_len(K), function(i) refresh_rule_met(lg$share_rows_gt_1pct[i], lg$share_cells_tariff_gt_1pct[i], u), TRUE))
+  list(cur = cur, log = lapply(seq_len(K), function(i) lg[i]))
+}
+
+
 #' Initialize country-level starting values from regional estimates.
 #'
 #' Creates a lookup table mapping (region, product) -> (sigma, gamma)

@@ -461,6 +461,14 @@ pick_latest <- function(prefix, res = r) {
   k <- keys[which.max(vapply(keys, ver, 0))]
   list(data = res[[k]], key = k)
 }
+# (patch 0169) the newest census of a prefix that carries `field` (a release run may skip a diagnostic:
+# v0.14.0's full-data census has the refreshes but no trim grid, which stays the v0.13.0 run's)
+pick_latest_with <- function(prefix, field, res = r) {
+  keys <- grep(sprintf("^%s_v[0-9]{3,4}$", prefix), names(res), value = TRUE)
+  keys <- keys[vapply(keys, function(k) length(res[[k]][[field]]) > 0L, TRUE)]
+  if (!length(keys)) return(NULL)
+  pick_latest(prefix, res = res[keys])
+}
 window_drift_clause <- function(p) {
   if (is.null(p)) return("")
   z <- req(req(p$data, "quantities"), "cell_tariff")
@@ -599,16 +607,30 @@ product_table_section <- function(ps, sigma_fallback, pw = NULL, update_present 
   # the priors, which is no guide to the table's uncertainty. The independent
   # periods' gap below is.
   gap <- ""
-  across <- if (is.null(el)) "" else sprintf(" (%s and %s between 1995\u20132009 and 2010\u20132024)", sp(el, "gamma_median"), sp(el, "opt_tariff_median"))
+  # (patch 0169) since v0.12.0 the census's early/late rows are the two windows of the window census -- each
+  # period's own Stage 1, 2a and 2b -- not halves on the full-panel Stage 1, as this sentence said: when the
+  # runs are the same, their numbers are quoted once, in the window sentence below, and only the odd/even
+  # halves are said to share the full-panel inputs (under 2a2b their final priors are re-estimated, on the
+  # full panel's regional data, at each half's updated sigma)
+  .dir <- function(p) tolower(gsub("[\\\\/]+", "/", sub("[\\\\/]+$", "", p)))
+  same_windows <- !is.null(el) && !is.null(pw) && length(unlist(el$paths)) == 2L && !is.null(pw$meta$w0) && !is.null(pw$meta$w1) &&
+    identical(.dir(sub("[\\\\/][^\\\\/]*$", "", unlist(el$paths))), .dir(c(pw$meta$w0, pw$meta$w1)))
+  across <- if (is.null(el) || same_windows) "" else sprintf(" (%s and %s between 1995\u20132009 and 2010\u20132024)", sp(el, "gamma_median"), sp(el, "opt_tariff_median"))
   # (patch 0168) rows carried across a re-estimation (analysis/product_summary.R --carried-release): say whose they are
   cf <- ps$meta$reproducibility_carried_from
-  if (is.list(cf) && !is.null(cf$release) && nzchar(cf$release))
+  carried <- is.list(cf) && !is.null(cf$release) && nzchar(cf$release)
+  if (carried)
     across <- paste0(across, sprintf("; measured on the 2%% runs of the %s configuration and carried, not re-measured, to this table", cf$release))
+  share <- if (is.null(el) || same_windows)
+    "but the two halves share the full-panel Stage 1 and draw their Stage-2a priors from the full panel's regional data"
+  else "but those halves share the full-panel Stage 1 (the odd/even halves also its Stage-2a priors)"
+  hash <- if (!is.null(pw) && length(pw$shared_inputs)) "; a hash check of the runs' inputs in `docs/results/product_window_census.md`" else ""   # patch 0169: only when the census checked them
   indep <- " A test on independently estimated periods is pending."
   if (!is.null(pw)) {
     r <- req(pw, "reproducibility")
-    indep <- sprintf(" Estimated independently on 1995\u20132009 and on 2010\u20132024 -- each period's own Stage 1, Stage 2a and Stage 2b, on the same %d products -- product medians correlate at %s for \u03b3 and %s for `opt_tariff`; by the rule fixed in patch 0130 that is \"%s\" (`docs/results/product_window_census.md`).",
-                     as.integer(req(req(r, "gamma_median"), "products")), sp(r, "gamma_median"), sp(r, "opt_tariff_median"), req(pw, "reading"))
+    indep <- sprintf(" Estimated independently on 1995\u20132009 and on 2010\u20132024 -- each period's own Stage 1, Stage 2a and Stage 2b, on the same %d products%s -- product medians correlate at %s for \u03b3 and %s for `opt_tariff`; by the rule fixed in patch 0130 that is \"%s\" (`docs/results/product_window_census.md`).",
+                     as.integer(req(req(r, "gamma_median"), "products")), if (carried && same_windows) sprintf(", in the same %s runs", cf$release) else "",
+                     sp(r, "gamma_median"), sp(r, "opt_tariff_median"), req(pw, "reading"))
     # (patch 0131) the independent periods' level gap: the scale of uncertainty for the table's values
     gg <- r$gamma_median$gap_median; g9 <- r$gamma_median$gap_p90; og <- r$opt_tariff_median$gap_median; o9 <- r$opt_tariff_median$gap_p90
     if (!is.null(gg) && !is.null(g9) && !is.null(og) && !is.null(o9)) {
@@ -644,13 +666,13 @@ product_table_section <- function(ps, sigma_fallback, pw = NULL, update_present 
                  "`trade` (the sum of `avg_trade`). It is the level the estimates support: at known truth the pipeline recovers differences between products, ",
                  "weakly those between importers within a product, and not those between exporters within a cell (Known limitations). ",
                  "On a 2%% product subsample (%d products) the product medians hardly depend on which half of the Stage-2b data is used -- Spearman %s for ",
-                 "\u03b3 and %s for `opt_tariff` between odd and even years%s%s -- but those halves share the full-panel Stage 1 (the odd/even halves also its ",
-                 "Stage-2a priors), from which a product's median is mostly built, so they do not show that product differences reproduce in independent data ",
-                 "(`docs/results/product_summary_census.md`; a hash check in `docs/results/product_window_census.md`).%s ",
+                 "\u03b3 and %s for `opt_tariff` between odd and even years%s%s -- %s, ",
+                 "from which a product's median is mostly built, so they do not show that product differences reproduce in independent data ",
+                 "(`docs/results/product_summary_census.md`%s).%s ",
                  "%s%s Read `good` as character; the table carries no interval columns, because ",
                  "resampling importers leaves the product prior -- a product's main source of uncertainty -- untouched."),
           format_int(as.integer(req(req(ps, "meta"), "products"))), as.integer(req(req(oe, "gamma_median"), "products")),
-          sp(oe, "gamma_median"), sp(oe, "opt_tariff_median"), across, gap, indep, sigma_sentence, own_note)
+          sp(oe, "gamma_median"), sp(oe, "opt_tariff_median"), across, gap, share, hash, indep, sigma_sentence, own_note)
 }
 routing_bullet <- function(kr, ab = NULL) {
   if (is.null(kr)) return("")
@@ -930,9 +952,18 @@ gvr_resid <- function(s2b, key) {
   g <- s2b[["gamma_v_refresh"]]; v <- if (is.null(g) || is.null(g[["resid"]])) NULL else g[["resid"]][[key]]
   v <- suppressWarnings(as.numeric(v)); if (length(v) != 1L || !is.finite(v)) NA_real_ else v
 }
-num_word <- function(n) if (length(n) == 1L && n %in% 1:5) c("one", "two", "three", "four", "five")[n] else format(n)
+num_word <- function(n) if (length(n) == 1L && n %in% 1:10) c("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")[n] else format(n)   # patch 0169: to ten (the cap is eight)
 .p1 <- function(v) if (is.na(v)) "n/a" else format_prop_pct(v)
 .g2 <- function(v) if (is.na(v)) "n/a" else formatC(v, digits = 2, format = "g")
+# (patch 0169) the stop rule the refreshes ran under (00_setup.R's gamma_v_refresh$rule; absent before 0169 or with no rule)
+gvr_rule <- function(s2b) {
+  g <- s2b[["gamma_v_refresh"]]; ru <- if (is.null(g)) NULL else g[["rule"]]
+  if (is.null(ru) || !length(ru)) return(NULL)
+  u <- suppressWarnings(as.numeric(ru[["until"]])); cp <- suppressWarnings(as.numeric(ru[["cap"]]))
+  if (length(u) != 1L || !is.finite(u) || u <= 0) return(NULL)
+  list(until = u, cap = if (length(cp) == 1L && is.finite(cp)) as.integer(cp) else NA_integer_, met = isTRUE(as.logical(ru[["met"]])))
+}
+.tol_pct <- function(u) sprintf("%g%%", 100 * u)
 scope_2a2b <- function(s2b) identical(su_str(s2b, "scope"), "2a2b")
 unprof_level <- function(s2b) identical(su_str(s2b, "unprofiled"), "level") && !is.na(su_field(s2b, "cells_unprofiled_level"))
 no_stage1_rows <- function(s2b) isTRUE(su_field(s2b, "n_stage1") == 0)
@@ -944,6 +975,8 @@ overview_update_tail <- function(s2b) {
   n <- gvr_n(s2b)
   if (n == 0L) return(if (scope_2a2b(s2b)) ", Stage 2a re-run at that \u03c3, and a final Stage-2b pass at it" else ", and a final Stage-2b pass at that \u03c3")
   runs <- sprintf("%s times, the last %s with the exporter \u03b3_V lookup rebuilt from the table before each", num_word(n + 1L), num_word(n))
+  ru <- gvr_rule(s2b)   # patch 0169
+  if (!is.null(ru)) runs <- sprintf("%s, until one moves fewer than %s of directly estimated rows and of cells' `opt_tariff` by more than 1%%", runs, .tol_pct(ru$until))
   if (scope_2a2b(s2b)) return(sprintf("; since v0.13.0 Stage 2a is re-run at that \u03c3 and Stage 2b then runs at it %s", runs))
   sprintf(", and Stage 2b at that \u03c3 %s", runs)
 }
@@ -951,8 +984,11 @@ overview_update_tail <- function(s2b) {
 sigma_row_pass_tail <- function(s2b) {
   n <- gvr_n(s2b)
   if (!scope_2a2b(s2b) && n == 0L) return("")
+  ru <- gvr_rule(s2b)   # patch 0169
   parts <- c(if (scope_2a2b(s2b)) "after Stage 2a has been re-run at the region medians of the updated \u03c3 and the priors rebuilt from it",
-             if (n > 0L) sprintf("followed by %s \u03b3_V refresh%s", num_word(n), if (n > 1L) "es" else ""))
+             if (n > 0L && is.null(ru)) sprintf("followed by %s \u03b3_V refresh%s", num_word(n), if (n > 1L) "es" else ""),
+             if (n > 0L && !is.null(ru)) sprintf("followed by \u03b3_V refreshes \u2014 since v0.14.0 until one moves fewer than %s of rows and of cells' `opt_tariff` by more than 1%%, %s in this release",
+                                                  .tol_pct(ru$until), num_word(n)))
   sprintf(" (since v0.13.0 %s%s)", paste(parts, collapse = ", "), if (n > 0L) "; see `gamma_v_resid`" else "")
 }
 # the `sigma` row: who carries which sigma
@@ -982,26 +1018,39 @@ profile_method_phrase <- function(p) {
   sprintf("since v0.13.0 in closed form: at fixed \u03b3 the import residual is linear in 1/(\u03c3 \u2212 1), so the minimiser is a one-regressor weighted least squares, with the grid search kept as the fallback where the objective is not of that form; on the 2%% subsample the two give the same status on %s of %s cells and agree to %s in ln(\u03c3 \u2212 1) (`docs/results/sigma_update_sensitivity_census.md`); through v0.12.1 a 240-point log grid from 1.02 to the cap, then `optimize()`",
           format_int(agree), format_int(n), formatC(as.numeric(req(pm, "max_abs_dln")), digits = 1, format = "e"))
 }
-# the `gamma_v_resid` row since v0.12.0
-gvr_row_tail <- function(s2b) {
+# the `gamma_v_resid` row since v0.12.0; (patch 0169) `census` is the full-data sensitivity census the
+# refresh steps are recorded in (SUSC_FULL; through 0168 the path was the v0.13.0 one, typed)
+gvr_row_tail <- function(s2b, census = NULL) {
   n <- gvr_n(s2b)
   if (n == 0L)
     return(" Since v0.12.0 the column is carried over from the \u03b3_V-final table (pass 3 against pass 2, at the \u03c3 before the update): the published \u03b3 comes from one more pass at the updated \u03c3, run with the same \u03b3_V inputs as pass 3, so the column describes the iteration the published \u03b3 started from, not the published \u03b3's own distance from a fixed point.")
-  ord <- c("the first", "the second", "the third", "the fourth", "the fifth")
+  ord <- c("the first", "the second", "the third", "the fourth", "the fifth", "the sixth", "the seventh", "the eighth", "the ninth", "the tenth")
   steps <- vapply(seq_len(n), function(i) {
     if (i == 1L) sprintf("%s moved %s of directly estimated rows by more than 1%% and the `opt_tariff` of %s of cells", if (n == 1L) "it" else ord[1L],
                          .p1(gvr_step(s2b, 1L, "share_rows_gt_1pct")), .p1(gvr_step(s2b, 1L, "share_cells_tariff_gt_1pct")))
-    else sprintf("%s %s and %s", ord[min(i, 5L)], .p1(gvr_step(s2b, i, "share_rows_gt_1pct")), .p1(gvr_step(s2b, i, "share_cells_tariff_gt_1pct")))
+    else sprintf("%s %s and %s", if (i <= length(ord)) ord[i] else sprintf("refresh %d", i), .p1(gvr_step(s2b, i, "share_rows_gt_1pct")), .p1(gvr_step(s2b, i, "share_cells_tariff_gt_1pct")))
   }, "")
-  sprintf(paste0(" In v0.12.0\u2013v0.12.1 the column was carried over from the \u03b3_V-final table (pass 3 against pass 2, at the \u03c3 before the update), so it did not describe the published \u03b3, which came from one more pass at the updated \u03c3 with pass 3's \u03b3_V inputs. ",
-                 "Since v0.13.0 it is the step of %s at the updated \u03c3 \u2014 a Stage-2b pass with the exporter \u03b3_V lookup rebuilt from the table before it \u2014 ",
-                 "so it measures the published \u03b3 against the table one refresh earlier: filled on %s rows, median %s, p90 %s, p99 %s, below 0.01 on %s. ",
-                 "%s (`docs/results/sigma_update_sensitivity_census_v0130.md`)%s: read a large value as unsettled, as above."),   # patch 0168
-          if (n == 1L) "the \u03b3_V refresh" else sprintf("the last of %s \u03b3_V refreshes", num_word(n)),
-          format_int(gvr_resid(s2b, "n_filled")), .g2(gvr_resid(s2b, "p50")), .g2(gvr_resid(s2b, "p90")), .g2(gvr_resid(s2b, "p99")),
-          .p1(gvr_resid(s2b, "share_lt_1e2")),
-          if (n == 1L) paste0("The refresh: ", steps) else paste0("The refreshes contract \u2014 ", paste(steps, collapse = ", ")),
-          if (n == 1L) ", and the published \u03b3 is not at its fixed point" else " \u2014 but the published \u03b3 is not at its fixed point")
+  doc <- sprintf("`docs/results/%s.md`", if (!is.null(census) && !is.null(census$key)) census$key else "sigma_update_sensitivity_census_v0130")
+  ru <- gvr_rule(s2b)
+  head <- sprintf(paste0(" In v0.12.0\u2013v0.12.1 the column was carried over from the \u03b3_V-final table (pass 3 against pass 2, at the \u03c3 before the update), so it did not describe the published \u03b3, which came from one more pass at the updated \u03c3 with pass 3's \u03b3_V inputs. ",
+                         "Since v0.13.0 it is the step of %s at the updated \u03c3 \u2014 a Stage-2b pass with the exporter \u03b3_V lookup rebuilt from the table before it \u2014 ",
+                         "so it measures the published \u03b3 against the table one refresh earlier: filled on %s rows, median %s, p90 %s, p99 %s, below 0.01 on %s. "),
+                  if (!is.null(ru)) "the last \u03b3_V refresh" else if (n == 1L) "the \u03b3_V refresh" else sprintf("the last of %s \u03b3_V refreshes", num_word(n)),
+                  format_int(gvr_resid(s2b, "n_filled")), .g2(gvr_resid(s2b, "p50")), .g2(gvr_resid(s2b, "p90")), .g2(gvr_resid(s2b, "p99")),
+                  .p1(gvr_resid(s2b, "share_lt_1e2")))
+  if (is.null(ru))   # the v0.13.0 wording: a fixed number of refreshes (patches 0167-0168)
+    return(paste0(head, sprintf("%s (%s)%s: read a large value as unsettled, as above.",   # patch 0168
+                                if (n == 1L) paste0("The refresh: ", steps) else paste0("The refreshes contract \u2014 ", paste(steps, collapse = ", ")), doc,
+                                if (n == 1L) ", and the published \u03b3 is not at its fixed point" else " \u2014 but the published \u03b3 is not at its fixed point")))
+  # (patch 0169) refreshes until a stop rule fixed before the run
+  where <- if (ru$met && n == 1L) "here the first already met it"
+           else if (ru$met) sprintf("here they stopped at %s", if (n <= length(ord)) ord[n] else sprintf("refresh %d", n))
+           else sprintf("here %s, the cap, still did not meet it", if (n <= length(ord)) ord[n] else sprintf("refresh %d", n))
+  paste0(head, sprintf(paste0("Since v0.14.0 the refreshes run until one moves fewer than %s of directly estimated rows and the `opt_tariff` of fewer than %s of cells by more than 1%% ",
+                              "(the rule fixed in patch 0169, at most %s refreshes); %s \u2014 %s (%s) \u2014 so %s: read a large value as unsettled, as above."),
+                       .tol_pct(ru$until), .tol_pct(ru$until), if (is.na(ru$cap)) "n/a" else num_word(ru$cap), where,
+                       if (n == 1L) steps else paste(steps, collapse = ", "), doc,
+                       if (ru$met) "by the rule's measure the published \u03b3 is close to its \u03b3_V fixed point, though not at it" else "the published \u03b3 is not at its \u03b3_V fixed point"))
 }
 # the `trim_reason` row: the trim's sigma tail
 shrunk_sigma_range <- function(s2b, s1) {
@@ -1034,7 +1083,8 @@ uv_threshold_phrase <- function(full, sub, detail = FALSE) {
   curve4 <- function(d) c(f2(uv_curve_val(d, "off", "median_sigma")), f2(uv_curve_val(d, "3", "median_sigma")), f2(uv_curve_val(d, "2", "median_sigma")), f2(uv_curve_val(d, "1.5", "median_sigma")))
   v <- curve4(p$data); is_full <- !identical(p$key, "sigma_update_sensitivity_census")
   s <- sprintf("%s, with \u03b3 held at its final values, the median updated \u03c3 is %s untrimmed, %s at 3, %s at the shipped 2 and %s at 1.5, with no plateau",
-               if (is_full) "on the full panel (the v0.13.0 run's diagnostic)" else "on the 2% subsample", v[1], v[2], v[3], v[4])
+               if (is_full) sprintf("on the full panel (the %s run's diagnostic)", release_of_suffix(sub("^sigma_update_sensitivity_census_", "", p$key))) else "on the 2% subsample",   # patch 0169: the census's release, not typed
+               v[1], v[2], v[3], v[4])
   if (detail) s <- paste0(s, uv_threshold_detail(full, sub))
   paren <- c(if (is_full && !is.null(sub) && !is.null(sub[["trim_grid"]])) sprintf("the 2%% subsample: %s", paste(curve4(sub), collapse = " / ")),
              sprintf("`docs/results/%s.md`", p$key))
@@ -1096,6 +1146,7 @@ for (.f in c("overview_2a_tail", "overview_update_tail", "sigma_row_pass_tail", 
   assign(.f, get(.f), envir = render_env)
 render_env$SUSC <- r[["sigma_update_sensitivity_census"]]              # patch 0168: the 2% census of patch 0165 (the measurement that set the defaults)
 render_env$SUSC_FULL <- pick_latest("sigma_update_sensitivity_census")  # patch 0168: the full-data census of a release run (_v0130), NULL until committed
+render_env$SUSC_TRIM <- pick_latest_with("sigma_update_sensitivity_census", "trim_grid")   # patch 0169: the newest with the threshold curve
 render_env$convergence_clause <- convergence_clause             # patch 0116
 render_env$pillar2_coverage_clause <- pillar2_coverage_clause   # patch 0116
 render_env$CONV <- pick_census_opt("stage2b_convergence_census")   # patch 0116: NULL until committed

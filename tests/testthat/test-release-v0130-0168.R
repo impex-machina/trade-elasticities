@@ -41,15 +41,15 @@ test_that("CLI: two gamma_V refreshes by default; the runner's absent defaults a
   src_dir <- locate_source_dir(); source(file.path(src_dir, "parse_cli.R"), local = TRUE)
   td <- tempfile("te_r130c_"); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   base <- c("--data", td, "--out-dir", td)
-  expect_identical(parse_cli(args = base)$stage2_gamma_v_refresh, 2L)
+  expect_identical(parse_cli(args = base)$stage2_gamma_v_refresh, 8L)   # patch 0169: a cap of 8 under the stop rule
   expect_identical(parse_cli(args = c(base, "--stage2-gamma-v-refresh", "1"))$stage2_gamma_v_refresh, 1L)
   expect_identical(parse_cli(args = c(base, "--stage2-gamma-v-refresh", "0"))$stage2_gamma_v_refresh, 0L)
   run <- .r130_rd("scripts", "run_estimation.R")
-  expect_match(run, "gvr_n <- as.integer(opts$stage2_gamma_v_refresh %||% 2L)", fixed = TRUE)
-  expect_match(run, 'if (is.null(opts$stage2_gamma_v_refresh)) 2L else as.integer(opts$stage2_gamma_v_refresh)', fixed = TRUE)
+  expect_match(run, "gvr_n <- as.integer(opts$stage2_gamma_v_refresh %||% 8L)", fixed = TRUE)   # patch 0169
+  expect_match(run, 'if (is.null(opts$stage2_gamma_v_refresh)) 8L else as.integer(opts$stage2_gamma_v_refresh)', fixed = TRUE)
   expect_match(run, 'if (is.null(opts$stage2_sigma_profile)) "closed" else opts$stage2_sigma_profile', fixed = TRUE)
   cli <- .r130_rd("R", "parse_cli.R")
-  expect_match(cli, '.gvr <- if (is.null(opts$stage2_gamma_v_refresh)) 2L else opts$stage2_gamma_v_refresh', fixed = TRUE)
+  expect_match(cli, '.gvr <- if (is.null(opts$stage2_gamma_v_refresh)) 8L else opts$stage2_gamma_v_refresh', fixed = TRUE)   # patch 0169
 })
 
 test_that("00_setup.R: the refresh block reads the refresh log and gamma_v_resid; the pass-log rules reach the summary", {
@@ -204,11 +204,11 @@ test_that("README phrases: the v0.13.0 wording on a summary with the new fields,
   expect_match(ph2, "(`docs/results/sigma_update_sensitivity_census.md`)", fixed = TRUE)
   # the template calls the phrases
   tpl <- .r130_rd("README.template.md")
-  for (s in c("{{overview_2a_tail(r$stage2b)}}", "{{overview_update_tail(r$stage2b)}}", "{{sigma_rows_sentence(r$stage2b)}}", "{{gvr_row_tail(r$stage2b)}}",
+  for (s in c("{{overview_2a_tail(r$stage2b)}}", "{{overview_update_tail(r$stage2b)}}", "{{sigma_rows_sentence(r$stage2b)}}", "{{gvr_row_tail(r$stage2b, SUSC_FULL)}}",
               "{{trim_sigma_tail_sentence(r$stage2b, r$stage1)}}", "{{updated_level_gloss(r$stage2b)}}", "{{estimated_gloss(r$stage2b)}}",
-              "{{profile_method_phrase(SUSC)}}", "{{uv_threshold_phrase(SUSC_FULL, SUSC)}}"))
+              "{{profile_method_phrase(SUSC)}}", "{{uv_threshold_phrase(SUSC_TRIM, SUSC)}}"))   # patch 0169: the census each phrase reads
     expect_true(grepl(s, tpl, fixed = TRUE), info = s)
-  expect_true(grepl("{{uv_threshold_phrase(SUSC_FULL, SUSC, detail = TRUE)}}", .r130_rd("docs", "known_limitations_record.template.md"), fixed = TRUE))
+  expect_true(grepl("{{uv_threshold_phrase(SUSC_TRIM, SUSC, detail = TRUE)}}", .r130_rd("docs", "known_limitations_record.template.md"), fixed = TRUE))
 })
 
 test_that("the card: v0.13.0 on top with the release numbers, v0.12.1 pinned, only the top entry may lack its revision", {
@@ -240,7 +240,7 @@ test_that("the manifest ships the refresh log beside the Stage-2b table, at one 
 test_that("the queue and the methodology note record v0.13.0", {
   q <- .r130_rd("docs", "next_session_queue.md"); m <- .r130_rd("docs", "methodology", "stage2_country.md")
   expect_match(q, "**Done -- release v0.13.0 (2026-11-19, patch 0168):**", fixed = TRUE)
-  expect_match(q, "**Open after v0.13.0 (nothing queued as a default):**", fixed = TRUE)
+  expect_match(q, "**Queued after v0.13.0 -- decided 2026-11-19, patch 0169; rules fixed here before the numbers:**", fixed = TRUE)   # patch 0169
   expect_match(m, "#### v0.13.0: the configuration as it ships, read on the full data (patches 0165–0168)", fixed = TRUE)
   expect_match(m, "#### The `2a2b` scope (patch 0161, `--stage2-sigma-update-scope 2a2b`; the default since patch 0167, `2b` before)", fixed = TRUE)
 })
