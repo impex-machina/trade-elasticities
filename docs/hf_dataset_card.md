@@ -184,7 +184,7 @@ and switching would have moved the fallback σ only from 2.473 to 2.486.
 > before it: the first moved 17.9% of directly estimated rows by more than 1% and the `opt_tariff` of 40.3%
 > of cells, the second 5.8% and 13.7%, so by the rule fixed in patch 0167 two ship
 > (`--stage2-gamma-v-refresh 2`, the default since patch 0168). `gamma_v_resid` is now the second
-> refresh's step, the published γ against the table before it (median 8.6e-5, p99 0.088, below 0.01 on
+> refresh's step, the published γ against the table before it (median 8.5e-5, p99 0.088, below 0.01 on
 > 94.2% of the 4,992,802 rows it fills); the published γ is closer to its γ_V fixed point than in v0.12.x,
 > not at it. The run's `_gamma_v_refresh.csv` is published beside the table. (4) No σ tail in the trim
 > once σ is the shrunk update, which lies in [1.54, 4.96] by construction: no `sigma_lo` rows (12,123 in

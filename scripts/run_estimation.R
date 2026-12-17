@@ -126,16 +126,21 @@ cat(sprintf("  Stage-2 sigma update: %s%s%s\n", opts$stage2_sigma_update_mode,  
             if (identical(opts$stage2_sigma_update_mode, "import") && !is.null(opts$stage2_sigma_shrink_b) && is.finite(opts$stage2_sigma_shrink_b) && opts$stage2_sigma_shrink_b > 0)
               sprintf(" | shrink: B = %.3f (half-window), b_full = %.3f", opts$stage2_sigma_shrink_b, 2 * opts$stage2_sigma_shrink_b / (1 + opts$stage2_sigma_shrink_b))
             else if (identical(opts$stage2_sigma_update_mode, "import")) " | shrink: off" else ""))   # patch 0154/0155
-if (identical(opts$stage2_sigma_update_mode, "import"))   # patch 0165
-  cat(sprintf("  Stage-2 sigma profile: %s | gamma_V refresh passes: %d | trim-grid diagnostic: %s\n",   # (%||% is not defined yet here)
-              if (is.null(opts$stage2_sigma_profile)) "closed" else opts$stage2_sigma_profile,             # patch 0168: the absent defaults
-              if (is.null(opts$stage2_gamma_v_refresh)) 2L else as.integer(opts$stage2_gamma_v_refresh),   # of parse_cli() (closed, 2)
+if (identical(opts$stage2_sigma_update_mode, "import")) {   # patch 0165
+  .gvr_cap <- if (is.null(opts$stage2_gamma_v_refresh)) 8L else as.integer(opts$stage2_gamma_v_refresh)            # patch 0169: the absent defaults of
+  .gvr_tol <- if (is.null(opts$stage2_refresh_until)) 0.01 else as.numeric(opts$stage2_refresh_until)   # parse_cli() (closed, 8, 0.01)
+  cat(sprintf("  Stage-2 sigma profile: %s | gamma_V refreshes: %s | trim-grid diagnostic: %s\n",   # (%||% is not defined yet here)
+              if (is.null(opts$stage2_sigma_profile)) "closed" else opts$stage2_sigma_profile,
+              if (.gvr_cap == 0L) "none" else if (.gvr_tol > 0) sprintf("up to %d, stopping at the first that moves fewer than %s of rows and of cells' opt_tariff by more than 1%%", .gvr_cap, sprintf("%g%%", 100 * .gvr_tol))
+              else sprintf("exactly %d (no stop rule)", .gvr_cap),
               if (is.null(opts$stage2_sigma_update_trim_grid)) "off" else opts$stage2_sigma_update_trim_grid))
+}
 if (identical(opts$stage2_sigma_update_mode, "import"))   # patch 0167
-  cat(sprintf("  Stage-2 sigma tail of the trim: %s | unprofiled cells with a Stage-1 sigma: %s | resume from: %s\n",
+  cat(sprintf("  Stage-2 sigma tail of the trim: %s | unprofiled cells with a Stage-1 sigma: %s | resume from: %s | refreshes continued from: %s\n",
               if (is.null(opts$stage2_trim_sigma_tail)) "auto" else opts$stage2_trim_sigma_tail,
               if (is.null(opts$stage2_sigma_update_unprofiled)) "level" else opts$stage2_sigma_update_unprofiled,
-              if (is.null(opts$stage2b_resume_from)) "off (gamma_V passes run)" else opts$stage2b_resume_from))
+              if (is.null(opts$stage2b_resume_from)) "off (gamma_V passes run)" else opts$stage2b_resume_from,
+              if (is.null(opts$stage2b_refresh_from)) "off" else opts$stage2b_refresh_from))   # patch 0169
 cat(sprintf("  Stage-2 gamma_V source: %s%s | passes: %s | export period count: %s | sigma edge: %s | sigma pole: %s\n",   # patch 0085/0086/0099
             opts$stage2_gamma_v_source, if (identical(opts$stage2_gamma_v_source, "table")) paste0(" (", opts$stage2_gamma_v_table, ")") else "",
             if (is.null(opts$stage2_gamma_v_passes)) 1L else opts$stage2_gamma_v_passes, opts$stage2_export_period_count,
@@ -733,6 +738,7 @@ if (should_run("2b", opts, paths)) {
     # earlier run's gamma_V-final table, checked first against this run's panel and Stage-1 sigma
     # (check_resume_table(), R/iteration_helpers.R). With the update pass's lookup rebuilt from that table
     # (below), the run from here on is the one a full run makes: the sandbox test reproduces it exactly.
+    cont <- NULL   # patch 0169: --stage2b-refresh-from
     if (!is.null(opts$stage2b_resume_from)) {
       gv_passes <- if (is.null(opts$stage2_gamma_v_passes)) 1L else as.integer(opts$stage2_gamma_v_passes)
       t_res <- Sys.time()
@@ -741,6 +747,16 @@ if (should_run("2b", opts, paths)) {
       cat(sprintf("\n--- Stage 2b resumed from %s: the gamma_V-final table (pass %d), %s rows, %s cells (%.1f%% of this run's panel cells); %s rows checked against this run's Stage-1 sigma; gamma_V passes 1-%d not re-run (%.1f s) ---\n",
                   opts$stage2b_resume_from, gv_passes, format(nrow(country_results), big.mark = ","), format(res_chk$cells, big.mark = ","),
                   100 * res_chk$cover, format(res_chk$sigma_checked, big.mark = ","), gv_passes, as.numeric(Sys.time() - t_res, units = "secs")))
+      # (patch 0169) --stage2b-refresh-from DIR: the earlier run's refreshes, opened and checked for the rule and
+      # the cap before anything is estimated; its Stage-1 and Stage-2a tables must be the ones loaded here
+      if (!is.null(opts$stage2b_refresh_from)) {
+        cont <- refresh_continuation_open(opts$stage2b_refresh_from, basename(out_base_country), basename(out_base_regional),
+                                          cap = as.integer(opts$stage2_gamma_v_refresh %||% 8L), tol = as.numeric(opts$stage2_refresh_until %||% 0.01),
+                                          scope = opts$stage2_sigma_update_scope %||% "2a2b")
+        refresh_continuation_inputs(cont, paths$sigma_file, paths$regional_file)
+        cat(sprintf("--- gamma_V refreshes continued from %s: its update pass and refreshes 1-%d are taken over once the state rebuilt below matches its records (Stage-1 and Stage-2a tables: the same files) ---\n",
+                    opts$stage2b_refresh_from, cont$K))
+      }
     } else {
     country_results <- estimate_all_fixed_sigma(
       config_2b, ncores = ncores, prepared_dt = dt_country)
@@ -817,8 +833,7 @@ if (should_run("2b", opts, paths)) {
       # of the gamma_V passes). Through patch 0166 it kept the lookup of the last gamma_V pass, built from the
       # pass before it -- immaterial once the passes converge, and the one input a resumed run could not rebuild.
       if (gv_passes > 1L) {
-        config_2b$gamma_V_exporter_lookup <- gv_final_tab[is_estimated_row(tier, convergence) & convergence == 0L & is.finite(gamma) & gamma > 0 & is_published_row(gv_final_tab),
-                                                          .(importer = as.character(importer), exporter = as.character(exporter), good = as.character(good), gamma)]
+        config_2b$gamma_V_exporter_lookup <- refresh_gv_lookup(gv_final_tab)   # patch 0169: the one definition (R/iteration_helpers.R)
         cat(sprintf("  update pass: exporter gamma_V lookup rebuilt from the gamma_V-final table (%s usable rows)\n", format(nrow(config_2b$gamma_V_exporter_lookup), big.mark = ",")))
       }
       su_unprof <- if (is.null(opts$stage2_sigma_update_unprofiled)) "level" else opts$stage2_sigma_update_unprofiled   # patch 0167
@@ -899,6 +914,7 @@ if (should_run("2b", opts, paths)) {
         # structure, better where it has).
         su_scope <- opts$stage2_sigma_update_scope %||% "2a2b"   # patch 0167: absent == 2a2b
         prior_med_before <- exp(median(config_2b$shrinkage_priors$ln_gamma_prior)); prior_med_after <- NA_real_; n_reg_u <- NA_integer_
+        regional_results_u <- NULL   # patch 0169: the re-run below, checked under --stage2b-refresh-from
         if (identical(su_scope, "2a2b") && nrow(ok)) {
           t2a <- Sys.time()
           rmap_u <- build_region_map()
@@ -927,7 +943,10 @@ if (should_run("2b", opts, paths)) {
                       as.numeric(Sys.time() - t2a, units = "mins"), format(n_reg_u, big.mark = ","), format(nrow(pri_u$country_priors), big.mark = ","),
                       prior_med_before, prior_med_after, out_base_regional, u))
         }
-        country_results <- estimate_all_fixed_sigma(config_2b, ncores = ncores, prepared_dt = dt_country)
+        # (patch 0169) under --stage2b-refresh-from the state above -- the profile, the shrinkage, the Stage-2a re-run -- is
+        # checked against the earlier run's records, and its update-pass table is taken instead of estimated (~35 min on the box)
+        country_results <- if (!is.null(cont)) refresh_continuation_update(cont, config_2b, prof, regional_results_u) else
+          estimate_all_fixed_sigma(config_2b, ncores = ncores, prepared_dt = dt_country)
         step <- gamma_v_step(prev, country_results)
         su_log[[length(su_log) + 1L]] <- data.table(update_pass = u, cells_profiled = nrow(prof), cells_updated = nrow(ok),
                                                      at_floor = sum(prof$status == "floor"), at_cap = sum(prof$status == "ceiling"),
@@ -938,48 +957,69 @@ if (should_run("2b", opts, paths)) {
                                                      trim_sigma_tail = !identical(config_2b$stage2_trim_sigma, FALSE),                                                 # patch 0167
                                                      sigma_median_shrunk = if (is.finite(su_b)) median(prof[status == "ok", sigma_shrunk]) else NA_real_,
                                                      tier1_rows = step[["n"]], abs_dlng_p50 = step[["p50"]], abs_dlng_p90 = step[["p90"]], abs_dlng_max = step[["max"]])
+        if (!is.null(cont)) refresh_continuation_passes(cont, su_log[[length(su_log)]])   # patch 0169
         rotate_pass_records(prefix_country, gv_passes + u)
         if (u < su_passes) saveRDS(finalize_saved_output(country_results), paste0(out_base_country, sprintf("_fixed_sigma_sigmaupd%d.rds", u)))
       }
+      fwrite(rbindlist(su_log), paste0(out_base_country, "_sigma_update_passes.csv"))   # patch 0169: before the refreshes too, so a run stopped during one keeps it
       # (patch 0165) --stage2-gamma-v-refresh N: the update pass ran with the exporter gamma_V lookup of the last
       # gamma_V pass (built from the pass before it, at the Stage-1 sigma); each refresh pass rebuilds the lookup
       # from the table before it -- the rule of the gamma_V passes -- and runs Stage 2b once more at the same
       # sigma. The table before each refresh is kept, and the steps (rows and cells, gamma and opt_tariff) go to
       # _gamma_v_refresh.csv for analysis/sigma_update_sensitivity_census.R. Default 0 through patch 0166, 1 in 0167,
-      # 2 since 0168 (the v0.13.0 table: the second refresh still moved 5.8% of rows by more than 1%).
-      gvr_n <- as.integer(opts$stage2_gamma_v_refresh %||% 2L)   # patch 0168: absent == 2
+      # 2 in 0168 (the v0.13.0 table: the second refresh still moved 5.8% of rows by more than 1%).
+      # (patch 0169) N is a cap: the refreshes stop at the first that meets --stage2-gamma-v-refresh-until (fewer than
+      # TOL of the rows and of the cells' opt_tariff moved by more than 1%; 0 = exactly N), fixed before the v0.14.0
+      # run in docs/next_session_queue.md. The log is written after every refresh, so a run stopped during one keeps
+      # the refreshes that finished; under --stage2b-refresh-from the earlier run's refreshes 1..K open the log.
+      gvr_n <- as.integer(opts$stage2_gamma_v_refresh %||% 8L)                # patch 0169: absent == 8, a cap (2 in 0168)
+      gvr_tol <- as.numeric(opts$stage2_refresh_until %||% 0.01)      # patch 0169: the stop rule; 0 = none
+      gvr_done <- 0L; gvr_met <- FALSE
       if (gvr_n > 0L) {
-        refresh_log <- list()
-        for (r in seq_len(gvr_n)) {
+        refresh_log <- list(); k0 <- 0L
+        refresh_csv <- paste0(out_base_country, "_gamma_v_refresh.csv")
+        if (!is.null(cont)) {
+          rc <- refresh_continuation_refreshes(cont, country_results, config_2b, until = gvr_tol, cap = gvr_n)
+          refresh_log <- rc$log; k0 <- cont$K; country_results <- rc$cur; rm(rc)
+          refresh_continuation_carry(cont, out_base_country)   # the tables before refreshes 1..K, so this folder can be continued in turn
+          fwrite(rbindlist(refresh_log, fill = TRUE), refresh_csv)
+          cat(sprintf("--- gamma_V refreshes 1-%d taken from %s (their tables copied here); continuing at refresh %d ---\n", k0, opts$stage2b_refresh_from, k0 + 1L))
+        }
+        for (r in seq_len(gvr_n)[seq_len(gvr_n) > k0]) {
           prev_r <- country_results
           saveRDS(finalize_saved_output(prev_r), paste0(out_base_country, sprintf("_fixed_sigma_prerefresh%d.rds", r)))
-          gv_tab_r <- prev_r[is_estimated_row(tier, convergence) & convergence == 0L & is.finite(gamma) & gamma > 0 & is_published_row(prev_r),
-                             .(importer = as.character(importer), exporter = as.character(exporter), good = as.character(good), gamma)]
+          gv_tab_r <- refresh_gv_lookup(prev_r)
           config_2b$gamma_V_exporter_lookup <- gv_tab_r
-          cat(sprintf("\n--- gamma_V refresh %d of %d: exporter-specific gamma_jV from the table before it (%s usable rows), sigma as updated ---\n",
+          cat(sprintf("\n--- gamma_V refresh %d (of at most %d): exporter-specific gamma_jV from the table before it (%s usable rows), sigma as updated ---\n",
                       r, gvr_n, format(nrow(gv_tab_r), big.mark = ",")))
           country_results <- estimate_all_fixed_sigma(config_2b, ncores = ncores, prepared_dt = dt_country)
-          st1 <- gamma_v_step(prev_r, country_results); st <- refresh_step(prev_r, country_results)
-          refresh_log[[r]] <- data.table(refresh = r, usable_rows = nrow(gv_tab_r), tier1_rows = st1[["n"]], tier1_abs_dlng_p90 = st1[["p90"]],
-                                         rows = st$rows, abs_dlng_p50 = st$p50, abs_dlng_p90 = st$p90, abs_dlng_p99 = st$p99, abs_dlng_max = st$max,
-                                         share_rows_gt_1pct = st$share_rows_gt_1pct, cells = st$cells, share_cells_tariff_gt_1pct = st$share_cells_tariff_gt_1pct,
-                                         tariff_abs_dln_p50 = st$tariff_p50)
+          z <- refresh_log_row(r, prev_r, country_results, usable_rows = nrow(gv_tab_r), until = gvr_tol, cap = gvr_n)
+          refresh_log[[r]] <- z
           cat(sprintf("  refresh %d: %s directly estimated rows | abs d ln gamma p50 %.3g p90 %.3g p99 %.3g | rows moved > 1%%: %.1f%% | cells whose opt_tariff moved > 1%%: %.1f%% of %s\n",
-                      r, format(st$rows, big.mark = ","), st$p50, st$p90, st$p99, 100 * st$share_rows_gt_1pct, 100 * st$share_cells_tariff_gt_1pct,
-                      format(st$cells, big.mark = ",")))
+                      r, format(z$rows, big.mark = ","), z$abs_dlng_p50, z$abs_dlng_p90, z$abs_dlng_p99, 100 * z$share_rows_gt_1pct, 100 * z$share_cells_tariff_gt_1pct,
+                      format(z$cells, big.mark = ",")))
           rotate_pass_records(prefix_country, gv_passes + su_passes + r)
+          fwrite(rbindlist(refresh_log, fill = TRUE), refresh_csv)   # patch 0169: after every refresh
+          if (isTRUE(z$rule_met)) {
+            gvr_met <- TRUE
+            cat(sprintf("  refresh %d meets the stop rule (fewer than %s of rows and of cells moved by more than 1%%): no further refresh\n", r, sprintf("%g%%", 100 * gvr_tol)))
+            break
+          }
         }
-        fwrite(rbindlist(refresh_log), paste0(out_base_country, "_gamma_v_refresh.csv"))
-        cat(sprintf("  gamma_V refresh log: %s_gamma_v_refresh.csv (final table = refresh %d)\n", out_base_country, gvr_n))
+        gvr_done <- length(refresh_log)
+        fwrite(rbindlist(refresh_log, fill = TRUE), refresh_csv)
+        cat(sprintf("  gamma_V refresh log: %s (final table = refresh %d; %s)\n", refresh_csv, gvr_done,
+                    if (gvr_tol <= 0) "no stop rule" else if (gvr_met) "the stop rule met"
+                    else sprintf("the stop rule NOT met within the cap of %d refreshes -- the last refresh's table ships", gvr_n)))
       }
       # (patch 0155) gamma_v_resid is the gamma_V iteration's residual (pass K vs K-1); the update-pass
       # table is a fresh estimation, so carry it over by key from the gamma_V final table
       # (patch 0167) after a gamma_V refresh the column is the last refresh's step instead: the published gamma
       # against the table before it, i.e. the published table's own distance from its gamma_V fixed point.
-      if (gvr_n > 0L) {
+      if (gvr_done > 0L) {
         gvr_f <- attach_gamma_v_resid(country_results, prev_r)
         cat(sprintf("  gamma_v_resid (refresh %d vs the table before it): filled on %s of %s rows | p50 %.2e p90 %.3f p99 %.3f max %.3f | %.1f%% below 1e-2\n",
-                    gvr_n, format(gvr_f$n_filled, big.mark = ","), format(gvr_f$n_rows, big.mark = ","), gvr_f$p50, gvr_f$p90, gvr_f$p99, gvr_f$max, 100 * gvr_f$share_lt_1e2))
+                    gvr_done, format(gvr_f$n_filled, big.mark = ","), format(gvr_f$n_rows, big.mark = ","), gvr_f$p50, gvr_f$p90, gvr_f$p99, gvr_f$max, 100 * gvr_f$share_lt_1e2))
       } else if ("gamma_v_resid" %in% names(gv_final_tab)) {
         kk <- paste(as.character(country_results$importer), as.character(country_results$exporter), as.character(country_results$good), sep = "\r")
         mm <- match(kk, paste(as.character(gv_final_tab$importer), as.character(gv_final_tab$exporter), as.character(gv_final_tab$good), sep = "\r"))

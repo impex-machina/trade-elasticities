@@ -26,7 +26,12 @@
 #      in patch 0167 (docs/next_session_queue.md): ONE SHIPS if the second
 #      refresh moves fewer than 1% of those rows by more than 1% and the
 #      opt_tariff of fewer than 1% of cells by more than 1%; TWO SHIP otherwise.
-#      Every refresh's step is reported.
+#      Every refresh's step is reported. (patch 0169) A run whose log carries
+#      the stop rule (columns until / cap / rule_met) is read by that rule
+#      instead, fixed in docs/next_session_queue.md before the v0.14.0 run:
+#      MET if the last refresh moved fewer than `until` of rows and of cells'
+#      opt_tariff by more than 1% (the refreshes stopped there), NOT MET if
+#      the run reached the cap without it (its last table ships either way).
 #   3. The update's sensitivity to the unit-value threshold, gammas held at the
 #      run's final values. ROBUST if the median ln(sigma - 1) over the cells
 #      'ok' at each threshold moves by less than 0.05 between |d ln p| < 1.5 and
@@ -66,7 +71,7 @@ profile_method_reading <- function(prof) {
 
 #' 2. the gamma_V refresh, from _gamma_v_refresh.csv: the adoption rule on its first row (patch 0168;
 #' its last through 0167), the second-refresh rule of patch 0167 when there are two or more, and
-#' every refresh's step in `steps`
+#' every refresh's step in `steps`; (patch 0169) under a log with the stop rule, `stop` instead of `second`
 refresh_reading <- function(rf) {
   rf <- data.table::copy(as.data.table(rf))                     # a copy: the reorder below must not reach the caller's table
   if (!nrow(rf)) return(NULL)
@@ -78,7 +83,13 @@ refresh_reading <- function(rf) {
               reading = if (adopt) "ADOPT" else "CLOSE", n_refresh = nrow(rf),
               steps = rf[, intersect(c("refresh", "rows", "abs_dlng_p50", "abs_dlng_p90", "abs_dlng_p99", "abs_dlng_max", "share_rows_gt_1pct",
                                        "cells", "share_cells_tariff_gt_1pct"), names(rf)), with = FALSE])
-  if (nrow(rf) >= 2L) {
+  if (all(c("until", "cap", "rule_met") %in% names(rf))) {                                  # patch 0169: the stop rule
+    zl <- rf[nrow(rf)]; tol <- suppressWarnings(as.numeric(zl$until)); met <- isTRUE(as.logical(zl$rule_met))
+    out$stop <- list(until = tol, cap = as.integer(zl$cap), refresh = zl$refresh, met = met,
+                     share_rows_gt_1pct = zl$share_rows_gt_1pct, share_cells_tariff_gt_1pct = zl$share_cells_tariff_gt_1pct,
+                     reading = if (!isTRUE(is.finite(tol) && tol > 0)) "NO RULE" else if (met) "MET" else "NOT MET")
+  }
+  if (nrow(rf) >= 2L && is.null(out$stop)) {                                                 # the rule of patch 0167, for a log without one
     z2 <- rf[2L]
     one <- isTRUE(z2$share_rows_gt_1pct < 0.01) && isTRUE(z2$share_cells_tariff_gt_1pct < 0.01)
     out$second <- list(refresh = z2$refresh, share_rows_gt_1pct = z2$share_rows_gt_1pct, share_cells_tariff_gt_1pct = z2$share_cells_tariff_gt_1pct,
@@ -154,18 +165,24 @@ if (sys.nframe() == 0L) {
             format(r1$cells, big.mark = ","), pc(r1$share_status_agree), format(r1$cells_ok_both, big.mark = ","), r1$p99_abs_dln, r1$max_abs_dln,
             if (is.na(r1$grid_fallbacks)) "--" else format(r1$grid_fallbacks, big.mark = ",")),
     if (nrow(r1$disagreements)) c("", "| grid | closed form | cells |", "|---|---|---|", sprintf("| %s | %s | %d |", r1$disagreements$grid, r1$disagreements$closed, r1$disagreements$N)) else character(0),
-    "", sprintf("**Reading: %s.**", r1$reading)), "", "## 2. One gamma_V refresh after the update", "")
+    "", sprintf("**Reading: %s.**", r1$reading)), "", "## 2. The gamma_V refreshes after the update", "")
   L <- c(L, if (is.null(r2)) "Not measured (the run was not made with `--stage2-gamma-v-refresh`)." else c(
     sprintf("Refresh %s: %s directly estimated rows: |d ln gamma| p50 %.2e, p90 %.2e, p99 %.2e; moved by more than 1%%: %s of rows; opt_tariff moved by more than 1%% in %s of %s cells.",
             format(r2$refresh), format(r2$rows, big.mark = ","), r2$abs_dlng_p50, r2$abs_dlng_p90, r2$abs_dlng_p99, pc(r2$share_rows_gt_1pct), pc(r2$share_cells_tariff_gt_1pct),
             format(r2$cells, big.mark = ",")), "", sprintf("**Reading (the first refresh): %s.**", r2$reading),
-    if (!is.null(r2$second)) {                                                                   # patch 0168
+    if (!is.null(r2$second) || !is.null(r2$stop)) {                                             # patch 0168; 0169: the stop rule
       st <- r2$steps
-      c("", sprintf("The run made %d refreshes; each step against the table before it:", r2$n_refresh), "",
+      c("", sprintf("The run made %d refresh%s; each step against the table before it:", r2$n_refresh, if (r2$n_refresh == 1L) "" else "es"), "",
         "| refresh | rows | p50 | p90 | p99 | rows moved > 1% | cells | opt_tariff moved > 1% |", "|---|---|---|---|---|---|---|---|",
         sprintf("| %s | %s | %.2e | %.2e | %.2e | %s | %s | %s |", format(st$refresh), format(st$rows, big.mark = ","), st$abs_dlng_p50, st$abs_dlng_p90,
                 st$abs_dlng_p99, pc(st$share_rows_gt_1pct), format(st$cells, big.mark = ","), pc(st$share_cells_tariff_gt_1pct)),
-        "", sprintf("**Reading (the second refresh, rule of patch 0167): %s.** One ships if the second refresh moves fewer than 1%% of rows and of cells' opt_tariff by more than 1%%; two otherwise.", r2$second$reading))
+        "", if (identical(r2$stop$reading, "NO RULE"))
+          sprintf("**Reading: no stop rule** (`--stage2-gamma-v-refresh-until 0`): the run made exactly %d refresh%s.", r2$n_refresh, if (r2$n_refresh == 1L) "" else "es")
+        else if (!is.null(r2$stop))
+          sprintf("**Reading (the stop rule of patch 0169): %s%s.** The refreshes stop at the first that moves fewer than %s of rows and of cells' opt_tariff by more than 1%%, at most %d; the last refresh's table ships either way.",
+                  r2$stop$reading, if (identical(r2$stop$reading, "MET")) sprintf(" at refresh %s", format(r2$stop$refresh)) else sprintf(" (%d refreshes)", r2$n_refresh),
+                  if (isTRUE(is.finite(r2$stop$until))) sprintf("%g%%", 100 * r2$stop$until) else "--", r2$stop$cap)
+        else sprintf("**Reading (the second refresh, rule of patch 0167): %s.** One ships if the second refresh moves fewer than 1%% of rows and of cells' opt_tariff by more than 1%%; two otherwise.", r2$second$reading))
     } else character(0)), "", "## 3. The unit-value threshold, gammas held", "")
   if (is.null(r3)) L <- c(L, "Not measured (the run was not made with `--stage2-sigma-update-trim-grid`).") else {
     cv <- r3$curve; has_vs <- "med_abs" %in% names(cv)
