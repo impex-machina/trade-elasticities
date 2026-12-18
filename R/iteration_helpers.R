@@ -504,14 +504,41 @@ refresh_rule_met <- function(share_rows, share_cells, tol) {
 
 #' One row of _gamma_v_refresh.csv: refresh `r` from `prev` to `cur` (patch 0165's columns, and since
 #' patch 0169 the rule it ran under -- until, cap -- and whether this step meets it).
-refresh_log_row <- function(r, prev, cur, usable_rows, until = 0, cap = NA_integer_) {
+#' (patch 0170) `lookup` is the exporter gamma_V lookup the refresh ran with: its rows give usable_rows
+#' and the mean of its ln gamma (lookup_ln_mean, a fingerprint a continuation checks a rebuilt lookup
+#' against); `damp` is the weight it was built with (1 = the table before the refresh, undamped).
+refresh_log_row <- function(r, prev, cur, usable_rows = NULL, until = 0, cap = NA_integer_, lookup = NULL, damp = 1) {
   st1 <- gamma_v_step(prev, cur); st <- refresh_step(prev, cur)
+  if (!is.null(lookup)) usable_rows <- nrow(lookup)
   data.table::data.table(refresh = r, usable_rows = usable_rows, tier1_rows = st1[["n"]], tier1_abs_dlng_p90 = st1[["p90"]],
                          rows = st$rows, abs_dlng_p50 = st$p50, abs_dlng_p90 = st$p90, abs_dlng_p99 = st$p99, abs_dlng_max = st$max,
                          share_rows_gt_1pct = st$share_rows_gt_1pct, cells = st$cells, share_cells_tariff_gt_1pct = st$share_cells_tariff_gt_1pct,
                          tariff_abs_dln_p50 = st$tariff_p50, until = until, cap = as.integer(cap),
-                         rule_met = refresh_rule_met(st$share_rows_gt_1pct, st$share_cells_tariff_gt_1pct, until))
+                         rule_met = refresh_rule_met(st$share_rows_gt_1pct, st$share_cells_tariff_gt_1pct, until),
+                         damp = as.numeric(damp), lookup_ln_mean = if (is.null(lookup) || !nrow(lookup)) NA_real_ else mean(log(lookup$gamma)))
 }
+
+#' (patch 0170) Damping the refreshes. The patch-0169 runs on the 2% sample showed the late refreshes
+#' oscillating: most rows that kept moving reversed direction each refresh (refresh_diag_0169.R), and the
+#' oscillation died out slowly. From refresh `--stage2-gamma-v-refresh-damp-from` on, the lookup a refresh
+#' runs with is (1 - A) * the previous refresh's lookup + A * the lookup from the table before it, in logs,
+#' row by row (A = --stage2-gamma-v-refresh-damp; 1 = undamped). A fixed point of the undamped iteration is
+#' a fixed point of this one; only the path to it changes. The lookup keeps the rows of the newest table's
+#' lookup (the undamped rule's rows); a row with no previous value takes the new one.
+refresh_damp_lookup <- function(prev_lookup, new_lookup, alpha) {
+  if (is.null(prev_lookup) || !isTRUE(alpha < 1)) return(new_lookup)
+  kf <- function(x) paste(x$importer, x$exporter, x$good, sep = "\r")
+  i <- match(kf(new_lookup), kf(prev_lookup))
+  g <- new_lookup$gamma; g0 <- prev_lookup$gamma[i]
+  has <- !is.na(i) & is.finite(g0) & g0 > 0
+  g[has] <- exp((1 - alpha) * log(g0[has]) + alpha * log(g[has]))
+  out <- data.table::copy(new_lookup)
+  data.table::set(out, j = "gamma", value = g)
+  out
+}
+
+#' (patch 0170) The damping weight refresh `r` runs with: A from refresh `from` on, 1 before it.
+refresh_damp_at <- function(r, damp, from) if (isTRUE(damp < 1) && r >= from) damp else 1
 
 #' Two tables compared row by row on a key: rows only in one, and per column the rows that differ
 #' (numbers by more than `tol` relative to max(1, |b|); anything else exactly; NA equals NA).
@@ -573,7 +600,7 @@ refresh_table_as_loop <- function(tab, template_names) {
 #'   regional output prefixes (the same flags give the same names); @param cap, tol this run's
 #'   --stage2-gamma-v-refresh and --stage2-gamma-v-refresh-until; @param scope its sigma-update scope.
 #' @return list(dir, K, log, files): K refreshes to take over, the log (in refresh order), the paths.
-refresh_continuation_open <- function(dir, cbase, rbase, cap, tol, scope = "2a2b") {
+refresh_continuation_open <- function(dir, cbase, rbase, cap, tol, scope = "2a2b", damp = 1, damp_from = 3L) {
   f <- function(base, suffix) file.path(dir, paste0(base, suffix))
   log_p <- f(cbase, "_gamma_v_refresh.csv")
   if (!file.exists(log_p))
@@ -591,16 +618,26 @@ refresh_continuation_open <- function(dir, cbase, rbase, cap, tol, scope = "2a2b
   if (any(met))
     stop(sprintf("--stage2b-refresh-from: refresh %d of the earlier run already meets this run's stop rule (fewer than %s of rows and of cells moved by more than 1%%), so a run under the rule stops there and its table is that refresh's: there is nothing to continue",
                  which(met)[1L], sprintf("%g%%", 100 * tol)), call. = FALSE)
+  # (patch 0170) the earlier refreshes must have been damped as this run's flags say (a log without the
+  # column is a run before patch 0170: undamped), so the lookup they ran with can be rebuilt
+  want <- vapply(seq_len(K), function(r) refresh_damp_at(r, damp, damp_from), 1)
+  had <- if ("damp" %in% names(lg)) as.numeric(lg$damp) else rep(1, K)
+  bad <- which(is.na(had) | abs(had - want) > 1e-12)
+  if (length(bad))
+    stop(sprintf("--stage2b-refresh-from: refresh %d of the earlier run ran with damping weight %s and this run's flags give %s (--stage2-gamma-v-refresh-damp, --stage2-gamma-v-refresh-damp-from): continue only a run damped the same way",
+                 bad[1L], format(had[bad[1L]]), format(want[bad[1L]])), call. = FALSE)
   files <- c(update = f(cbase, "_fixed_sigma_prerefresh1.rds"), prev_k = f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", K)),
              after_k = f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", K + 1L)), final = f(cbase, "_fixed_sigma.rds"),
              profile = f(cbase, "_sigma_update_pass1.csv"), passes = f(cbase, "_sigma_update_passes.csv"),
              stage1 = f(cbase, "_feenstra_sigma.rds"), stage2a = f(rbase, "_fixed_sigma.rds"), stage2a_rerun = f(rbase, "_fixed_sigma_sigmaupd1.rds"))
+  # a damped history is replayed from the tables before refreshes damp_from - 1 .. K
+  replay <- if (isTRUE(damp < 1) && K >= damp_from) f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", seq.int(max(1L, damp_from - 1L), K))) else character(0)
   req <- c("update", "prev_k", "profile", "stage1", "stage2a", if (file.exists(files[["after_k"]])) "after_k" else "final",
            if (identical(scope, "2a2b")) "stage2a_rerun")
-  miss <- req[!file.exists(files[req])]
+  miss <- c(basename(files[req][!file.exists(files[req])]), basename(replay[!file.exists(replay)]))
   if (length(miss))
-    stop(sprintf("--stage2b-refresh-from: %s lacks %s", dir, paste(basename(files[miss]), collapse = ", ")), call. = FALSE)
-  list(dir = dir, K = K, log = lg, files = files)
+    stop(sprintf("--stage2b-refresh-from: %s lacks %s", dir, paste(unique(miss), collapse = ", ")), call. = FALSE)
+  list(dir = dir, K = K, log = lg, files = files, damp = damp, damp_from = as.integer(damp_from), cbase = cbase)
 }
 
 #' This run's Stage-1 and Stage-2a tables must be the files the earlier run used: the update pass's
@@ -679,8 +716,18 @@ refresh_continuation_refreshes <- function(cont, update_tab, cfg, until, cap, to
   cur <- if (stopped) data.table::as.data.table(readRDS(cont$files[["after_k"]])) else refresh_table_as_loop(readRDS(cont$files[["final"]]), names(update_tab))
   sm <- sigma_matches_config(cur, cfg, tol = tol)
   if (sm$bad > 0L) stop("--stage2b-refresh-from: the earlier run's table after refresh ", K, " carries a sigma this run's update does not give its cell", call. = FALSE)
-  row_k <- refresh_log_row(K, prev_k, cur, usable_rows = nrow(refresh_gv_lookup(prev_k)), until = until, cap = cap)
+  # (patch 0170) the lookup refresh K ran with: the lookup from the table before it, or -- under damping
+  # from refresh S <= K -- the damped recursion replayed from the tables before refreshes S - 1 .. K
+  damp <- if (is.null(cont$damp)) 1 else cont$damp; dfrom <- if (is.null(cont$damp_from)) 3L else cont$damp_from
+  tab_before <- function(r) if (r == 1L) update_tab else if (r == K) prev_k else
+    data.table::as.data.table(readRDS(file.path(cont$dir, paste0(cont$cbase, sprintf("_fixed_sigma_prerefresh%d.rds", r)))))
+  if (isTRUE(damp < 1) && K >= dfrom) {
+    lk <- refresh_gv_lookup(tab_before(max(1L, dfrom - 1L)))
+    for (r in seq.int(dfrom, K)) lk <- refresh_damp_lookup(lk, refresh_gv_lookup(tab_before(r)), refresh_damp_at(r, damp, dfrom))
+  } else lk <- refresh_gv_lookup(prev_k)
+  row_k <- refresh_log_row(K, prev_k, cur, until = until, cap = cap, lookup = lk, damp = refresh_damp_at(K, damp, dfrom))
   cols <- intersect(setdiff(names(cont$log), c("refresh", "until", "cap", "rule_met")), names(row_k))   # the step, not the rule it ran under
+  if ("lookup_ln_mean" %in% cols && is.na(cont$log$lookup_ln_mean[K])) cols <- setdiff(cols, "lookup_ln_mean")   # a row carried from a log before patch 0170
   cmp <- compare_tables(row_k, cont$log[K], "refresh", cols, tol = 1e-12)
   cat(sprintf("  refresh-from check, refresh %d (%s -> %s): sigma checked on %s rows; the logged step %s\n", K, basename(cont$files[["prev_k"]]),
               basename(if (stopped) cont$files[["after_k"]] else cont$files[["final"]]), format(sm$checked, big.mark = ","),
@@ -691,7 +738,9 @@ refresh_continuation_refreshes <- function(cont, update_tab, cfg, until, cap, to
   u <- as.numeric(until); cp <- as.integer(cap)   # set(), not j: a log of patch 0169 has columns of these names
   data.table::set(lg, j = "until", value = rep(u, K)); data.table::set(lg, j = "cap", value = rep(cp, K))
   data.table::set(lg, j = "rule_met", value = vapply(seq_len(K), function(i) refresh_rule_met(lg$share_rows_gt_1pct[i], lg$share_cells_tariff_gt_1pct[i], u), TRUE))
-  list(cur = cur, log = lapply(seq_len(K), function(i) lg[i]))
+  if (!"damp" %in% names(lg)) data.table::set(lg, j = "damp", value = rep(1, K))   # patch 0170: before it, undamped
+  if (!"lookup_ln_mean" %in% names(lg)) data.table::set(lg, j = "lookup_ln_mean", value = rep(NA_real_, K))   # not recorded then
+  list(cur = cur, log = lapply(seq_len(K), function(i) lg[i]), lookup = lk)
 }
 
 

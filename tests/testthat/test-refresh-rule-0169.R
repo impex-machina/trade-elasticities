@@ -84,7 +84,9 @@ test_that("helpers: the rule, the log row, the comparisons, and the continuation
   b <- copy(a)[importer == "2" & exporter == "12", gamma := 0.8 * 1.05][importer == "2", opt_tariff := 0.8 * 1.03]
   z <- e$refresh_log_row(3L, a, b, usable_rows = 4L, until = 0.01, cap = 8L)
   expect_identical(names(z), c("refresh", "usable_rows", "tier1_rows", "tier1_abs_dlng_p90", "rows", "abs_dlng_p50", "abs_dlng_p90", "abs_dlng_p99",
-                               "abs_dlng_max", "share_rows_gt_1pct", "cells", "share_cells_tariff_gt_1pct", "tariff_abs_dln_p50", "until", "cap", "rule_met"))
+                               "abs_dlng_max", "share_rows_gt_1pct", "cells", "share_cells_tariff_gt_1pct", "tariff_abs_dln_p50", "until", "cap", "rule_met",
+                               "damp", "lookup_ln_mean"))   # patch 0170: the weight and the lookup's fingerprint
+  expect_equal(z$damp, 1); expect_true(is.na(z$lookup_ln_mean))                              # no lookup given: undamped, no fingerprint
   expect_equal(z$share_rows_gt_1pct, 0.25); expect_equal(z$share_cells_tariff_gt_1pct, 0.5); expect_false(z$rule_met); expect_identical(z$cap, 8L)
   expect_identical(nrow(e$refresh_gv_lookup(a)), 4L)
   cmp <- e$compare_tables(a, b, c("importer", "exporter", "good"))
