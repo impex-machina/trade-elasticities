@@ -89,6 +89,10 @@ refresh_reading <- function(rf) {
                      share_rows_gt_1pct = zl$share_rows_gt_1pct, share_cells_tariff_gt_1pct = zl$share_cells_tariff_gt_1pct,
                      reading = if (!isTRUE(is.finite(tol) && tol > 0)) "NO RULE" else if (met) "MET" else "NOT MET")
   }
+  if ("damp" %in% names(rf)) {                                                               # patch 0170: damped refreshes
+    dd <- suppressWarnings(as.numeric(rf$damp)); di <- which(is.finite(dd) & dd < 1)
+    if (length(di)) out$damping <- list(weight = dd[di[1L]], from = rf$refresh[di[1L]], n_damped = length(di))
+  }
   if (nrow(rf) >= 2L && is.null(out$stop)) {                                                 # the rule of patch 0167, for a log without one
     z2 <- rf[2L]
     one <- isTRUE(z2$share_rows_gt_1pct < 0.01) && isTRUE(z2$share_cells_tariff_gt_1pct < 0.01)
@@ -182,7 +186,11 @@ if (sys.nframe() == 0L) {
           sprintf("**Reading (the stop rule of patch 0169): %s%s.** The refreshes stop at the first that moves fewer than %s of rows and of cells' opt_tariff by more than 1%%, at most %d; the last refresh's table ships either way.",
                   r2$stop$reading, if (identical(r2$stop$reading, "MET")) sprintf(" at refresh %s", format(r2$stop$refresh)) else sprintf(" (%d refreshes)", r2$n_refresh),
                   if (isTRUE(is.finite(r2$stop$until))) sprintf("%g%%", 100 * r2$stop$until) else "--", r2$stop$cap)
-        else sprintf("**Reading (the second refresh, rule of patch 0167): %s.** One ships if the second refresh moves fewer than 1%% of rows and of cells' opt_tariff by more than 1%%; two otherwise.", r2$second$reading))
+        else sprintf("**Reading (the second refresh, rule of patch 0167): %s.** One ships if the second refresh moves fewer than 1%% of rows and of cells' opt_tariff by more than 1%%; two otherwise.", r2$second$reading),
+        if (!is.null(r2$damping))                                                                  # patch 0170
+          c("", sprintf("Refreshes %s to %s were damped (weight %g, `--stage2-gamma-v-refresh-damp`; patch 0170): each ran with the exporter gamma_V lookup averaged, in logs, between the previous refresh's lookup and the table before it. Damping leaves the fixed point unchanged; it changes only the path to it (docs/results/refresh_damp_census.md).",
+                        format(r2$damping$from), format(r2$n_refresh), r2$damping$weight))
+        else character(0))
     } else character(0)), "", "## 3. The unit-value threshold, gammas held", "")
   if (is.null(r3)) L <- c(L, "Not measured (the run was not made with `--stage2-sigma-update-trim-grid`).") else {
     cv <- r3$curve; has_vs <- "med_abs" %in% names(cv)

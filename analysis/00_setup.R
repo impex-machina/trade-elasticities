@@ -452,6 +452,17 @@ if (nrow(.gr) && all(c("until", "cap", "rule_met") %in% names(.gr))) {
                                                met = isTRUE(as.logical(.gl$rule_met)))
   rm(.gl)
 }
+# (patch 0170) damping: the log's damp column (absent before patch 0170 = undamped). Recorded only when
+# some refresh was damped: the weight, the first damped refresh, and how many were damped
+if (nrow(.gr) && "damp" %in% names(.gr)) {
+  .gd <- suppressWarnings(as.numeric(.gr$damp))
+  if (any(is.finite(.gd) & .gd < 1)) {
+    .gi <- which(is.finite(.gd) & .gd < 1)
+    stage2b_summary$gamma_v_refresh$damping <- list(weight = .gd[.gi[1L]], from = .gr_num(.gr[.gi[1L]], "refresh"), n_damped = length(.gi))
+    rm(.gi)
+  }
+  rm(.gd)
+}
 rm(.gr_log, .gr, .gr_num, .gr_steps, .gvr, .gq)
 
 # (b) published-gamma floor. Stage 2b floors gamma at 0 for both the J

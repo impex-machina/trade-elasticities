@@ -964,6 +964,21 @@ gvr_rule <- function(s2b) {
   list(until = u, cap = if (length(cp) == 1L && is.finite(cp)) as.integer(cp) else NA_integer_, met = isTRUE(as.logical(ru[["met"]])))
 }
 .tol_pct <- function(u) sprintf("%g%%", 100 * u)
+# (patch 0170) damped refreshes: stage2b_summary.json's gamma_v_refresh$damping (00_setup.R), NULL when undamped
+gvr_damping <- function(s2b) {
+  g <- s2b[["gamma_v_refresh"]]; d <- if (is.null(g)) NULL else g[["damping"]]
+  if (is.null(d) || !length(d)) return(NULL)
+  w <- suppressWarnings(as.numeric(d[["weight"]])); fr <- suppressWarnings(as.integer(d[["from"]]))
+  if (length(w) != 1L || !is.finite(w) || w >= 1 || length(fr) != 1L || is.na(fr)) return(NULL)
+  list(weight = w, from = fr)
+}
+.ord_word <- function(i) if (length(i) == 1L && i %in% 1:10) c("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")[i] else sprintf("%dth", i)
+gvr_damp_clause <- function(s2b) {
+  d <- gvr_damping(s2b)
+  if (is.null(d)) return("")
+  sprintf("; from the %s on they were damped: each ran with the exporter \u03b3_V lookup moved, in logs, %s of the way from the previous refresh's lookup toward the table before it, which leaves the fixed point unchanged and shortens the path to it \u2014 undamped, the late refreshes oscillated on the 2%% runs (patch 0170, adopted by `docs/results/refresh_damp_census.md`)",
+          .ord_word(d$from), if (abs(d$weight - 0.5) < 1e-12) "half" else sprintf("a fraction %g", d$weight))
+}
 scope_2a2b <- function(s2b) identical(su_str(s2b, "scope"), "2a2b")
 unprof_level <- function(s2b) identical(su_str(s2b, "unprofiled"), "level") && !is.na(su_field(s2b, "cells_unprofiled_level"))
 no_stage1_rows <- function(s2b) isTRUE(su_field(s2b, "n_stage1") == 0)
@@ -977,6 +992,8 @@ overview_update_tail <- function(s2b) {
   runs <- sprintf("%s times, the last %s with the exporter \u03b3_V lookup rebuilt from the table before each", num_word(n + 1L), num_word(n))
   ru <- gvr_rule(s2b)   # patch 0169
   if (!is.null(ru)) runs <- sprintf("%s, until one moves fewer than %s of directly estimated rows and of cells' `opt_tariff` by more than 1%%", runs, .tol_pct(ru$until))
+  dm <- gvr_damping(s2b)   # patch 0170
+  if (!is.null(dm)) runs <- sprintf("%s (damped from the %s refresh on)", runs, .ord_word(dm$from))
   if (scope_2a2b(s2b)) return(sprintf("; since v0.13.0 Stage 2a is re-run at that \u03c3 and Stage 2b then runs at it %s", runs))
   sprintf(", and Stage 2b at that \u03c3 %s", runs)
 }
@@ -1047,8 +1064,8 @@ gvr_row_tail <- function(s2b, census = NULL) {
            else if (ru$met) sprintf("here they stopped at %s", if (n <= length(ord)) ord[n] else sprintf("refresh %d", n))
            else sprintf("here %s, the cap, still did not meet it", if (n <= length(ord)) ord[n] else sprintf("refresh %d", n))
   paste0(head, sprintf(paste0("Since v0.14.0 the refreshes run until one moves fewer than %s of directly estimated rows and the `opt_tariff` of fewer than %s of cells by more than 1%% ",
-                              "(the rule fixed in patch 0169, at most %s refreshes); %s \u2014 %s (%s) \u2014 so %s: read a large value as unsettled, as above."),
-                       .tol_pct(ru$until), .tol_pct(ru$until), if (is.na(ru$cap)) "n/a" else num_word(ru$cap), where,
+                              "(the rule fixed in patch 0169, at most %s refreshes)%s; %s \u2014 %s (%s) \u2014 so %s: read a large value as unsettled, as above."),
+                       .tol_pct(ru$until), .tol_pct(ru$until), if (is.na(ru$cap)) "n/a" else num_word(ru$cap), gvr_damp_clause(s2b), where,
                        if (n == 1L) steps else paste(steps, collapse = ", "), doc,
                        if (ru$met) "by the rule's measure the published \u03b3 is close to its \u03b3_V fixed point, though not at it" else "the published \u03b3 is not at its \u03b3_V fixed point"))
 }
