@@ -197,7 +197,7 @@ and switching would have moved the fallback σ only from 2.473 to 2.486.
 > 0.8983 → 0.8986, σ median 2.6635 unchanged; optimizer non-convergence 0.19% → 0.17% of directly estimated
 > rows (678 → 668 cells); Tier 3 26.4% unchanged. The six table censuses are re-run on this table (`_v0140`;
 > the Stage-2a handoff census is unchanged). Release gate PASS (`docs/results/gate_v0140.md`); the run is
-> `rc/v0.14.0rc1/out_S/` on S3 (about 4 1/4 h of instance time). Data revision: `<fill>`.
+> `rc/v0.14.0rc1/out_S/` on S3 (about 4 1/4 h of instance time). Data revision: `c1d2569a2d5b757a08d634fc0bb4f048f0ed2584`.
 > **v0.13.0 remains available pinned at revision `38c7a786e4b9c4f201e41ed831fe3849a7138c9b`.**
 >
 > **v0.13.0 (2026-11-19).** One Stage-2b re-estimation on the v0.12.1 Stage-1 table, resumed from the
