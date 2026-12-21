@@ -3,30 +3,25 @@
     "stage2b": "data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
     "table": "data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv",
     "products": 1240,
-    "git_rev": "215a579",
-    "timestamp": "2026-11-19 01:58:43 EST",
-    "minutes": 0.3,
-    "reproducibility_carried_from": {
-      "timestamp": "2026-11-08 01:47:56 EST",
-      "git_rev": "2eae5c4",
-      "release": "v0.12.0"
-    }
+    "git_rev": "e9166ca",
+    "timestamp": "2026-12-21 15:17:02 EST",
+    "minutes": 0.6
   },
   "reading": "publish",
   "distribution": {
     "gamma_median": {
-      "p10": 0.417427589836273,
-      "p25": 0.545645246212604,
-      "p50": 0.752681680279804,
-      "p75": 1.05798700365133,
-      "p90": 1.36554034055866
+      "p10": 0.417427560525,
+      "p25": 0.545655462675719,
+      "p50": 0.753157175626589,
+      "p75": 1.05769744595232,
+      "p90": 1.36627902402754
     },
     "opt_tariff_median": {
-      "p10": 0.420659897152248,
-      "p25": 0.54184878382429,
-      "p50": 0.750471891957295,
-      "p75": 1.05091564340224,
-      "p90": 1.36127890767586
+      "p10": 0.420392663976906,
+      "p25": 0.541178734577753,
+      "p50": 0.750262422034003,
+      "p75": 1.04976002677444,
+      "p90": 1.3606378675497
     },
     "sigma_median": {
       "p10": 2.60491148549796,
@@ -44,41 +39,41 @@
     }
   },
   "odd_even": {
-    "paths": ["..\\te_ship\\ship_odd\\baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds", "..\\te_ship\\ship_even\\baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds"],
+    "paths": ["..\\te_p0169\\odd\\baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds", "..\\te_p0169\\even\\baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds"],
     "gamma_median": {
       "products": 25,
-      "spearman": 0.999230769230769,
-      "lo": 0.992223267591378,
+      "spearman": 0.996923076923077,
+      "lo": 0.976769618239661,
       "hi": 1,
-      "gap_median": 0.00164989197415011,
-      "gap_p90": 0.00706450004076881
+      "gap_median": 0.00218110927330321,
+      "gap_p90": 0.00708027900992861
     },
     "opt_tariff_median": {
       "products": 25,
-      "spearman": 0.973076923076923,
-      "lo": 0.883715882082056,
-      "hi": 0.993845294711053,
-      "gap_median": 0.0295565982613094,
-      "gap_p90": 0.110372395123317
+      "spearman": 0.980769230769231,
+      "lo": 0.915656754143412,
+      "hi": 0.996895645160853,
+      "gap_median": 0.0332527942007799,
+      "gap_p90": 0.10678995296475
     }
   },
   "early_late": {
-    "paths": ["..\\te_su_window2\\early\\baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds", "..\\te_su_window2\\late\\baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds"],
+    "paths": ["..\\te_p0169\\early\\baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds", "..\\te_p0169\\late\\baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds"],
     "gamma_median": {
       "products": 25,
-      "spearman": 0.633846153846154,
-      "lo": 0.282335897725784,
-      "hi": 0.809614909380322,
-      "gap_median": 0.231722091972033,
-      "gap_p90": 0.671403418095405
+      "spearman": 0.628461538461538,
+      "lo": 0.28536490721498,
+      "hi": 0.806805021386722,
+      "gap_median": 0.239074201770855,
+      "gap_p90": 0.667009845973626
     },
     "opt_tariff_median": {
       "products": 25,
-      "spearman": 0.731538461538462,
-      "lo": 0.445648904160406,
-      "hi": 0.877923492802767,
-      "gap_median": 0.168985315859858,
-      "gap_p90": 0.47521817064044
+      "spearman": 0.728461538461538,
+      "lo": 0.416135998580212,
+      "hi": 0.888418299008459,
+      "gap_median": 0.168877130086346,
+      "gap_p90": 0.462573779987273
     }
   }
 }

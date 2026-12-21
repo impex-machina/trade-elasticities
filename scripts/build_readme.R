@@ -991,7 +991,10 @@ overview_update_tail <- function(s2b) {
   if (n == 0L) return(if (scope_2a2b(s2b)) ", Stage 2a re-run at that \u03c3, and a final Stage-2b pass at it" else ", and a final Stage-2b pass at that \u03c3")
   runs <- sprintf("%s times, the last %s with the exporter \u03b3_V lookup rebuilt from the table before each", num_word(n + 1L), num_word(n))
   ru <- gvr_rule(s2b)   # patch 0169
-  if (!is.null(ru)) runs <- sprintf("%s, until one moves fewer than %s of directly estimated rows and of cells' `opt_tariff` by more than 1%%", runs, .tol_pct(ru$until))
+  if (!is.null(ru) && ru$met) runs <- sprintf("%s, until one moves fewer than %s of directly estimated rows and of cells' `opt_tariff` by more than 1%%", runs, .tol_pct(ru$until))
+  else if (!is.null(ru))   # (patch 0171) the cap reached without the rule met: say so, not "until"
+    runs <- sprintf("%s \u2014 the refreshes stop at the first that moves fewer than %s of directly estimated rows and of cells' `opt_tariff` by more than 1%%, or after %s; in this release the %s still did not meet that rule",
+                    runs, .tol_pct(ru$until), if (is.na(ru$cap)) "the cap" else num_word(ru$cap), .ord_word(n))
   dm <- gvr_damping(s2b)   # patch 0170
   if (!is.null(dm)) runs <- sprintf("%s (damped from the %s refresh on)", runs, .ord_word(dm$from))
   if (scope_2a2b(s2b)) return(sprintf("; since v0.13.0 Stage 2a is re-run at that \u03c3 and Stage 2b then runs at it %s", runs))
@@ -1004,8 +1007,11 @@ sigma_row_pass_tail <- function(s2b) {
   ru <- gvr_rule(s2b)   # patch 0169
   parts <- c(if (scope_2a2b(s2b)) "after Stage 2a has been re-run at the region medians of the updated \u03c3 and the priors rebuilt from it",
              if (n > 0L && is.null(ru)) sprintf("followed by %s \u03b3_V refresh%s", num_word(n), if (n > 1L) "es" else ""),
-             if (n > 0L && !is.null(ru)) sprintf("followed by \u03b3_V refreshes \u2014 since v0.14.0 until one moves fewer than %s of rows and of cells' `opt_tariff` by more than 1%%, %s in this release",
-                                                  .tol_pct(ru$until), num_word(n)))
+             if (n > 0L && !is.null(ru) && ru$met) sprintf("followed by \u03b3_V refreshes \u2014 since v0.14.0 until one moves fewer than %s of rows and of cells' `opt_tariff` by more than 1%%, %s in this release",
+                                                  .tol_pct(ru$until), num_word(n)),
+             if (n > 0L && !is.null(ru) && !ru$met)   # (patch 0171) the cap reached without the rule met
+               sprintf("followed by \u03b3_V refreshes \u2014 since v0.14.0 until one moves fewer than %s of rows and of cells' `opt_tariff` by more than 1%%, or %s at most; in this release the %s still did not meet that rule",
+                       .tol_pct(ru$until), if (is.na(ru$cap)) "the cap" else num_word(ru$cap), .ord_word(n)))
   sprintf(" (since v0.13.0 %s%s)", paste(parts, collapse = ", "), if (n > 0L) "; see `gamma_v_resid`" else "")
 }
 # the `sigma` row: who carries which sigma
@@ -1068,6 +1074,47 @@ gvr_row_tail <- function(s2b, census = NULL) {
                        .tol_pct(ru$until), .tol_pct(ru$until), if (is.na(ru$cap)) "n/a" else num_word(ru$cap), gvr_damp_clause(s2b), where,
                        if (n == 1L) steps else paste(steps, collapse = ", "), doc,
                        if (ru$met) "by the rule's measure the published \u03b3 is close to its \u03b3_V fixed point, though not at it" else "the published \u03b3 is not at its \u03b3_V fixed point"))
+}
+# (patch 0171) when the refreshes reach the cap without meeting the stop rule, what the rows still moving
+# do: results/refresh_settling_census_<release>.json (SETTLE, analysis/refresh_settling_census.R). Empty
+# when the rule was met, there is no rule, or no census.
+.p0 <- function(v) if (is.null(v) || !length(v) || is.na(v)) "n/a" else sprintf("%.0f%%", 100 * as.numeric(v))
+gvr_settle_facts <- function(s2b, settle) {
+  ru <- gvr_rule(s2b)
+  if (is.null(settle) || is.null(settle$data) || is.null(ru) || isTRUE(ru$met)) return(NULL)
+  L <- settle$data[["last"]]
+  if (is.null(L) || !length(L$movers) || as.numeric(L$movers) == 0) return(NULL)
+  list(movers = format_int(L$movers), refresh = .ord_word(as.integer(L$refresh)), tier1 = .p0(L$tier1_share),
+       goods = format_int(L$goods), goods_total = format_int(L$goods_total), back = .p0(L$back_share),
+       reversed = .p0(L$reversed_share), doc = sprintf("`docs/results/%s.md`", settle$key))
+}
+gvr_settle_clause <- function(s2b, settle) {
+  f <- gvr_settle_facts(s2b, settle)
+  if (is.null(f)) return("")
+  sprintf(paste0(" The rows still moving at the end do not settle: of the %s rows the %s refresh moved by more than 1%% (%s of them Tier 1, in %s of %s goods), ",
+                 "%s were back within 1%% of their value two refreshes earlier, and %s of the rows that moved by more than 1%% in both of the last two refreshes reversed direction (%s). ",
+                 "For them the published \u03b3 is where the %s refresh left it, not a fixed point; `gamma_v_resid` above 0.01 marks them."),
+          f$movers, f$refresh, f$tier1, f$goods, f$goods_total, f$back, f$reversed, f$doc, f$refresh)
+}
+gvr_settle_section <- function(s2b, settle, damp = NULL) {
+  f <- gvr_settle_facts(s2b, settle)
+  if (is.null(f)) return("")
+  ru <- gvr_rule(s2b); n <- gvr_n(s2b)
+  dv <- if (is.null(damp)) NULL else damp[["verdict"]]
+  dtxt <- if (is.null(dv)) "" else
+    sprintf(" Damping the refreshes (patch 0170) met the rule on %s of %s 2%% runs but its endpoint could not be shown to be the undamped refreshes' (the same-point check passed on %s), so by the rule fixed before the rehearsal it is not used (`docs/results/refresh_damp_census.md`).",
+            num_word(as.integer(dv$met)), num_word(as.integer(dv$runs)),
+            if (as.integer(dv$same_point) == 0L) "none of them" else sprintf("%s of them", num_word(as.integer(dv$same_point))))
+  sprintf(paste0("\n- **\u00a712. The \u03b3_V refreshes leave a tail that does not settle (since v0.14.0).** The refreshes run until one moves fewer than %s of directly estimated rows and of cells' ",
+                 "`opt_tariff` by more than 1%% (patch 0169), %s at most; in this release the %s still moved %s of rows and %s of cells%s. ",
+                 "Of the %s rows the %s refresh moved by more than 1%%, %s are Tier 1 and they sit in %s of %s goods; %s were back within 1%% of their value two refreshes earlier and ",
+                 "%s of those that moved in both of the last two refreshes reversed direction (%s): they jump back and forth rather than converge.%s ",
+                 "Their published \u03b3 is where the last refresh left it; read `gamma_v_resid` above 0.01 as unsettled."),
+          .tol_pct(ru$until), if (is.na(ru$cap)) "the cap" else num_word(ru$cap), f$refresh,
+          .p1(gvr_step(s2b, n, "share_rows_gt_1pct")), .p1(gvr_step(s2b, n, "share_cells_tariff_gt_1pct")),
+          if (n >= 3L) sprintf(" (the two before it: %s and %s, %s and %s)", .p1(gvr_step(s2b, n - 2L, "share_rows_gt_1pct")), .p1(gvr_step(s2b, n - 2L, "share_cells_tariff_gt_1pct")),
+                               .p1(gvr_step(s2b, n - 1L, "share_rows_gt_1pct")), .p1(gvr_step(s2b, n - 1L, "share_cells_tariff_gt_1pct"))) else "",
+          f$movers, f$refresh, f$tier1, f$goods, f$goods_total, f$back, f$reversed, f$doc, dtxt)
 }
 # the `trim_reason` row: the trim's sigma tail
 shrunk_sigma_range <- function(s2b, s1) {
@@ -1159,8 +1206,11 @@ render_env$su_num <- su_num; render_env$su_int <- su_int; render_env$su_pct <- s
 render_env$su_present <- su_present; render_env$se_total_row_tail <- se_total_row_tail; render_env$robust_filter_sentence <- robust_filter_sentence   # patch 0163
 render_env$se_total_scope <- se_total_scope; render_env$level_sigma_sentence <- level_sigma_sentence                                               # patch 0163
 for (.f in c("overview_2a_tail", "overview_update_tail", "sigma_row_pass_tail", "sigma_rows_sentence", "updated_level_gloss", "estimated_gloss",
-             "profile_method_phrase", "gvr_row_tail", "trim_sigma_tail_sentence", "uv_threshold_phrase", "uv_threshold_detail"))   # patch 0168
+             "profile_method_phrase", "gvr_row_tail", "trim_sigma_tail_sentence", "uv_threshold_phrase", "uv_threshold_detail",
+             "gvr_settle_clause", "gvr_settle_section"))   # patch 0168; 0171: the settling clause and the record's section
   assign(.f, get(.f), envir = render_env)
+render_env$SETTLE <- pick_latest("refresh_settling_census")             # patch 0171: the release run's settling census (_v0140), NULL until committed
+render_env$DAMP <- r[["refresh_damp_census"]]                           # patch 0171: the damping rehearsal of patch 0170, NULL until committed
 render_env$SUSC <- r[["sigma_update_sensitivity_census"]]              # patch 0168: the 2% census of patch 0165 (the measurement that set the defaults)
 render_env$SUSC_FULL <- pick_latest("sigma_update_sensitivity_census")  # patch 0168: the full-data census of a release run (_v0130), NULL until committed
 render_env$SUSC_TRIM <- pick_latest_with("sigma_update_sensitivity_census", "trim_grid")   # patch 0169: the newest with the threshold curve
