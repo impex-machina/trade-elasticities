@@ -128,4 +128,4 @@ Stated forthrightly:
   rule stays and the published level is conditional on it. These data-construction choices
   reshape the cross-exporter second moments that identify σ and ω, and
   contribute to differences from Soderbery independently of the estimator
-  and period.
+  and period.{{gvr_settle_section(r$stage2b, SETTLE, DAMP)}}

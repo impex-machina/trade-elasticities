@@ -167,6 +167,39 @@ does not do better (patch 0129, `docs/results/routing_ab.md`): less biased but n
 known truth, and worse at predicting the other period's σ on real data; the route stays,
 and switching would have moved the fallback σ only from 2.473 to 2.486.
 
+> **v0.14.0 (2026-12-21).** One Stage-2b session that continues the v0.13.0 run: the γ_V refreshes
+> go on from its second refresh under the stop rule fixed in patch 0169 — stop at the first refresh that
+> moves fewer than 1% of directly estimated rows and the `opt_tariff` of fewer than 1% of cells by more
+> than 1%, at most eight (`--stage2-gamma-v-refresh-until 0.01`, `--stage2-gamma-v-refresh 8`, the defaults
+> since patch 0169). The run rebuilt v0.13.0's update pass and two refreshes from that run's records and
+> checked them before going on (`--stage2b-refresh-from`), so Stage 1, the σ update and Stage 2a are
+> v0.13.0's (the Stage-2a table and the σ-update log are unchanged byte for byte). (1) Refreshes 3–8 moved
+> 3.1, 2.2, 1.8, 1.6, 1.6 and 1.5% of directly estimated rows by more than 1% and the `opt_tariff` of 7.4,
+> 5.5, 4.5, 4.1, 3.8 and 3.8% of cells: the rule was not met within the cap, so the eighth's table ships,
+> as fixed before the run (`docs/results/sigma_update_sensitivity_census_v0140.md`; the full log is the
+> published `_gamma_v_refresh.csv`). `gamma_v_resid` is now the eighth refresh's step: on the 4,994,870
+> rows that refresh measured, median 6.7e-6, p90 4.9e-4, p99 0.019, and 1.5% moved by more than 1%.
+> (2) Those rows do not settle (`docs/results/refresh_settling_census_v0140.md`,
+> `analysis/refresh_settling_census.R`, patch 0171): of the 70,075 rows the eighth refresh moved by more
+> than 1%, 91% are Tier 1, spread over 1,138 of 1,240 goods; 87% of those that moved in both of the last
+> two refreshes reversed direction, but only 34% were back within 1% of their value two refreshes earlier —
+> they jump back and forth rather than converge. For them the published γ is where the eighth refresh left
+> it, not a γ_V fixed point; `gamma_v_resid` above 0.01 marks them, and the README and the record (§12) say
+> so. (3) Damping the refreshes (patch 0170, `--stage2-gamma-v-refresh-damp`, off by default) was
+> rehearsed on the 2% runs under a rule fixed before the numbers and not adopted: it met the stop rule in
+> three of four runs but passed the same-point check in none (`docs/results/refresh_damp_census.md`).
+> (4) The product table's reproducibility rows are re-measured on 2% runs of this configuration (seed
+> 20260926, the patch-0169 defaults) and replace v0.12.0's carried rows: between odd and even years product
+> medians correlate at 1.00 for γ and 0.98 for `opt_tariff` (patch 0127's rule: publish); between
+> 1995–2009 and 2010–2024, each period with its own Stage 1, 2a and 2b, at 0.63 and 0.73 (patch 0130's
+> rule: reproduces) (`docs/results/product_summary_census.md`, `docs/results/product_window_census.md`).
+> Numbers (v0.13.0 → v0.14.0): published rows 6,841,382 unchanged; γ median 0.8262 unchanged, `opt_tariff`
+> 0.8983 → 0.8986, σ median 2.6635 unchanged; optimizer non-convergence 0.19% → 0.17% of directly estimated
+> rows (678 → 668 cells); Tier 3 26.4% unchanged. The six table censuses are re-run on this table (`_v0140`;
+> the Stage-2a handoff census is unchanged). Release gate PASS (`docs/results/gate_v0140.md`); the run is
+> `rc/v0.14.0rc1/out_S/` on S3 (about 4 1/4 h of instance time). Data revision: `<fill>`.
+> **v0.13.0 remains available pinned at revision `38c7a786e4b9c4f201e41ed831fe3849a7138c9b`.**
+>
 > **v0.13.0 (2026-11-19).** One Stage-2b re-estimation on the v0.12.1 Stage-1 table, resumed from the
 > v0.12.0 run's γ_V-final table (pass 3, checked against this run's panel and Stage 1 before use;
 > `--stage2b-resume-from`, patch 0167), under the configuration the measurements of 2026-11-11 decided

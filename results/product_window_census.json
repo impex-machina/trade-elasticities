@@ -1,29 +1,29 @@
 {
   "meta": {
-    "w0": "..\\te_su_window2\\early",
-    "w1": "..\\te_su_window2\\late",
+    "w0": "..\\te_p0169\\early",
+    "w1": "..\\te_p0169\\late",
     "products_w0": 25,
     "products_w1": 25,
-    "git_rev": "2eae5c4",
-    "timestamp": "2026-11-08 01:47:27 EST"
+    "git_rev": "e9166ca",
+    "timestamp": "2026-12-21 15:17:21 EST"
   },
   "reading": "reproduces",
   "reproducibility": {
     "gamma_median": {
       "products": 25,
-      "spearman": 0.633846153846154,
-      "lo": 0.282335897725784,
-      "hi": 0.809614909380322,
-      "gap_median": 0.231722091972033,
-      "gap_p90": 0.671403418095405
+      "spearman": 0.628461538461538,
+      "lo": 0.28536490721498,
+      "hi": 0.806805021386722,
+      "gap_median": 0.239074201770855,
+      "gap_p90": 0.667009845973626
     },
     "opt_tariff_median": {
       "products": 25,
-      "spearman": 0.731538461538462,
-      "lo": 0.445648904160406,
-      "hi": 0.877923492802767,
-      "gap_median": 0.168985315859858,
-      "gap_p90": 0.47521817064044
+      "spearman": 0.728461538461538,
+      "lo": 0.416135998580212,
+      "hi": 0.888418299008459,
+      "gap_median": 0.168877130086346,
+      "gap_p90": 0.462573779987273
     }
   },
   "checks": {
@@ -32,5 +32,18 @@
     "goods_w1_stage2_in_stage1": true,
     "goods_same_across_windows": true
   },
-  "shared_inputs": []
+  "shared_inputs": [
+    {
+      "a": "..\\te_p0169\\odd",
+      "b": "..\\te_p0169\\even",
+      "stage1": "shared",
+      "stage2a": "shared"
+    },
+    {
+      "a": "..\\te_p0169\\early",
+      "b": "..\\te_p0169\\late",
+      "stage1": "own",
+      "stage2a": "own"
+    }
+  ]
 }

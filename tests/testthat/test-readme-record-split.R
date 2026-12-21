@@ -7,8 +7,11 @@
 # scripts/build_readme.R from docs/known_limitations_record.template.md with
 # the same environment and under the same lock (hook + CI compare both). Locks:
 #   1. both generated files match a fresh build (the lock, in-suite);
-#   2. the record carries the eleven numbered sections and the clause-generated
-#      bullets, and nothing rendered contains a leftover placeholder;
+#   2. the record carries its numbered sections -- eleven, and since v0.14.0 a
+#      twelfth on the gamma_V refreshes' unsettled tail (patch 0171), present
+#      only when that release's census is -- numbered without gaps, and the
+#      clause-generated bullets, and nothing rendered contains a leftover
+#      placeholder;
 #   3. the README's section is short, links to the record, and keeps the
 #      current headline numbers;
 #   4. the hook, the CI step and the e2e smoke test know the second output.
@@ -45,8 +48,9 @@ test_that("the record is complete and placeholder-free", {
   expect_true(any(grepl("^# Known limitations", rec)))
   expect_true(any(grepl("GENERATED FILE", rec, fixed = TRUE)))
   secs <- grep("^- \\*\\*\u00a7[0-9]+\\. ", rec, value = TRUE)
-  expect_length(secs, 11L)
-  expect_identical(as.integer(sub("^- \\*\\*\u00a7([0-9]+)\\. .*$", "\\1", secs)), 1:11)
+  expect_true(length(secs) %in% c(11L, 12L))   # patch 0171: section 12 when the refreshes did not settle
+  expect_identical(as.integer(sub("^- \\*\\*\u00a7([0-9]+)\\. .*$", "\\1", secs)), seq_along(secs))
+  if (length(secs) == 12L) expect_match(secs[12L], "\u00a712. The \u03b3_V refreshes leave a tail that does not settle (since v0.14.0).", fixed = TRUE)
   # the clause-generated bullets the README cites by name
   expect_true(any(grepl("^- \\*\\*What the published \u03b3 and `opt_tariff` track at known truth", rec)))
   expect_true(any(grepl("^- \\*\\*Stage 1's Step-2 route overstates", rec)))

@@ -211,19 +211,19 @@ test_that("README phrases: the v0.13.0 wording on a summary with the new fields,
   expect_true(grepl("{{uv_threshold_phrase(SUSC_TRIM, SUSC, detail = TRUE)}}", .r130_rd("docs", "known_limitations_record.template.md"), fixed = TRUE))
 })
 
-test_that("the card: v0.13.0 on top with the release numbers, v0.12.1 pinned, only the top entry may lack its revision", {
+# (patch 0171) v0.14.0 is the card's top entry since that release: v0.13.0's entry is found by its version
+# and must carry its data revision; the only-the-top-entry rule moved to test-release-v0140-0171.R
+test_that("the card: the v0.13.0 entry with the release numbers and its data revision, v0.12.1 pinned", {
   card <- readLines(file.path(.r130_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
   hi <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+ \\(", card)
-  expect_match(card[hi[1]], "^> \\*\\*v0\\.13\\.0 \\(2026-11-(19|2[0-9])\\)\\.\\*\\*")
-  entry <- paste(sub("^> ?", "", card[hi[1]:(hi[2] - 1L)]), collapse = " ")
+  i0 <- grep("^> \\*\\*v0\\.13\\.0 \\(2026-11-(19|2[0-9])\\)\\.\\*\\*", card)
+  expect_length(i0, 1L)
+  entry <- paste(sub("^> ?", "", card[i0:(hi[match(i0, hi) + 1L] - 1L)]), collapse = " ")
   for (s in c("6,829,595 → 6,841,382", "0.8219 → 0.8262", "0.8976 → 0.8983", "17.9%", "40.3%", "5.8% and 13.7%",
               "`--stage2-gamma-v-refresh 2`", "0.753 → 0.770", "1,545", "`sigma_lo`", "[1.54, 4.96]", "_gamma_v_refresh.csv",
               "gate_v0130.md", "sigma_update_sensitivity_census_v0130.md", "646 → 678", "carried and not re-measured"))
     expect_true(grepl(s, entry, fixed = TRUE), info = s)
-  expect_match(entry, "Data revision: `(<fill>|[0-9a-f]{40})`. \\*\\*v0\\.12\\.1 remains available pinned at revision `4c20c839c20ae0457c6f44146278a97fa1f3b29c`\\.\\*\\*")
-  fills <- grep("Data revision: `<fill>`", card)
-  expect_lte(length(fills), 1L)
-  if (length(fills)) expect_true(fills > hi[1] && fills < hi[2], info = "a <fill> outside the top entry")
+  expect_match(entry, "Data revision: `38c7a786e4b9c4f201e41ed831fe3849a7138c9b`. \\*\\*v0\\.12\\.1 remains available pinned at revision `4c20c839c20ae0457c6f44146278a97fa1f3b29c`\\.\\*\\*")
 })
 
 test_that("the manifest ships the refresh log beside the Stage-2b table, at one release tag", {

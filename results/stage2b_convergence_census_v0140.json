@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "stage2b": "data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
+    "stage2b_sha256": "797faad008411d817da5a9a9e41a22423b45a0f4511393bfedc389f4f9539a9e",
+    "label": "v0140",
+    "git_rev": "e9166ca",
+    "timestamp": "2026-12-21 15:20:29 EST"
+  },
+  "census": {
+    "n_rows": 6841382,
+    "n_tier_lt3": 5032803,
+    "n_estimated": 5011870,
+    "n_nonconverged": 8430,
+    "share_nonconverged": 0.00168200691558241,
+    "n_cells_estimated": 211117,
+    "n_cells_nonconverged": 668,
+    "n_imputed_reference": 20933,
+    "share_imputed_reference": 0.00415931241497035,
+    "n_tier3": 1808579,
+    "codes_estimated": {
+      "0": 5003440,
+      "1": 755,
+      "52": 7675
+    },
+    "n_status_non_converged": 8430
+  },
+  "by_tier": [
+    {
+      "tier": 0,
+      "rows": 220126,
+      "estimated": 199193,
+      "non_converged": 589,
+      "imputed": 20933
+    },
+    {
+      "tier": 1,
+      "rows": 4797798,
+      "estimated": 4797798,
+      "non_converged": 7782,
+      "imputed": 0
+    },
+    {
+      "tier": 2,
+      "rows": 14879,
+      "estimated": 14879,
+      "non_converged": 59,
+      "imputed": 0
+    }
+  ],
+  "status_matches_codes": true,
+  "n_cells_nonconverged_incl_flagged": 671
+}
