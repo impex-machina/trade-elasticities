@@ -136,7 +136,7 @@ test_that("README and record: the cap reached without the rule met, the settling
 test_that("the templates call the new phrases; the queue and the methodology note record v0.14.0's refreshes", {
   tpl <- .r171_rd("README.template.md")
   expect_true(grepl("{{gvr_row_tail(r$stage2b, SUSC_FULL)}}{{gvr_settle_clause(r$stage2b, SETTLE)}} |", tpl, fixed = TRUE))
-  expect_true(grepl("and period.{{gvr_settle_section(r$stage2b, SETTLE, DAMP)}}", .r171_rd("docs", "known_limitations_record.template.md"), fixed = TRUE))
+  expect_true(grepl("and period.{{gvr_settle_section(r$stage2b, SETTLE, DAMP, STICKY)}}", .r171_rd("docs", "known_limitations_record.template.md"), fixed = TRUE))   # patch 0174: + the sticky census
   br <- .r171_rd("scripts", "build_readme.R")
   expect_match(br, 'render_env$SETTLE <- pick_latest("refresh_settling_census")', fixed = TRUE)
   expect_match(br, 'render_env$DAMP <- r[["refresh_damp_census"]]', fixed = TRUE)
