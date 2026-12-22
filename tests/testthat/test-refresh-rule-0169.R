@@ -173,7 +173,7 @@ test_that("synthetic world: continued runs reproduce the uninterrupted run; the 
   e <- .r169_helpers()
   for (d in c("C", "C2")) {
     expect_true(all(file.exists(file.path(dirs[[d]], paste0(C, sprintf("_fixed_sigma_prerefresh%d.rds", 1:3))))), info = d)
-    expect_identical(e$refresh_continuation_open(dirs[[d]], C, R, cap = 4L, tol = 0)$K, 3L)
+    expect_identical(e$refresh_continuation_open(dirs[[d]], C, R, cap = 4L, tol = 0, sticky = TRUE)$K, 3L)   # patch 0173: the runs above ran under the sticky default
   }
   # D: the defaults stop at the first refresh that meets the rule (on this world the first): B's table
   rD <- go("D"); ok(rD)
