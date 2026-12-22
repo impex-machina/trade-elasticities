@@ -973,6 +973,14 @@ gvr_damping <- function(s2b) {
   list(weight = w, from = fr)
 }
 .ord_word <- function(i) if (length(i) == 1L && i %in% 1:10) c("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")[i] else sprintf("%dth", i)
+# (patch 0172) the sticky lookup is not worded yet: adopting it (docs/next_session_queue.md (d)) words it in the
+# README, the record and the card in the same patch, so a table refreshed with it stops the build until then
+gvr_sticky_guard <- function(s2b) {
+  g <- s2b[["gamma_v_refresh"]]
+  if (!is.null(g) && !is.null(g[["sticky"]]) && length(g[["sticky"]]))
+    stop("build_readme: the refreshes ran with the sticky lookup (patch 0172, stage2b_summary.json gamma_v_refresh$sticky) but the README has no wording for it yet -- adopting it words it (docs/next_session_queue.md (d))", call. = FALSE)
+  invisible(TRUE)
+}
 gvr_damp_clause <- function(s2b) {
   d <- gvr_damping(s2b)
   if (is.null(d)) return("")
@@ -1209,6 +1217,7 @@ for (.f in c("overview_2a_tail", "overview_update_tail", "sigma_row_pass_tail", 
              "profile_method_phrase", "gvr_row_tail", "trim_sigma_tail_sentence", "uv_threshold_phrase", "uv_threshold_detail",
              "gvr_settle_clause", "gvr_settle_section"))   # patch 0168; 0171: the settling clause and the record's section
   assign(.f, get(.f), envir = render_env)
+gvr_sticky_guard(r[["stage2b"]])                                         # patch 0172: a sticky-lookup table is not worded yet
 render_env$SETTLE <- pick_latest("refresh_settling_census")             # patch 0171: the release run's settling census (_v0140), NULL until committed
 render_env$DAMP <- r[["refresh_damp_census"]]                           # patch 0171: the damping rehearsal of patch 0170, NULL until committed
 render_env$SUSC <- r[["sigma_update_sensitivity_census"]]              # patch 0168: the 2% census of patch 0165 (the measurement that set the defaults)

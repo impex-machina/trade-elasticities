@@ -308,6 +308,10 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
       help = "Damping of the gamma_V refreshes (patch 0170): from refresh --stage2-gamma-v-refresh-damp-from on, the exporter gamma_V lookup a refresh runs with is, row by row and in logs, (1 - A) times the previous refresh's lookup plus A times the lookup from the table before it. A fixed point of the refreshes is unchanged; only the path to it is. On the 2% runs of patch 0169 the late refreshes oscillated (most rows still moving reversed direction each refresh) and the stop rule was not met within 8 refreshes in 3 of 4 runs; damping is the standard cure for an oscillating fixed-point iteration. 1 = undamped (every release through v0.13.0). The adoption rule for 0.5 is fixed in docs/next_session_queue.md before its numbers. Default: %default"),
     optparse::make_option(c("--stage2-gamma-v-refresh-damp-from"), type = "integer", default = 3L, metavar = "S", dest = "stage2_damp_from",
       help = "The first refresh damped under --stage2-gamma-v-refresh-damp (patch 0170; at least 2: the first refresh has no previous refresh lookup). The default leaves the first two refreshes -- which move gamma most and, on the 2% runs, did not oscillate -- undamped, so a run damped from refresh 3 continues v0.13.0's two refreshes. Default: %default"),
+    optparse::make_option(c("--stage2-gamma-v-refresh-sticky"), action = "store_true", default = FALSE, dest = "stage2_sticky_lookup",   # dest: not a prefix of stage2_sticky_from (test-config-partial-match.R)
+      help = "The sticky exporter gamma_V lookup (patch 0172): from refresh --stage2-gamma-v-refresh-sticky-from on, a row of the previous refresh's lookup that the table before the refresh no longer gives -- its cell did not converge this time, or it crossed the 0.5%% gamma trim -- keeps the value it had instead of falling back to the Stage-2a regional median; a row new to the lookup enters as before. On the v0.14.0 run about 17,000 lookup rows switched in or out at the eighth refresh and about half switched straight back (docs/results/refresh_tail_census.md); each switch moves every row that borrows from that row, and damping does not smooth it. Off: every release through v0.14.0. The adoption rule is fixed in docs/next_session_queue.md (d) before its numbers. Default: off"),
+    optparse::make_option(c("--stage2-gamma-v-refresh-sticky-from"), type = "integer", default = 3L, metavar = "S", dest = "stage2_sticky_from",
+      help = "The first refresh with the sticky lookup under --stage2-gamma-v-refresh-sticky (patch 0172; at least 2: the first refresh has no previous refresh lookup). The default leaves refreshes 1-2 as they ran, so a sticky run can continue an earlier run's records through refresh 2. Default: %default"),
     optparse::make_option(c("--stage2-sigma-update-trim-grid"), type = "character", default = NULL, metavar = "T1,T2,...",
       help = "Diagnostic under --stage2-sigma-update import (patch 0165): after the final pass, re-profile sigma at the final gammas on the country panel prepared with each unit-value threshold T (differenced observations with |d ln p| >= T dropped; 'off' = none) and write _sigma_update_trimgrid.csv. Nothing published changes. Default: off"),
     optparse::make_option(c("--stage2-trim-sigma-tail"), type = "character", default = "auto", metavar = "RULE",
@@ -500,6 +504,11 @@ validate_cli_opts <- function(opts, parser = NULL) {
   .gvs <- if (is.null(opts$stage2_damp_from)) 3L else opts$stage2_damp_from
   if (length(.gvs) != 1L || is.na(.gvs) || .gvs < 2L)
     fail(sprintf("--stage2-gamma-v-refresh-damp-from must be an integer >= 2 (the first refresh has no previous refresh lookup), got: '%s'", .gvs))
+  .gst <- if (is.null(opts$stage2_sticky_lookup)) FALSE else opts$stage2_sticky_lookup   # patch 0172: absent == off
+  if (!is.logical(.gst) || length(.gst) != 1L || is.na(.gst)) fail(sprintf("--stage2-gamma-v-refresh-sticky is a switch (on when given), got: '%s'", format(.gst)))
+  .gsf <- if (is.null(opts$stage2_sticky_from)) 3L else opts$stage2_sticky_from
+  if (length(.gsf) != 1L || is.na(.gsf) || .gsf < 2L)
+    fail(sprintf("--stage2-gamma-v-refresh-sticky-from must be an integer >= 2 (the first refresh has no previous refresh lookup), got: '%s'", .gsf))
   # patch 0167 (absent == default)
   .tst <- if (is.null(opts$stage2_trim_sigma_tail)) "auto" else opts$stage2_trim_sigma_tail
   if (!.tst %in% c("auto", "on", "off")) fail(sprintf("--stage2-trim-sigma-tail must be 'auto', 'on' or 'off', got: '%s'", .tst))

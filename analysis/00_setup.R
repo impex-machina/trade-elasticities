@@ -463,6 +463,18 @@ if (nrow(.gr) && "damp" %in% names(.gr)) {
   }
   rm(.gd)
 }
+# (patch 0172) the sticky lookup: the log's sticky / carried_rows columns (absent before patch 0172 = never
+# sticky). Recorded only when some refresh ran sticky: the first, how many, and the rows the last one kept
+if (nrow(.gr) && "sticky" %in% names(.gr)) {
+  .gs <- as.logical(.gr$sticky)
+  if (any(.gs %in% TRUE)) {
+    .gi <- which(.gs %in% TRUE)
+    stage2b_summary$gamma_v_refresh$sticky <- list(from = .gr_num(.gr[.gi[1L]], "refresh"), n_sticky = length(.gi),
+                                                    carried_last = if ("carried_rows" %in% names(.gr)) .gr_num(.gr[nrow(.gr)], "carried_rows") else NA_real_)
+    rm(.gi)
+  }
+  rm(.gs)
+}
 rm(.gr_log, .gr, .gr_num, .gr_steps, .gvr, .gq)
 
 # (b) published-gamma floor. Stage 2b floors gamma at 0 for both the J
