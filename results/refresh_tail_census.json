@@ -1,0 +1,2064 @@
+{
+  "rev": "5d860de",
+  "timestamp": "2026-12-21 21:39:15 EST",
+  "runs": [
+    {
+      "meta": {
+        "label": "te_release/v0.14.0rc1",
+        "run": "C:/Users/maxxj/OneDrive/Desktop/Projects/trade-elasticities/te_release/v0.14.0rc1",
+        "base": "baci_hs92_v202601_elast_country_hs4",
+        "refreshes": 8,
+        "damped": false,
+        "damp": [1, 1, 1, 1, 1, 1, 1, 1],
+        "sticky": false,
+        "sticky_at": [false, false, false, false, false, false, false, false],
+        "replay_from": 7,
+        "trim_pct": 0.005,
+        "until": 0.01,
+        "rule_met": false,
+        "carried_last": null,
+        "seconds": 83.92837501
+      },
+      "checks": {
+        "lookups": [
+          {
+            "refresh": 7,
+            "rows": 5001968,
+            "log_rows": 5001968,
+            "rows_match": true,
+            "ln_mean": -0.20886036,
+            "log_ln_mean": -0.20886036,
+            "ln_mean_match": true
+          },
+          {
+            "refresh": 8,
+            "rows": 5002382,
+            "log_rows": 5002382,
+            "rows_match": true,
+            "ln_mean": -0.20889985,
+            "log_ln_mean": -0.20889985,
+            "ln_mean_match": true
+          }
+        ],
+        "step_reproduces": true,
+        "v_in_table": 0.99993114,
+        "switches_consistent": true,
+        "cut_reproduces": [true, true, true]
+      },
+      "step": {
+        "refresh": 8,
+        "rows": 4994870,
+        "movers": 75251,
+        "share": 0.01506566,
+        "log_share": 0.01506566,
+        "log_share_cells": 0.03752493,
+        "movers_by_tier": {
+          "0": 6768,
+          "1": 68267,
+          "2": 216
+        }
+      },
+      "inputs": {
+        "export_rows": 5068500,
+        "rows_both": 4871258,
+        "share_moved": 0.02494386,
+        "rows_switched": 20697
+      },
+      "classes": [
+        {
+          "cls": 1,
+          "rows": 19573,
+          "movers": 8911,
+          "label": "own input switched in/out of the lookup",
+          "share_of_movers": 0.11841703,
+          "mover_rate": 0.45527001
+        },
+        {
+          "cls": 2,
+          "rows": 473645,
+          "movers": 21132,
+          "label": "another input in the cell switched",
+          "share_of_movers": 0.28082019,
+          "mover_rate": 0.04461569
+        },
+        {
+          "cls": 3,
+          "rows": 89943,
+          "movers": 17011,
+          "label": "own input moved > 1%",
+          "share_of_movers": 0.2260568,
+          "mover_rate": 0.18913089
+        },
+        {
+          "cls": 4,
+          "rows": 1383981,
+          "movers": 18852,
+          "label": "another input in the cell moved > 1%",
+          "share_of_movers": 0.25052159,
+          "mover_rate": 0.01362157
+        },
+        {
+          "cls": 5,
+          "rows": 1548244,
+          "movers": 6514,
+          "label": "largest input move in the cell 0.1-1%",
+          "share_of_movers": 0.08656363,
+          "mover_rate": 0.00420735
+        },
+        {
+          "cls": 6,
+          "rows": 1479484,
+          "movers": 2831,
+          "label": "largest input move in the cell < 0.1%",
+          "share_of_movers": 0.03762076,
+          "mover_rate": 0.0019135
+        }
+      ],
+      "switches": {
+        "n": 17102,
+        "entered": 8758,
+        "left": 8344,
+        "reasons": [
+          {
+            "dir": "entered",
+            "reason": "not converged",
+            "N": 8082
+          },
+          {
+            "dir": "left",
+            "reason": "not converged",
+            "N": 7686
+          },
+          {
+            "dir": "entered",
+            "reason": "gamma trim",
+            "N": 676
+          },
+          {
+            "dir": "left",
+            "reason": "gamma trim",
+            "N": 658
+          }
+        ],
+        "back_after_last": 0.47994387,
+        "next_refresh": 16082,
+        "rows": 493218,
+        "movers": 30043
+      },
+      "rules": {
+        "current": {
+          "rule": "current",
+          "label": "the current rule",
+          "switches": 17102,
+          "rows": 493218,
+          "movers": 30043
+        },
+        "no_trim": {
+          "rule": "no_trim",
+          "label": "trim ignored",
+          "switches": 17020,
+          "rows": 250030,
+          "movers": 11275
+        },
+        "no_trim_conv": {
+          "rule": "no_trim_conv",
+          "label": "trim and convergence ignored",
+          "switches": 0,
+          "rows": 0,
+          "movers": 0
+        },
+        "frozen": {
+          "rule": "frozen",
+          "label": "gamma-trim cut frozen at the earlier table's",
+          "switches": 17056,
+          "rows": 486502,
+          "movers": 29525
+        }
+      },
+      "cuts": {
+        "A": {
+          "cut": [0.06976192, 8.94988963],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.06976247, 8.94988404]
+        },
+        "B": {
+          "cut": [0.06969354, 8.9561732],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.06969426, 8.95612018]
+        },
+        "C": {
+          "cut": [0.06930035, 8.96267089],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.06930063, 8.96259563]
+        },
+        "frozen": [0.06976192, 8.94988963],
+        "near_B": [752, 915]
+      },
+      "fixed_point": {
+        "rows_both": 4994870,
+        "share_moved": 0.01506566,
+        "p50": 6.715066e-06,
+        "p90": 0.00049094,
+        "switches": 16082,
+        "switch_share": 0.00320937
+      },
+      "fallbacks": {
+        "available": true,
+        "pass_last": 12,
+        "mapping_ok": true,
+        "cells_prev": 859,
+        "cells_last": 851,
+        "cells_in_one": 1356,
+        "cells_chose_differently": 3,
+        "rows": 861,
+        "movers": 654,
+        "share_of_movers": 0.00869091,
+        "rate": 0.75958188,
+        "rate_all": 0.01506566
+      },
+      "movers": {
+        "mutual_share_movers": 0.08903845,
+        "mutual_share_rows": 0.05239746,
+        "gain_n": 353478,
+        "gain_median_abs": 0.03612118,
+        "gain_share_gt1": 0.05344887,
+        "gain_share_negative": 0.6758299,
+        "rse_tier1_movers": 0.81445648,
+        "rse_tier1_others": 0.20758368
+      },
+      "reading": "MIXED"
+    },
+    {
+      "meta": {
+        "label": "te_p0169/odd",
+        "run": "C:/Users/maxxj/OneDrive/Desktop/Projects/trade-elasticities/te_p0169/odd",
+        "base": "baci_hs92_v202601_elast_country_hs4",
+        "refreshes": 8,
+        "damped": false,
+        "damp": [1, 1, 1, 1, 1, 1, 1, 1],
+        "sticky": false,
+        "sticky_at": [false, false, false, false, false, false, false, false],
+        "replay_from": 7,
+        "trim_pct": 0.005,
+        "until": 0.01,
+        "rule_met": false,
+        "carried_last": null,
+        "seconds": 2.31340885
+      },
+      "checks": {
+        "lookups": [
+          {
+            "refresh": 7,
+            "rows": 90352,
+            "log_rows": 90352,
+            "rows_match": true,
+            "ln_mean": -0.38100588,
+            "log_ln_mean": null,
+            "ln_mean_match": null
+          },
+          {
+            "refresh": 8,
+            "rows": 90352,
+            "log_rows": 90352,
+            "rows_match": true,
+            "ln_mean": -0.38157968,
+            "log_ln_mean": null,
+            "ln_mean_match": null
+          }
+        ],
+        "step_reproduces": true,
+        "v_in_table": 0.9999238,
+        "switches_consistent": true,
+        "cut_reproduces": [true, true, true]
+      },
+      "step": {
+        "refresh": 8,
+        "rows": 90217,
+        "movers": 763,
+        "share": 0.00845739,
+        "log_share": 0.00845739,
+        "log_share_cells": 0.02140452,
+        "movers_by_tier": {
+          "0": 83,
+          "1": 679,
+          "2": 1
+        }
+      },
+      "inputs": {
+        "export_rows": 91862,
+        "rows_both": 88820,
+        "share_moved": 0.01378068,
+        "rows_switched": 177
+      },
+      "classes": [
+        {
+          "cls": 1,
+          "rows": 156,
+          "movers": 102,
+          "label": "own input switched in/out of the lookup",
+          "share_of_movers": 0.13368283,
+          "mover_rate": 0.65384615
+        },
+        {
+          "cls": 2,
+          "rows": 5073,
+          "movers": 197,
+          "label": "another input in the cell switched",
+          "share_of_movers": 0.25819135,
+          "mover_rate": 0.03883304
+        },
+        {
+          "cls": 3,
+          "rows": 974,
+          "movers": 231,
+          "label": "own input moved > 1%",
+          "share_of_movers": 0.30275229,
+          "mover_rate": 0.23716632
+        },
+        {
+          "cls": 4,
+          "rows": 19228,
+          "movers": 140,
+          "label": "another input in the cell moved > 1%",
+          "share_of_movers": 0.18348624,
+          "mover_rate": 0.00728105
+        },
+        {
+          "cls": 5,
+          "rows": 17156,
+          "movers": 32,
+          "label": "largest input move in the cell 0.1-1%",
+          "share_of_movers": 0.04193971,
+          "mover_rate": 0.00186524
+        },
+        {
+          "cls": 6,
+          "rows": 47630,
+          "movers": 61,
+          "label": "largest input move in the cell < 0.1%",
+          "share_of_movers": 0.07994758,
+          "mover_rate": 0.00128071
+        }
+      ],
+      "switches": {
+        "n": 198,
+        "entered": 99,
+        "left": 99,
+        "reasons": [
+          {
+            "dir": "left",
+            "reason": "not converged",
+            "N": 82
+          },
+          {
+            "dir": "entered",
+            "reason": "not converged",
+            "N": 82
+          },
+          {
+            "dir": "left",
+            "reason": "gamma trim",
+            "N": 17
+          },
+          {
+            "dir": "entered",
+            "reason": "gamma trim",
+            "N": 17
+          }
+        ],
+        "back_after_last": 0.59090909,
+        "next_refresh": 285,
+        "rows": 5229,
+        "movers": 299
+      },
+      "rules": {
+        "current": {
+          "rule": "current",
+          "label": "the current rule",
+          "switches": 198,
+          "rows": 5229,
+          "movers": 299
+        },
+        "no_trim": {
+          "rule": "no_trim",
+          "label": "trim ignored",
+          "switches": 182,
+          "rows": 771,
+          "movers": 1
+        },
+        "no_trim_conv": {
+          "rule": "no_trim_conv",
+          "label": "trim and convergence ignored",
+          "switches": 0,
+          "rows": 0,
+          "movers": 0
+        },
+        "frozen": {
+          "rule": "frozen",
+          "label": "gamma-trim cut frozen at the earlier table's",
+          "switches": 194,
+          "rows": 7247,
+          "movers": 301
+        }
+      },
+      "cuts": {
+        "A": {
+          "cut": [0.07199254, 6.3414645],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07204036, 6.32539485]
+        },
+        "B": {
+          "cut": [0.07156408, 6.32489755],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07164124, 6.32013621]
+        },
+        "C": {
+          "cut": [0.07178351, 6.35155933],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07178777, 6.34749698]
+        },
+        "frozen": [0.07199254, 6.3414645],
+        "near_B": [15, 21]
+      },
+      "fixed_point": {
+        "rows_both": 90217,
+        "share_moved": 0.00845739,
+        "p50": 8.64856942e-06,
+        "p90": 0.00029758,
+        "switches": 285,
+        "switch_share": 0.0031491
+      },
+      "fallbacks": {
+        "available": true,
+        "pass_last": 12,
+        "mapping_ok": true,
+        "cells_prev": 13,
+        "cells_last": 11,
+        "cells_in_one": 22,
+        "cells_chose_differently": 0,
+        "rows": 9,
+        "movers": 7,
+        "share_of_movers": 0.00917431,
+        "rate": 0.77777778,
+        "rate_all": 0.00845739
+      },
+      "movers": {
+        "mutual_share_movers": 0.09448819,
+        "mutual_share_rows": 0.05333822,
+        "gain_n": 2940,
+        "gain_median_abs": 0.03193098,
+        "gain_share_gt1": 0.03367347,
+        "gain_share_negative": 0.7122449,
+        "rse_tier1_movers": 0.56520601,
+        "rse_tier1_others": 0.22872729
+      },
+      "reading": "MIXED"
+    },
+    {
+      "meta": {
+        "label": "te_p0169/even",
+        "run": "C:/Users/maxxj/OneDrive/Desktop/Projects/trade-elasticities/te_p0169/even",
+        "base": "baci_hs92_v202601_elast_country_hs4",
+        "refreshes": 8,
+        "damped": false,
+        "damp": [1, 1, 1, 1, 1, 1, 1, 1],
+        "sticky": false,
+        "sticky_at": [false, false, false, false, false, false, false, false],
+        "replay_from": 7,
+        "trim_pct": 0.005,
+        "until": 0.01,
+        "rule_met": false,
+        "carried_last": null,
+        "seconds": 2.950284
+      },
+      "checks": {
+        "lookups": [
+          {
+            "refresh": 7,
+            "rows": 92197,
+            "log_rows": 92197,
+            "rows_match": true,
+            "ln_mean": -0.3832405,
+            "log_ln_mean": null,
+            "ln_mean_match": null
+          },
+          {
+            "refresh": 8,
+            "rows": 92266,
+            "log_rows": 92266,
+            "rows_match": true,
+            "ln_mean": -0.38358704,
+            "log_ln_mean": null,
+            "ln_mean_match": null
+          }
+        ],
+        "step_reproduces": true,
+        "v_in_table": 0.99992534,
+        "switches_consistent": true,
+        "cut_reproduces": [true, true, true]
+      },
+      "step": {
+        "refresh": 8,
+        "rows": 92167,
+        "movers": 378,
+        "share": 0.00410125,
+        "log_share": 0.00410125,
+        "log_share_cells": 0.01173091,
+        "movers_by_tier": {
+          "0": 41,
+          "1": 337
+        }
+      },
+      "inputs": {
+        "export_rows": 93758,
+        "rows_both": 90550,
+        "share_moved": 0.01369409,
+        "rows_switched": 57
+      },
+      "classes": [
+        {
+          "cls": 1,
+          "rows": 56,
+          "movers": 15,
+          "label": "own input switched in/out of the lookup",
+          "share_of_movers": 0.03968254,
+          "mover_rate": 0.26785714
+        },
+        {
+          "cls": 2,
+          "rows": 1657,
+          "movers": 46,
+          "label": "another input in the cell switched",
+          "share_of_movers": 0.12169312,
+          "mover_rate": 0.02776101
+        },
+        {
+          "cls": 3,
+          "rows": 1073,
+          "movers": 157,
+          "label": "own input moved > 1%",
+          "share_of_movers": 0.41534392,
+          "mover_rate": 0.14631873
+        },
+        {
+          "cls": 4,
+          "rows": 18141,
+          "movers": 85,
+          "label": "another input in the cell moved > 1%",
+          "share_of_movers": 0.22486772,
+          "mover_rate": 0.00468552
+        },
+        {
+          "cls": 5,
+          "rows": 32994,
+          "movers": 26,
+          "label": "largest input move in the cell 0.1-1%",
+          "share_of_movers": 0.06878307,
+          "mover_rate": 0.00078802
+        },
+        {
+          "cls": 6,
+          "rows": 38246,
+          "movers": 49,
+          "label": "largest input move in the cell < 0.1%",
+          "share_of_movers": 0.12962963,
+          "mover_rate": 0.00128118
+        }
+      ],
+      "switches": {
+        "n": 267,
+        "entered": 168,
+        "left": 99,
+        "reasons": [
+          {
+            "dir": "entered",
+            "reason": "not converged",
+            "N": 161
+          },
+          {
+            "dir": "left",
+            "reason": "not converged",
+            "N": 92
+          },
+          {
+            "dir": "left",
+            "reason": "gamma trim",
+            "N": 7
+          },
+          {
+            "dir": "entered",
+            "reason": "gamma trim",
+            "N": 7
+          }
+        ],
+        "back_after_last": 0.34456929,
+        "next_refresh": 206,
+        "rows": 1713,
+        "movers": 61
+      },
+      "rules": {
+        "current": {
+          "rule": "current",
+          "label": "the current rule",
+          "switches": 267,
+          "rows": 1713,
+          "movers": 61
+        },
+        "no_trim": {
+          "rule": "no_trim",
+          "label": "trim ignored",
+          "switches": 269,
+          "rows": 1553,
+          "movers": 28
+        },
+        "no_trim_conv": {
+          "rule": "no_trim_conv",
+          "label": "trim and convergence ignored",
+          "switches": 0,
+          "rows": 0,
+          "movers": 0
+        },
+        "frozen": {
+          "rule": "frozen",
+          "label": "gamma-trim cut frozen at the earlier table's",
+          "switches": 264,
+          "rows": 2269,
+          "movers": 61
+        }
+      },
+      "cuts": {
+        "A": {
+          "cut": [0.07190691, 6.21513761],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07195547, 6.21002614]
+        },
+        "B": {
+          "cut": [0.07158324, 6.20324965],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07158874, 6.1972249]
+        },
+        "C": {
+          "cut": [0.0716408, 6.21514614],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07167291, 6.21004536]
+        },
+        "frozen": [0.07190691, 6.21513761],
+        "near_B": [19, 16]
+      },
+      "fixed_point": {
+        "rows_both": 92167,
+        "share_moved": 0.00410125,
+        "p50": 7.68901427e-06,
+        "p90": 0.0002592,
+        "switches": 206,
+        "switch_share": 0.00223009
+      },
+      "fallbacks": {
+        "available": true,
+        "pass_last": 12,
+        "mapping_ok": true,
+        "cells_prev": 17,
+        "cells_last": 15,
+        "cells_in_one": 28,
+        "cells_chose_differently": 0,
+        "rows": 8,
+        "movers": 2,
+        "share_of_movers": 0.00529101,
+        "rate": 0.25,
+        "rate_all": 0.00410125
+      },
+      "movers": {
+        "mutual_share_movers": 0.17460317,
+        "mutual_share_rows": 0.05326029,
+        "gain_n": 4278,
+        "gain_median_abs": 0.0324645,
+        "gain_share_gt1": 0.03319308,
+        "gain_share_negative": 0.70102852,
+        "rse_tier1_movers": 0.64516677,
+        "rse_tier1_others": 0.23281265
+      },
+      "reading": "SMOOTH"
+    },
+    {
+      "meta": {
+        "label": "te_p0169/early",
+        "run": "C:/Users/maxxj/OneDrive/Desktop/Projects/trade-elasticities/te_p0169/early",
+        "base": "baci_hs92_v202601_elast_country_hs4",
+        "refreshes": 8,
+        "damped": false,
+        "damp": [1, 1, 1, 1, 1, 1, 1, 1],
+        "sticky": false,
+        "sticky_at": [false, false, false, false, false, false, false, false],
+        "replay_from": 7,
+        "trim_pct": 0.005,
+        "until": 0.01,
+        "rule_met": false,
+        "carried_last": null,
+        "seconds": 1.8631351
+      },
+      "checks": {
+        "lookups": [
+          {
+            "refresh": 7,
+            "rows": 73406,
+            "log_rows": 73406,
+            "rows_match": true,
+            "ln_mean": -0.39047441,
+            "log_ln_mean": null,
+            "ln_mean_match": null
+          },
+          {
+            "refresh": 8,
+            "rows": 73436,
+            "log_rows": 73436,
+            "rows_match": true,
+            "ln_mean": -0.39055771,
+            "log_ln_mean": null,
+            "ln_mean_match": null
+          }
+        ],
+        "step_reproduces": true,
+        "v_in_table": 0.99985248,
+        "switches_consistent": true,
+        "cut_reproduces": [true, true, true]
+      },
+      "step": {
+        "refresh": 8,
+        "rows": 73367,
+        "movers": 471,
+        "share": 0.00641978,
+        "log_share": 0.00641978,
+        "log_share_cells": 0.0211951,
+        "movers_by_tier": {
+          "0": 60,
+          "1": 407,
+          "2": 4
+        }
+      },
+      "inputs": {
+        "export_rows": 74568,
+        "rows_both": 72191,
+        "share_moved": 0.00267346,
+        "rows_switched": 194
+      },
+      "classes": [
+        {
+          "cls": 1,
+          "rows": 182,
+          "movers": 97,
+          "label": "own input switched in/out of the lookup",
+          "share_of_movers": 0.2059448,
+          "mover_rate": 0.53296703
+        },
+        {
+          "cls": 2,
+          "rows": 3194,
+          "movers": 207,
+          "label": "another input in the cell switched",
+          "share_of_movers": 0.43949045,
+          "mover_rate": 0.06480902
+        },
+        {
+          "cls": 3,
+          "rows": 152,
+          "movers": 12,
+          "label": "own input moved > 1%",
+          "share_of_movers": 0.02547771,
+          "mover_rate": 0.07894737
+        },
+        {
+          "cls": 4,
+          "rows": 3698,
+          "movers": 23,
+          "label": "another input in the cell moved > 1%",
+          "share_of_movers": 0.04883227,
+          "mover_rate": 0.00621958
+        },
+        {
+          "cls": 5,
+          "rows": 21406,
+          "movers": 15,
+          "label": "largest input move in the cell 0.1-1%",
+          "share_of_movers": 0.03184713,
+          "mover_rate": 0.00070074
+        },
+        {
+          "cls": 6,
+          "rows": 44735,
+          "movers": 117,
+          "label": "largest input move in the cell < 0.1%",
+          "share_of_movers": 0.24840764,
+          "mover_rate": 0.0026154
+        }
+      ],
+      "switches": {
+        "n": 264,
+        "entered": 147,
+        "left": 117,
+        "reasons": [
+          {
+            "dir": "entered",
+            "reason": "not converged",
+            "N": 139
+          },
+          {
+            "dir": "left",
+            "reason": "not converged",
+            "N": 109
+          },
+          {
+            "dir": "left",
+            "reason": "gamma trim",
+            "N": 8
+          },
+          {
+            "dir": "entered",
+            "reason": "gamma trim",
+            "N": 8
+          }
+        ],
+        "back_after_last": 0.34469697,
+        "next_refresh": 161,
+        "rows": 3376,
+        "movers": 304
+      },
+      "rules": {
+        "current": {
+          "rule": "current",
+          "label": "the current rule",
+          "switches": 264,
+          "rows": 3376,
+          "movers": 304
+        },
+        "no_trim": {
+          "rule": "no_trim",
+          "label": "trim ignored",
+          "switches": 268,
+          "rows": 2165,
+          "movers": 67
+        },
+        "no_trim_conv": {
+          "rule": "no_trim_conv",
+          "label": "trim and convergence ignored",
+          "switches": 0,
+          "rows": 0,
+          "movers": 0
+        },
+        "frozen": {
+          "rule": "frozen",
+          "label": "gamma-trim cut frozen at the earlier table's",
+          "switches": 260,
+          "rows": 3376,
+          "movers": 304
+        }
+      },
+      "cuts": {
+        "A": {
+          "cut": [0.07659228, 7.16090195],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07663774, 7.15607697]
+        },
+        "B": {
+          "cut": [0.07683932, 7.1496838],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07691341, 7.14876549]
+        },
+        "C": {
+          "cut": [0.0760296, 7.15892642],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07618871, 7.14853524]
+        },
+        "frozen": [0.07659228, 7.16090195],
+        "near_B": [14, 22]
+      },
+      "fixed_point": {
+        "rows_both": 73367,
+        "share_moved": 0.00641978,
+        "p50": 3.37629199e-07,
+        "p90": 0.00016211,
+        "switches": 161,
+        "switch_share": 0.00218964
+      },
+      "fallbacks": {
+        "available": true,
+        "pass_last": 12,
+        "mapping_ok": true,
+        "cells_prev": 19,
+        "cells_last": 15,
+        "cells_in_one": 26,
+        "cells_chose_differently": 1,
+        "rows": 17,
+        "movers": 9,
+        "share_of_movers": 0.01910828,
+        "rate": 0.52941176,
+        "rate_all": 0.00641978
+      },
+      "movers": {
+        "mutual_share_movers": 0.08779443,
+        "mutual_share_rows": 0.06160159,
+        "gain_n": 1876,
+        "gain_median_abs": 0.02282683,
+        "gain_share_gt1": 0.02025586,
+        "gain_share_negative": 0.66151386,
+        "rse_tier1_movers": 0.73116434,
+        "rse_tier1_others": 0.20045788
+      },
+      "reading": "SWITCHES"
+    },
+    {
+      "meta": {
+        "label": "te_p0169/late",
+        "run": "C:/Users/maxxj/OneDrive/Desktop/Projects/trade-elasticities/te_p0169/late",
+        "base": "baci_hs92_v202601_elast_country_hs4",
+        "refreshes": 8,
+        "damped": false,
+        "damp": [1, 1, 1, 1, 1, 1, 1, 1],
+        "sticky": false,
+        "sticky_at": [false, false, false, false, false, false, false, false],
+        "replay_from": 7,
+        "trim_pct": 0.005,
+        "until": 0.01,
+        "rule_met": true,
+        "carried_last": null,
+        "seconds": 2.64219809
+      },
+      "checks": {
+        "lookups": [
+          {
+            "refresh": 7,
+            "rows": 97862,
+            "log_rows": 97862,
+            "rows_match": true,
+            "ln_mean": -0.28853685,
+            "log_ln_mean": null,
+            "ln_mean_match": null
+          },
+          {
+            "refresh": 8,
+            "rows": 97887,
+            "log_rows": 97887,
+            "rows_match": true,
+            "ln_mean": -0.28919333,
+            "log_ln_mean": null,
+            "ln_mean_match": null
+          }
+        ],
+        "step_reproduces": true,
+        "v_in_table": 0.99995962,
+        "switches_consistent": true,
+        "cut_reproduces": [true, true, true]
+      },
+      "step": {
+        "refresh": 8,
+        "rows": 97773,
+        "movers": 494,
+        "share": 0.00505252,
+        "log_share": 0.00505252,
+        "log_share_cells": 0.00868953,
+        "movers_by_tier": {
+          "0": 39,
+          "1": 454,
+          "2": 1
+        }
+      },
+      "inputs": {
+        "export_rows": 99070,
+        "rows_both": 95585,
+        "share_moved": 0.00676884,
+        "rows_switched": 310
+      },
+      "classes": [
+        {
+          "cls": 1,
+          "rows": 290,
+          "movers": 104,
+          "label": "own input switched in/out of the lookup",
+          "share_of_movers": 0.21052632,
+          "mover_rate": 0.35862069
+        },
+        {
+          "cls": 2,
+          "rows": 6233,
+          "movers": 59,
+          "label": "another input in the cell switched",
+          "share_of_movers": 0.1194332,
+          "mover_rate": 0.00946575
+        },
+        {
+          "cls": 3,
+          "rows": 536,
+          "movers": 48,
+          "label": "own input moved > 1%",
+          "share_of_movers": 0.09716599,
+          "mover_rate": 0.08955224
+        },
+        {
+          "cls": 4,
+          "rows": 11443,
+          "movers": 138,
+          "label": "another input in the cell moved > 1%",
+          "share_of_movers": 0.27935223,
+          "mover_rate": 0.01205977
+        },
+        {
+          "cls": 5,
+          "rows": 31034,
+          "movers": 98,
+          "label": "largest input move in the cell 0.1-1%",
+          "share_of_movers": 0.19838057,
+          "mover_rate": 0.00315783
+        },
+        {
+          "cls": 6,
+          "rows": 48237,
+          "movers": 47,
+          "label": "largest input move in the cell < 0.1%",
+          "share_of_movers": 0.0951417,
+          "mover_rate": 0.00097436
+        }
+      ],
+      "switches": {
+        "n": 225,
+        "entered": 125,
+        "left": 100,
+        "reasons": [
+          {
+            "dir": "entered",
+            "reason": "not converged",
+            "N": 105
+          },
+          {
+            "dir": "left",
+            "reason": "not converged",
+            "N": 80
+          },
+          {
+            "dir": "left",
+            "reason": "gamma trim",
+            "N": 20
+          },
+          {
+            "dir": "entered",
+            "reason": "gamma trim",
+            "N": 20
+          }
+        ],
+        "back_after_last": 0.31111111,
+        "next_refresh": 186,
+        "rows": 6523,
+        "movers": 163
+      },
+      "rules": {
+        "current": {
+          "rule": "current",
+          "label": "the current rule",
+          "switches": 225,
+          "rows": 6523,
+          "movers": 163
+        },
+        "no_trim": {
+          "rule": "no_trim",
+          "label": "trim ignored",
+          "switches": 197,
+          "rows": 4150,
+          "movers": 67
+        },
+        "no_trim_conv": {
+          "rule": "no_trim_conv",
+          "label": "trim and convergence ignored",
+          "switches": 0,
+          "rows": 0,
+          "movers": 0
+        },
+        "frozen": {
+          "rule": "frozen",
+          "label": "gamma-trim cut frozen at the earlier table's",
+          "switches": 212,
+          "rows": 7688,
+          "movers": 163
+        }
+      },
+      "cuts": {
+        "A": {
+          "cut": [0.08767823, 7.12075637],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.08769916, 7.11901008]
+        },
+        "B": {
+          "cut": [0.08627821, 7.1369182],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.08628275, 7.13687359]
+        },
+        "C": {
+          "cut": [0.0861748, 7.14815241],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.08617628, 7.14045477]
+        },
+        "frozen": [0.08767823, 7.12075637],
+        "near_B": [21, 17]
+      },
+      "fixed_point": {
+        "rows_both": 97773,
+        "share_moved": 0.00505252,
+        "p50": 4.16081629e-07,
+        "p90": 0.00017665,
+        "switches": 186,
+        "switch_share": 0.00189875
+      },
+      "fallbacks": {
+        "available": true,
+        "pass_last": 12,
+        "mapping_ok": true,
+        "cells_prev": 10,
+        "cells_last": 10,
+        "cells_in_one": 12,
+        "cells_chose_differently": 0,
+        "rows": 10,
+        "movers": 10,
+        "share_of_movers": 0.02024291,
+        "rate": 1,
+        "rate_all": 0.00505252
+      },
+      "movers": {
+        "mutual_share_movers": 0.09330629,
+        "mutual_share_rows": 0.05258569,
+        "gain_n": 3866,
+        "gain_median_abs": 0.01386891,
+        "gain_share_gt1": 0.02871185,
+        "gain_share_negative": 0.64899121,
+        "rse_tier1_movers": 0.91084657,
+        "rse_tier1_others": 0.15114804
+      },
+      "reading": "MIXED"
+    },
+    {
+      "meta": {
+        "label": "te_p0170/odd",
+        "run": "C:/Users/maxxj/OneDrive/Desktop/Projects/trade-elasticities/te_p0170/odd",
+        "base": "baci_hs92_v202601_elast_country_hs4",
+        "refreshes": 8,
+        "damped": true,
+        "damp": [1, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+        "sticky": false,
+        "sticky_at": [false, false, false, false, false, false, false, false],
+        "replay_from": 2,
+        "trim_pct": 0.005,
+        "until": 0.01,
+        "rule_met": false,
+        "carried_last": null,
+        "seconds": 4.63865209
+      },
+      "checks": {
+        "lookups": [
+          {
+            "refresh": 7,
+            "rows": 90425,
+            "log_rows": 90425,
+            "rows_match": true,
+            "ln_mean": -0.38166316,
+            "log_ln_mean": -0.38166316,
+            "ln_mean_match": true
+          },
+          {
+            "refresh": 8,
+            "rows": 90397,
+            "log_rows": 90397,
+            "rows_match": true,
+            "ln_mean": -0.38139898,
+            "log_ln_mean": -0.38139898,
+            "ln_mean_match": true
+          }
+        ],
+        "step_reproduces": true,
+        "v_in_table": 0.9999238,
+        "switches_consistent": true,
+        "cut_reproduces": [true, true, true]
+      },
+      "step": {
+        "refresh": 8,
+        "rows": 90311,
+        "movers": 605,
+        "share": 0.00669907,
+        "log_share": 0.00669907,
+        "log_share_cells": 0.01587302,
+        "movers_by_tier": {
+          "0": 72,
+          "1": 532,
+          "2": 1
+        }
+      },
+      "inputs": {
+        "export_rows": 91862,
+        "rows_both": 88823,
+        "share_moved": 0.00842124,
+        "rows_switched": 208
+      },
+      "classes": [
+        {
+          "cls": 1,
+          "rows": 194,
+          "movers": 138,
+          "label": "own input switched in/out of the lookup",
+          "share_of_movers": 0.22809917,
+          "mover_rate": 0.71134021
+        },
+        {
+          "cls": 2,
+          "rows": 6304,
+          "movers": 198,
+          "label": "another input in the cell switched",
+          "share_of_movers": 0.32727273,
+          "mover_rate": 0.03140863
+        },
+        {
+          "cls": 3,
+          "rows": 652,
+          "movers": 97,
+          "label": "own input moved > 1%",
+          "share_of_movers": 0.16033058,
+          "mover_rate": 0.14877301
+        },
+        {
+          "cls": 4,
+          "rows": 15322,
+          "movers": 70,
+          "label": "another input in the cell moved > 1%",
+          "share_of_movers": 0.11570248,
+          "mover_rate": 0.00456859
+        },
+        {
+          "cls": 5,
+          "rows": 42384,
+          "movers": 73,
+          "label": "largest input move in the cell 0.1-1%",
+          "share_of_movers": 0.12066116,
+          "mover_rate": 0.00172235
+        },
+        {
+          "cls": 6,
+          "rows": 25455,
+          "movers": 29,
+          "label": "largest input move in the cell < 0.1%",
+          "share_of_movers": 0.04793388,
+          "mover_rate": 0.00113927
+        }
+      ],
+      "switches": {
+        "n": 178,
+        "entered": 75,
+        "left": 103,
+        "reasons": [
+          {
+            "dir": "left",
+            "reason": "not converged",
+            "N": 92
+          },
+          {
+            "dir": "entered",
+            "reason": "not converged",
+            "N": 63
+          },
+          {
+            "dir": "entered",
+            "reason": "gamma trim",
+            "N": 12
+          },
+          {
+            "dir": "left",
+            "reason": "gamma trim",
+            "N": 11
+          }
+        ],
+        "back_after_last": 0.50561798,
+        "next_refresh": 171,
+        "rows": 6498,
+        "movers": 336
+      },
+      "rules": {
+        "current": {
+          "rule": "current",
+          "label": "the current rule",
+          "switches": 178,
+          "rows": 6498,
+          "movers": 336
+        },
+        "no_trim": {
+          "rule": "no_trim",
+          "label": "trim ignored",
+          "switches": 170,
+          "rows": 349,
+          "movers": 20
+        },
+        "no_trim_conv": {
+          "rule": "no_trim_conv",
+          "label": "trim and convergence ignored",
+          "switches": 0,
+          "rows": 0,
+          "movers": 0
+        },
+        "frozen": {
+          "rule": "frozen",
+          "label": "gamma-trim cut frozen at the earlier table's",
+          "switches": 174,
+          "rows": 3982,
+          "movers": 262
+        }
+      },
+      "cuts": {
+        "A": {
+          "cut": [0.07217692, 6.33304361],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.0721947, 6.32466342]
+        },
+        "B": {
+          "cut": [0.07176928, 6.33752163],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07176948, 6.33149158]
+        },
+        "C": {
+          "cut": [0.07195519, 6.3441699],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07196059, 6.3367851]
+        },
+        "frozen": [0.07217692, 6.33304361],
+        "near_B": [16, 21]
+      },
+      "fixed_point": {
+        "rows_both": 90311,
+        "share_moved": 0.00827142,
+        "p50": 0.00001524,
+        "p90": 0.00034221,
+        "switches": 171,
+        "switch_share": 0.00188988
+      },
+      "fallbacks": {
+        "available": true,
+        "pass_last": 12,
+        "mapping_ok": true,
+        "cells_prev": 11,
+        "cells_last": 16,
+        "cells_in_one": 21,
+        "cells_chose_differently": 0,
+        "rows": 6,
+        "movers": 6,
+        "share_of_movers": 0.00991736,
+        "rate": 1,
+        "rate_all": 0.00669907
+      },
+      "movers": {
+        "mutual_share_movers": 0.07615894,
+        "mutual_share_rows": 0.0532826,
+        "gain_n": 4819,
+        "gain_median_abs": 0.03023665,
+        "gain_share_gt1": 0.02593899,
+        "gain_share_negative": 0.68790205,
+        "rse_tier1_movers": 0.59741646,
+        "rse_tier1_others": 0.22880862
+      },
+      "reading": "SWITCHES"
+    },
+    {
+      "meta": {
+        "label": "te_p0170/even",
+        "run": "C:/Users/maxxj/OneDrive/Desktop/Projects/trade-elasticities/te_p0170/even",
+        "base": "baci_hs92_v202601_elast_country_hs4",
+        "refreshes": 5,
+        "damped": true,
+        "damp": [1, 1, 0.5, 0.5, 0.5],
+        "sticky": false,
+        "sticky_at": [false, false, false, false, false],
+        "replay_from": 2,
+        "trim_pct": 0.005,
+        "until": 0.01,
+        "rule_met": true,
+        "carried_last": null,
+        "seconds": 4.22703886
+      },
+      "checks": {
+        "lookups": [
+          {
+            "refresh": 4,
+            "rows": 92299,
+            "log_rows": 92299,
+            "rows_match": true,
+            "ln_mean": -0.38376885,
+            "log_ln_mean": -0.38376885,
+            "ln_mean_match": true
+          },
+          {
+            "refresh": 5,
+            "rows": 92221,
+            "log_rows": 92221,
+            "rows_match": true,
+            "ln_mean": -0.38358323,
+            "log_ln_mean": -0.38358323,
+            "ln_mean_match": true
+          }
+        ],
+        "step_reproduces": true,
+        "v_in_table": 0.99992534,
+        "switches_consistent": true,
+        "cut_reproduces": [true, true, true]
+      },
+      "step": {
+        "refresh": 5,
+        "rows": 92129,
+        "movers": 317,
+        "share": 0.00344083,
+        "log_share": 0.00344083,
+        "log_share_cells": 0.00933684,
+        "movers_by_tier": {
+          "0": 37,
+          "1": 280
+        }
+      },
+      "inputs": {
+        "export_rows": 93758,
+        "rows_both": 90433,
+        "share_moved": 0.02659427,
+        "rows_switched": 172
+      },
+      "classes": [
+        {
+          "cls": 1,
+          "rows": 150,
+          "movers": 36,
+          "label": "own input switched in/out of the lookup",
+          "share_of_movers": 0.11356467,
+          "mover_rate": 0.24
+        },
+        {
+          "cls": 2,
+          "rows": 2423,
+          "movers": 38,
+          "label": "another input in the cell switched",
+          "share_of_movers": 0.11987382,
+          "mover_rate": 0.01568304
+        },
+        {
+          "cls": 3,
+          "rows": 2240,
+          "movers": 96,
+          "label": "own input moved > 1%",
+          "share_of_movers": 0.30283912,
+          "mover_rate": 0.04285714
+        },
+        {
+          "cls": 4,
+          "rows": 44100,
+          "movers": 112,
+          "label": "another input in the cell moved > 1%",
+          "share_of_movers": 0.3533123,
+          "mover_rate": 0.00253968
+        },
+        {
+          "cls": 5,
+          "rows": 35190,
+          "movers": 27,
+          "label": "largest input move in the cell 0.1-1%",
+          "share_of_movers": 0.0851735,
+          "mover_rate": 0.00076726
+        },
+        {
+          "cls": 6,
+          "rows": 8026,
+          "movers": 8,
+          "label": "largest input move in the cell < 0.1%",
+          "share_of_movers": 0.02523659,
+          "mover_rate": 0.00099676
+        }
+      ],
+      "switches": {
+        "n": 234,
+        "entered": 78,
+        "left": 156,
+        "reasons": [
+          {
+            "dir": "left",
+            "reason": "not converged",
+            "N": 152
+          },
+          {
+            "dir": "entered",
+            "reason": "not converged",
+            "N": 74
+          },
+          {
+            "dir": "left",
+            "reason": "gamma trim",
+            "N": 4
+          },
+          {
+            "dir": "entered",
+            "reason": "gamma trim",
+            "N": 4
+          }
+        ],
+        "back_after_last": 0.44017094,
+        "next_refresh": 190,
+        "rows": 2573,
+        "movers": 74
+      },
+      "rules": {
+        "current": {
+          "rule": "current",
+          "label": "the current rule",
+          "switches": 234,
+          "rows": 2573,
+          "movers": 74
+        },
+        "no_trim": {
+          "rule": "no_trim",
+          "label": "trim ignored",
+          "switches": 240,
+          "rows": 2914,
+          "movers": 97
+        },
+        "no_trim_conv": {
+          "rule": "no_trim_conv",
+          "label": "trim and convergence ignored",
+          "switches": 0,
+          "rows": 0,
+          "movers": 0
+        },
+        "frozen": {
+          "rule": "frozen",
+          "label": "gamma-trim cut frozen at the earlier table's",
+          "switches": 231,
+          "rows": 2642,
+          "movers": 74
+        }
+      },
+      "cuts": {
+        "A": {
+          "cut": [0.07155293, 6.22798148],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07157727, 6.22081209]
+        },
+        "B": {
+          "cut": [0.07181544, 6.22009805],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07183662, 6.21981254]
+        },
+        "C": {
+          "cut": [0.07176544, 6.22876698],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07184475, 6.22084392]
+        },
+        "frozen": [0.07155293, 6.22798148],
+        "near_B": [21, 13]
+      },
+      "fixed_point": {
+        "rows_both": 92129,
+        "share_moved": 0.00906338,
+        "p50": 0.00003005,
+        "p90": 0.00064159,
+        "switches": 190,
+        "switch_share": 0.00205808
+      },
+      "fallbacks": {
+        "available": true,
+        "pass_last": 9,
+        "mapping_ok": true,
+        "cells_prev": 8,
+        "cells_last": 16,
+        "cells_in_one": 22,
+        "cells_chose_differently": 0,
+        "rows": 2,
+        "movers": 0,
+        "share_of_movers": 0,
+        "rate": 0,
+        "rate_all": 0.00344083
+      },
+      "movers": {
+        "mutual_share_movers": 0.22082019,
+        "mutual_share_rows": 0.05319473,
+        "gain_n": 11499,
+        "gain_median_abs": 0.02479427,
+        "gain_share_gt1": 0.01834942,
+        "gain_share_negative": 0.69119054,
+        "rse_tier1_movers": 0.48574971,
+        "rse_tier1_others": 0.23325267
+      },
+      "reading": "SMOOTH"
+    },
+    {
+      "meta": {
+        "label": "te_p0170/early",
+        "run": "C:/Users/maxxj/OneDrive/Desktop/Projects/trade-elasticities/te_p0170/early",
+        "base": "baci_hs92_v202601_elast_country_hs4",
+        "refreshes": 6,
+        "damped": true,
+        "damp": [1, 1, 0.5, 0.5, 0.5, 0.5],
+        "sticky": false,
+        "sticky_at": [false, false, false, false, false, false],
+        "replay_from": 2,
+        "trim_pct": 0.005,
+        "until": 0.01,
+        "rule_met": true,
+        "carried_last": null,
+        "seconds": 3.19496799
+      },
+      "checks": {
+        "lookups": [
+          {
+            "refresh": 5,
+            "rows": 73411,
+            "log_rows": 73411,
+            "rows_match": true,
+            "ln_mean": -0.39128471,
+            "log_ln_mean": -0.39128471,
+            "ln_mean_match": true
+          },
+          {
+            "refresh": 6,
+            "rows": 73433,
+            "log_rows": 73433,
+            "rows_match": true,
+            "ln_mean": -0.39116694,
+            "log_ln_mean": -0.39116694,
+            "ln_mean_match": true
+          }
+        ],
+        "step_reproduces": true,
+        "v_in_table": 0.99985248,
+        "switches_consistent": true,
+        "cut_reproduces": [true, true, true]
+      },
+      "step": {
+        "refresh": 6,
+        "rows": 73380,
+        "movers": 305,
+        "share": 0.00415645,
+        "log_share": 0.00415645,
+        "log_share_cells": 0.00970378,
+        "movers_by_tier": {
+          "0": 38,
+          "1": 264,
+          "2": 3
+        }
+      },
+      "inputs": {
+        "export_rows": 74568,
+        "rows_both": 72236,
+        "share_moved": 0.01175314,
+        "rows_switched": 101
+      },
+      "classes": [
+        {
+          "cls": 1,
+          "rows": 99,
+          "movers": 28,
+          "label": "own input switched in/out of the lookup",
+          "share_of_movers": 0.09180328,
+          "mover_rate": 0.28282828
+        },
+        {
+          "cls": 2,
+          "rows": 2473,
+          "movers": 43,
+          "label": "another input in the cell switched",
+          "share_of_movers": 0.14098361,
+          "mover_rate": 0.01738779
+        },
+        {
+          "cls": 3,
+          "rows": 763,
+          "movers": 43,
+          "label": "own input moved > 1%",
+          "share_of_movers": 0.14098361,
+          "mover_rate": 0.05635649
+        },
+        {
+          "cls": 4,
+          "rows": 12171,
+          "movers": 34,
+          "label": "another input in the cell moved > 1%",
+          "share_of_movers": 0.11147541,
+          "mover_rate": 0.00279353
+        },
+        {
+          "cls": 5,
+          "rows": 27878,
+          "movers": 97,
+          "label": "largest input move in the cell 0.1-1%",
+          "share_of_movers": 0.31803279,
+          "mover_rate": 0.00347945
+        },
+        {
+          "cls": 6,
+          "rows": 29996,
+          "movers": 60,
+          "label": "largest input move in the cell < 0.1%",
+          "share_of_movers": 0.19672131,
+          "mover_rate": 0.00200027
+        }
+      ],
+      "switches": {
+        "n": 248,
+        "entered": 135,
+        "left": 113,
+        "reasons": [
+          {
+            "dir": "entered",
+            "reason": "not converged",
+            "N": 132
+          },
+          {
+            "dir": "left",
+            "reason": "not converged",
+            "N": 110
+          },
+          {
+            "dir": "left",
+            "reason": "gamma trim",
+            "N": 3
+          },
+          {
+            "dir": "entered",
+            "reason": "gamma trim",
+            "N": 3
+          }
+        ],
+        "back_after_last": 0.40322581,
+        "next_refresh": 155,
+        "rows": 2572,
+        "movers": 71
+      },
+      "rules": {
+        "current": {
+          "rule": "current",
+          "label": "the current rule",
+          "switches": 248,
+          "rows": 2572,
+          "movers": 71
+        },
+        "no_trim": {
+          "rule": "no_trim",
+          "label": "trim ignored",
+          "switches": 261,
+          "rows": 3224,
+          "movers": 35
+        },
+        "no_trim_conv": {
+          "rule": "no_trim_conv",
+          "label": "trim and convergence ignored",
+          "switches": 0,
+          "rows": 0,
+          "movers": 0
+        },
+        "frozen": {
+          "rule": "frozen",
+          "label": "gamma-trim cut frozen at the earlier table's",
+          "switches": 246,
+          "rows": 2572,
+          "movers": 71
+        }
+      },
+      "cuts": {
+        "A": {
+          "cut": [0.07634999, 7.15913046],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07655851, 7.14899345]
+        },
+        "B": {
+          "cut": [0.07659352, 7.15635258],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07663787, 7.15325118]
+        },
+        "C": {
+          "cut": [0.07585809, 7.15109617],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.07590256, 7.14690356]
+        },
+        "frozen": [0.07634999, 7.15913046],
+        "near_B": [13, 22]
+      },
+      "fixed_point": {
+        "rows_both": 73380,
+        "share_moved": 0.00968929,
+        "p50": 7.23008812e-06,
+        "p90": 0.00032874,
+        "switches": 155,
+        "switch_share": 0.00210784
+      },
+      "fallbacks": {
+        "available": true,
+        "pass_last": 10,
+        "mapping_ok": true,
+        "cells_prev": 20,
+        "cells_last": 15,
+        "cells_in_one": 27,
+        "cells_chose_differently": 0,
+        "rows": 34,
+        "movers": 29,
+        "share_of_movers": 0.09508197,
+        "rate": 0.85294118,
+        "rate_all": 0.00415645
+      },
+      "movers": {
+        "mutual_share_movers": 0.1192053,
+        "mutual_share_rows": 0.06160684,
+        "gain_n": 5219,
+        "gain_median_abs": 0.0235013,
+        "gain_share_gt1": 0.02126844,
+        "gain_share_negative": 0.68403909,
+        "rse_tier1_movers": 1.02801507,
+        "rse_tier1_others": 0.20095107
+      },
+      "reading": "AMPLIFIED"
+    },
+    {
+      "meta": {
+        "label": "te_p0170/late",
+        "run": "C:/Users/maxxj/OneDrive/Desktop/Projects/trade-elasticities/te_p0170/late",
+        "base": "baci_hs92_v202601_elast_country_hs4",
+        "refreshes": 6,
+        "damped": true,
+        "damp": [1, 1, 0.5, 0.5, 0.5, 0.5],
+        "sticky": false,
+        "sticky_at": [false, false, false, false, false, false],
+        "replay_from": 2,
+        "trim_pct": 0.005,
+        "until": 0.01,
+        "rule_met": true,
+        "carried_last": null,
+        "seconds": 3.66372585
+      },
+      "checks": {
+        "lookups": [
+          {
+            "refresh": 5,
+            "rows": 97692,
+            "log_rows": 97692,
+            "rows_match": true,
+            "ln_mean": -0.28892978,
+            "log_ln_mean": -0.28892978,
+            "ln_mean_match": true
+          },
+          {
+            "refresh": 6,
+            "rows": 97874,
+            "log_rows": 97874,
+            "rows_match": true,
+            "ln_mean": -0.28911229,
+            "log_ln_mean": -0.28911229,
+            "ln_mean_match": true
+          }
+        ],
+        "step_reproduces": true,
+        "v_in_table": 0.99995962,
+        "switches_consistent": true,
+        "cut_reproduces": [true, true, true]
+      },
+      "step": {
+        "refresh": 6,
+        "rows": 97804,
+        "movers": 488,
+        "share": 0.00498957,
+        "log_share": 0.00498957,
+        "log_share_cells": 0.00868953,
+        "movers_by_tier": {
+          "0": 37,
+          "1": 451
+        }
+      },
+      "inputs": {
+        "export_rows": 99070,
+        "rows_both": 95524,
+        "share_moved": 0.01296009,
+        "rows_switched": 293
+      },
+      "classes": [
+        {
+          "cls": 1,
+          "rows": 286,
+          "movers": 90,
+          "label": "own input switched in/out of the lookup",
+          "share_of_movers": 0.18442623,
+          "mover_rate": 0.31468531
+        },
+        {
+          "cls": 2,
+          "rows": 8229,
+          "movers": 39,
+          "label": "another input in the cell switched",
+          "share_of_movers": 0.07991803,
+          "mover_rate": 0.00473934
+        },
+        {
+          "cls": 3,
+          "rows": 1094,
+          "movers": 65,
+          "label": "own input moved > 1%",
+          "share_of_movers": 0.13319672,
+          "mover_rate": 0.05941499
+        },
+        {
+          "cls": 4,
+          "rows": 17129,
+          "movers": 152,
+          "label": "another input in the cell moved > 1%",
+          "share_of_movers": 0.31147541,
+          "mover_rate": 0.00887384
+        },
+        {
+          "cls": 5,
+          "rows": 47961,
+          "movers": 119,
+          "label": "largest input move in the cell 0.1-1%",
+          "share_of_movers": 0.24385246,
+          "mover_rate": 0.00248118
+        },
+        {
+          "cls": 6,
+          "rows": 23105,
+          "movers": 23,
+          "label": "largest input move in the cell < 0.1%",
+          "share_of_movers": 0.04713115,
+          "mover_rate": 0.00099546
+        }
+      ],
+      "switches": {
+        "n": 414,
+        "entered": 298,
+        "left": 116,
+        "reasons": [
+          {
+            "dir": "entered",
+            "reason": "not converged",
+            "N": 275
+          },
+          {
+            "dir": "left",
+            "reason": "not converged",
+            "N": 93
+          },
+          {
+            "dir": "left",
+            "reason": "gamma trim",
+            "N": 23
+          },
+          {
+            "dir": "entered",
+            "reason": "gamma trim",
+            "N": 23
+          }
+        ],
+        "back_after_last": 0.11835749,
+        "next_refresh": 117,
+        "rows": 8515,
+        "movers": 129
+      },
+      "rules": {
+        "current": {
+          "rule": "current",
+          "label": "the current rule",
+          "switches": 414,
+          "rows": 8515,
+          "movers": 129
+        },
+        "no_trim": {
+          "rule": "no_trim",
+          "label": "trim ignored",
+          "switches": 384,
+          "rows": 8251,
+          "movers": 73
+        },
+        "no_trim_conv": {
+          "rule": "no_trim_conv",
+          "label": "trim and convergence ignored",
+          "switches": 0,
+          "rows": 0,
+          "movers": 0
+        },
+        "frozen": {
+          "rule": "frozen",
+          "label": "gamma-trim cut frozen at the earlier table's",
+          "switches": 399,
+          "rows": 7449,
+          "movers": 114
+        }
+      },
+      "cuts": {
+        "A": {
+          "cut": [0.08835495, 7.12937521],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.08838734, 7.1269529]
+        },
+        "B": {
+          "cut": [0.08631458, 7.17575341],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.08632031, 7.17565454]
+        },
+        "C": {
+          "cut": [0.08628028, 7.15682579],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.08628668, 7.15291831]
+        },
+        "frozen": [0.08835495, 7.12937521],
+        "near_B": [17, 17]
+      },
+      "fixed_point": {
+        "rows_both": 97804,
+        "share_moved": 0.00839434,
+        "p50": 4.68606453e-06,
+        "p90": 0.00033017,
+        "switches": 117,
+        "switch_share": 0.00119484
+      },
+      "fallbacks": {
+        "available": true,
+        "pass_last": 10,
+        "mapping_ok": true,
+        "cells_prev": 14,
+        "cells_last": 16,
+        "cells_in_one": 16,
+        "cells_chose_differently": 0,
+        "rows": 0,
+        "movers": 0,
+        "share_of_movers": 0,
+        "rate": null,
+        "rate_all": 0.00498957
+      },
+      "movers": {
+        "mutual_share_movers": 0.10040984,
+        "mutual_share_rows": 0.05260945,
+        "gain_n": 5628,
+        "gain_median_abs": 0.01660259,
+        "gain_share_gt1": 0.02309879,
+        "gain_share_negative": 0.67874911,
+        "rse_tier1_movers": 0.86003897,
+        "rse_tier1_others": 0.15125333
+      },
+      "reading": "MIXED"
+    }
+  ]
+}

@@ -93,6 +93,11 @@ refresh_reading <- function(rf) {
     dd <- suppressWarnings(as.numeric(rf$damp)); di <- which(is.finite(dd) & dd < 1)
     if (length(di)) out$damping <- list(weight = dd[di[1L]], from = rf$refresh[di[1L]], n_damped = length(di))
   }
+  if ("sticky" %in% names(rf)) {                                                             # patch 0172: the sticky lookup
+    ss <- as.logical(rf$sticky); si <- which(ss %in% TRUE)
+    if (length(si)) out$sticky <- list(from = rf$refresh[si[1L]], n_sticky = length(si),
+                                       carried_last = if ("carried_rows" %in% names(rf)) rf$carried_rows[nrow(rf)] else NA)
+  }
   if (nrow(rf) >= 2L && is.null(out$stop)) {                                                 # the rule of patch 0167, for a log without one
     z2 <- rf[2L]
     one <- isTRUE(z2$share_rows_gt_1pct < 0.01) && isTRUE(z2$share_cells_tariff_gt_1pct < 0.01)
@@ -190,6 +195,10 @@ if (sys.nframe() == 0L) {
         if (!is.null(r2$damping))                                                                  # patch 0170
           c("", sprintf("Refreshes %s to %s were damped (weight %g, `--stage2-gamma-v-refresh-damp`; patch 0170): each ran with the exporter gamma_V lookup averaged, in logs, between the previous refresh's lookup and the table before it. Damping leaves the fixed point unchanged; it changes only the path to it (docs/results/refresh_damp_census.md).",
                         format(r2$damping$from), format(r2$n_refresh), r2$damping$weight))
+        else character(0),
+        if (!is.null(r2$sticky))                                                                   # patch 0172
+          c("", sprintf("Refreshes %s to %s ran with the sticky lookup (`--stage2-gamma-v-refresh-sticky`; patch 0172): a row of the previous refresh's lookup that the table before the refresh no longer gave kept its value instead of falling back to the Stage-2a regional median; the last refresh kept %s such rows (docs/results/refresh_tail_census.md).",
+                        format(r2$sticky$from), format(r2$n_refresh), format(r2$sticky$carried_last, big.mark = ",")))
         else character(0))
     } else character(0)), "", "## 3. The unit-value threshold, gammas held", "")
   if (is.null(r3)) L <- c(L, "Not measured (the run was not made with `--stage2-sigma-update-trim-grid`).") else {

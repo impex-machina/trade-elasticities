@@ -507,6 +507,8 @@ refresh_rule_met <- function(share_rows, share_cells, tol) {
 #' (patch 0170) `lookup` is the exporter gamma_V lookup the refresh ran with: its rows give usable_rows
 #' and the mean of its ln gamma (lookup_ln_mean, a fingerprint a continuation checks a rebuilt lookup
 #' against); `damp` is the weight it was built with (1 = the table before the refresh, undamped).
+#' (patch 0172) `sticky` and `carried_rows`: whether the lookup was the sticky one and how many of its rows
+#' it kept from the previous refresh's lookup (read from the lookup, refresh_sticky_lookup()).
 refresh_log_row <- function(r, prev, cur, usable_rows = NULL, until = 0, cap = NA_integer_, lookup = NULL, damp = 1) {
   st1 <- gamma_v_step(prev, cur); st <- refresh_step(prev, cur)
   if (!is.null(lookup)) usable_rows <- nrow(lookup)
@@ -515,7 +517,8 @@ refresh_log_row <- function(r, prev, cur, usable_rows = NULL, until = 0, cap = N
                          share_rows_gt_1pct = st$share_rows_gt_1pct, cells = st$cells, share_cells_tariff_gt_1pct = st$share_cells_tariff_gt_1pct,
                          tariff_abs_dln_p50 = st$tariff_p50, until = until, cap = as.integer(cap),
                          rule_met = refresh_rule_met(st$share_rows_gt_1pct, st$share_cells_tariff_gt_1pct, until),
-                         damp = as.numeric(damp), lookup_ln_mean = if (is.null(lookup) || !nrow(lookup)) NA_real_ else mean(log(lookup$gamma)))
+                         damp = as.numeric(damp), lookup_ln_mean = if (is.null(lookup) || !nrow(lookup)) NA_real_ else mean(log(lookup$gamma)),
+                         sticky = refresh_lookup_sticky(lookup), carried_rows = refresh_lookup_carried(lookup))
 }
 
 #' (patch 0170) Damping the refreshes. The patch-0169 runs on the 2% sample showed the late refreshes
@@ -539,6 +542,63 @@ refresh_damp_lookup <- function(prev_lookup, new_lookup, alpha) {
 
 #' (patch 0170) The damping weight refresh `r` runs with: A from refresh `from` on, 1 before it.
 refresh_damp_at <- function(r, damp, from) if (isTRUE(damp < 1) && r >= from) damp else 1
+
+#' (patch 0172) The sticky lookup. A row (V, j, g) is in the lookup only while it is directly estimated,
+#' converged and inside the gamma trim, and an export row whose reference row is out of it takes the
+#' Stage-2a regional median instead. On the v0.14.0 run about 17,000 lookup rows switched in or out at the
+#' eighth refresh -- 92% because their cell converged in one refresh and not the next, the rest across the
+#' 0.5% gamma trim -- and about half switched back at once; a switch moves every row that borrows from that
+#' row, and damping does not smooth it (docs/results/refresh_tail_census.md). From refresh
+#' --stage2-gamma-v-refresh-sticky-from on, a row of the previous refresh's lookup that the newest lookup
+#' lacks stays in it with the value it had (a value it took while converged and inside the trim); a row new
+#' to the lookup enters as before. The result carries attributes `sticky` (TRUE) and `carried` (the rows
+#' kept), which the refresh log records. Off (`on` FALSE): the newest lookup, untouched.
+refresh_sticky_lookup <- function(prev_lookup, new_lookup, on) {
+  if (!isTRUE(on)) return(new_lookup)
+  keep <- if (is.null(prev_lookup) || !nrow(prev_lookup)) logical(0) else {
+    kf <- function(x) paste(x$importer, x$exporter, x$good, sep = "\r")
+    !(kf(prev_lookup) %in% kf(new_lookup))
+  }
+  out <- if (any(keep)) data.table::rbindlist(list(new_lookup, prev_lookup[keep, names(new_lookup), with = FALSE]), use.names = TRUE)
+         else data.table::copy(new_lookup)
+  data.table::setattr(out, "sticky", TRUE)
+  data.table::setattr(out, "carried", as.integer(sum(keep)))
+  out
+}
+
+#' (patch 0172) Whether refresh `r` runs with the sticky lookup: from refresh `from` on.
+refresh_sticky_at <- function(r, sticky, from) isTRUE(sticky) && r >= from
+
+#' (patch 0172) A lookup's record for the refresh log: sticky or not, and the rows it kept.
+refresh_lookup_sticky <- function(lookup) !is.null(lookup) && isTRUE(attr(lookup, "sticky"))
+refresh_lookup_carried <- function(lookup) if (is.null(lookup) || is.null(attr(lookup, "carried"))) 0L else as.integer(attr(lookup, "carried"))
+
+#' (patch 0172) The lookup refresh `r` runs with: the rule's lookup from the table before it, damped
+#' (patch 0170) and then made sticky against the previous refresh's lookup -- what the refresh loop in
+#' scripts/run_estimation.R builds, written once for a continuation's replay and the analysis scripts.
+refresh_lookup_at <- function(r, prev_lookup, tab_before, damp = 1, damp_from = 3L, sticky = FALSE, sticky_from = 3L) {
+  new <- refresh_damp_lookup(prev_lookup, refresh_gv_lookup(tab_before), refresh_damp_at(r, damp, damp_from))
+  refresh_sticky_lookup(prev_lookup, new, refresh_sticky_at(r, sticky, sticky_from))
+}
+
+#' (patch 0172) The first refresh <= K that runs damped or sticky (NA if none): before it every refresh
+#' ran with the rule's own lookup, so a replay starts from the table before the refresh preceding it.
+refresh_replay_first <- function(K, damp = 1, damp_from = 3L, sticky = FALSE, sticky_from = 3L) {
+  f <- c(if (isTRUE(damp < 1)) as.integer(damp_from), if (isTRUE(sticky)) as.integer(sticky_from))
+  f <- f[f <= K]
+  if (length(f)) min(f) else NA_integer_
+}
+
+#' (patch 0172) The lookup refresh K ran with, replayed from the tables before refreshes S - 1 .. K
+#' (S = refresh_replay_first()); `tab_before(r)` returns the table before refresh r.
+refresh_replay_lookup <- function(K, tab_before, damp = 1, damp_from = 3L, sticky = FALSE, sticky_from = 3L) {
+  first <- refresh_replay_first(K, damp, damp_from, sticky, sticky_from)
+  if (is.na(first)) return(refresh_gv_lookup(tab_before(K)))
+  s <- max(1L, first - 1L)
+  lk <- refresh_gv_lookup(tab_before(s))
+  if (s < K) for (r in seq.int(s + 1L, K)) lk <- refresh_lookup_at(r, lk, tab_before(r), damp, damp_from, sticky, sticky_from)
+  lk
+}
 
 #' Two tables compared row by row on a key: rows only in one, and per column the rows that differ
 #' (numbers by more than `tol` relative to max(1, |b|); anything else exactly; NA equals NA).
@@ -600,7 +660,7 @@ refresh_table_as_loop <- function(tab, template_names) {
 #'   regional output prefixes (the same flags give the same names); @param cap, tol this run's
 #'   --stage2-gamma-v-refresh and --stage2-gamma-v-refresh-until; @param scope its sigma-update scope.
 #' @return list(dir, K, log, files): K refreshes to take over, the log (in refresh order), the paths.
-refresh_continuation_open <- function(dir, cbase, rbase, cap, tol, scope = "2a2b", damp = 1, damp_from = 3L) {
+refresh_continuation_open <- function(dir, cbase, rbase, cap, tol, scope = "2a2b", damp = 1, damp_from = 3L, sticky = FALSE, sticky_from = 3L) {
   f <- function(base, suffix) file.path(dir, paste0(base, suffix))
   log_p <- f(cbase, "_gamma_v_refresh.csv")
   if (!file.exists(log_p))
@@ -626,18 +686,27 @@ refresh_continuation_open <- function(dir, cbase, rbase, cap, tol, scope = "2a2b
   if (length(bad))
     stop(sprintf("--stage2b-refresh-from: refresh %d of the earlier run ran with damping weight %s and this run's flags give %s (--stage2-gamma-v-refresh-damp, --stage2-gamma-v-refresh-damp-from): continue only a run damped the same way",
                  bad[1L], format(had[bad[1L]]), format(want[bad[1L]])), call. = FALSE)
+  # (patch 0172) and with the sticky lookup where this run's flags give it (a log without the column: never sticky)
+  want_s <- vapply(seq_len(K), function(r) refresh_sticky_at(r, sticky, sticky_from), TRUE)
+  had_s <- if ("sticky" %in% names(lg)) as.logical(lg$sticky) else rep(FALSE, K)
+  bad_s <- which(is.na(had_s) | had_s != want_s)
+  if (length(bad_s))
+    stop(sprintf("--stage2b-refresh-from: refresh %d of the earlier run ran %s the sticky lookup and this run's flags give it %s (--stage2-gamma-v-refresh-sticky, --stage2-gamma-v-refresh-sticky-from): continue only a run whose lookup rule matches",
+                 bad_s[1L], if (isTRUE(had_s[bad_s[1L]])) "with" else "without", if (want_s[bad_s[1L]]) "on" else "off"), call. = FALSE)
   files <- c(update = f(cbase, "_fixed_sigma_prerefresh1.rds"), prev_k = f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", K)),
              after_k = f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", K + 1L)), final = f(cbase, "_fixed_sigma.rds"),
              profile = f(cbase, "_sigma_update_pass1.csv"), passes = f(cbase, "_sigma_update_passes.csv"),
              stage1 = f(cbase, "_feenstra_sigma.rds"), stage2a = f(rbase, "_fixed_sigma.rds"), stage2a_rerun = f(rbase, "_fixed_sigma_sigmaupd1.rds"))
-  # a damped history is replayed from the tables before refreshes damp_from - 1 .. K
-  replay <- if (isTRUE(damp < 1) && K >= damp_from) f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", seq.int(max(1L, damp_from - 1L), K))) else character(0)
+  # a damped or sticky history is replayed from the tables before refreshes S - 1 .. K (refresh_replay_first())
+  first <- refresh_replay_first(K, damp, damp_from, sticky, sticky_from)
+  replay <- if (!is.na(first)) f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", seq.int(max(1L, first - 1L), K))) else character(0)
   req <- c("update", "prev_k", "profile", "stage1", "stage2a", if (file.exists(files[["after_k"]])) "after_k" else "final",
            if (identical(scope, "2a2b")) "stage2a_rerun")
   miss <- c(basename(files[req][!file.exists(files[req])]), basename(replay[!file.exists(replay)]))
   if (length(miss))
     stop(sprintf("--stage2b-refresh-from: %s lacks %s", dir, paste(unique(miss), collapse = ", ")), call. = FALSE)
-  list(dir = dir, K = K, log = lg, files = files, damp = damp, damp_from = as.integer(damp_from), cbase = cbase)
+  list(dir = dir, K = K, log = lg, files = files, damp = damp, damp_from = as.integer(damp_from),
+       sticky = isTRUE(sticky), sticky_from = as.integer(sticky_from), cbase = cbase)
 }
 
 #' This run's Stage-1 and Stage-2a tables must be the files the earlier run used: the update pass's
@@ -718,13 +787,12 @@ refresh_continuation_refreshes <- function(cont, update_tab, cfg, until, cap, to
   if (sm$bad > 0L) stop("--stage2b-refresh-from: the earlier run's table after refresh ", K, " carries a sigma this run's update does not give its cell", call. = FALSE)
   # (patch 0170) the lookup refresh K ran with: the lookup from the table before it, or -- under damping
   # from refresh S <= K -- the damped recursion replayed from the tables before refreshes S - 1 .. K
+  # (patch 0172) the same for the sticky lookup, through the one replay (refresh_replay_lookup())
   damp <- if (is.null(cont$damp)) 1 else cont$damp; dfrom <- if (is.null(cont$damp_from)) 3L else cont$damp_from
+  sticky <- isTRUE(cont$sticky); sfrom <- if (is.null(cont$sticky_from)) 3L else cont$sticky_from
   tab_before <- function(r) if (r == 1L) update_tab else if (r == K) prev_k else
     data.table::as.data.table(readRDS(file.path(cont$dir, paste0(cont$cbase, sprintf("_fixed_sigma_prerefresh%d.rds", r)))))
-  if (isTRUE(damp < 1) && K >= dfrom) {
-    lk <- refresh_gv_lookup(tab_before(max(1L, dfrom - 1L)))
-    for (r in seq.int(dfrom, K)) lk <- refresh_damp_lookup(lk, refresh_gv_lookup(tab_before(r)), refresh_damp_at(r, damp, dfrom))
-  } else lk <- refresh_gv_lookup(prev_k)
+  lk <- refresh_replay_lookup(K, tab_before, damp, dfrom, sticky, sfrom)
   row_k <- refresh_log_row(K, prev_k, cur, until = until, cap = cap, lookup = lk, damp = refresh_damp_at(K, damp, dfrom))
   cols <- intersect(setdiff(names(cont$log), c("refresh", "until", "cap", "rule_met")), names(row_k))   # the step, not the rule it ran under
   if ("lookup_ln_mean" %in% cols && is.na(cont$log$lookup_ln_mean[K])) cols <- setdiff(cols, "lookup_ln_mean")   # a row carried from a log before patch 0170
@@ -740,6 +808,8 @@ refresh_continuation_refreshes <- function(cont, update_tab, cfg, until, cap, to
   data.table::set(lg, j = "rule_met", value = vapply(seq_len(K), function(i) refresh_rule_met(lg$share_rows_gt_1pct[i], lg$share_cells_tariff_gt_1pct[i], u), TRUE))
   if (!"damp" %in% names(lg)) data.table::set(lg, j = "damp", value = rep(1, K))   # patch 0170: before it, undamped
   if (!"lookup_ln_mean" %in% names(lg)) data.table::set(lg, j = "lookup_ln_mean", value = rep(NA_real_, K))   # not recorded then
+  if (!"sticky" %in% names(lg)) data.table::set(lg, j = "sticky", value = rep(FALSE, K))                 # patch 0172: before it, never sticky
+  if (!"carried_rows" %in% names(lg)) data.table::set(lg, j = "carried_rows", value = rep(0L, K))
   list(cur = cur, log = lapply(seq_len(K), function(i) lg[i]), lookup = lk)
 }
 

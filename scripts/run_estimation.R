@@ -131,11 +131,14 @@ if (identical(opts$stage2_sigma_update_mode, "import")) {   # patch 0165
   .gvr_tol <- if (is.null(opts$stage2_refresh_until)) 0.01 else as.numeric(opts$stage2_refresh_until)   # parse_cli() (closed, 8, 0.01)
   .gvr_damp <- if (is.null(opts$stage2_damp_weight)) 1 else as.numeric(opts$stage2_damp_weight)          # patch 0170: 1 = undamped
   .gvr_dfrom <- if (is.null(opts$stage2_damp_from)) 3L else as.integer(opts$stage2_damp_from)
+  .gvr_sticky <- isTRUE(opts$stage2_sticky_lookup)                                                     # patch 0172
+  .gvr_sfrom <- if (is.null(opts$stage2_sticky_from)) 3L else as.integer(opts$stage2_sticky_from)
   cat(sprintf("  Stage-2 sigma profile: %s | gamma_V refreshes: %s | trim-grid diagnostic: %s\n",   # (%||% is not defined yet here)
               if (is.null(opts$stage2_sigma_profile)) "closed" else opts$stage2_sigma_profile,
               paste0(if (.gvr_cap == 0L) "none" else if (.gvr_tol > 0) sprintf("up to %d, stopping at the first that moves fewer than %s of rows and of cells' opt_tariff by more than 1%%", .gvr_cap, sprintf("%g%%", 100 * .gvr_tol))
                      else sprintf("exactly %d (no stop rule)", .gvr_cap),
-                     if (.gvr_cap > 0L && .gvr_damp < 1) sprintf("; damped from refresh %d (weight %g)", .gvr_dfrom, .gvr_damp) else ""),   # patch 0170
+                     if (.gvr_cap > 0L && .gvr_damp < 1) sprintf("; damped from refresh %d (weight %g)", .gvr_dfrom, .gvr_damp) else "",   # patch 0170
+                     if (.gvr_cap > 0L && .gvr_sticky) sprintf("; sticky lookup from refresh %d (a row that leaves the lookup keeps its last value)", .gvr_sfrom) else ""),   # patch 0172
               if (is.null(opts$stage2_sigma_update_trim_grid)) "off" else opts$stage2_sigma_update_trim_grid))
 }
 if (identical(opts$stage2_sigma_update_mode, "import"))   # patch 0167
@@ -756,7 +759,8 @@ if (should_run("2b", opts, paths)) {
         cont <- refresh_continuation_open(opts$stage2b_refresh_from, basename(out_base_country), basename(out_base_regional),
                                           cap = as.integer(opts$stage2_gamma_v_refresh %||% 8L), tol = as.numeric(opts$stage2_refresh_until %||% 0.01),
                                           scope = opts$stage2_sigma_update_scope %||% "2a2b",
-                                          damp = as.numeric(opts$stage2_damp_weight %||% 1), damp_from = as.integer(opts$stage2_damp_from %||% 3L))   # patch 0170
+                                          damp = as.numeric(opts$stage2_damp_weight %||% 1), damp_from = as.integer(opts$stage2_damp_from %||% 3L),   # patch 0170
+                                          sticky = isTRUE(opts$stage2_sticky_lookup), sticky_from = as.integer(opts$stage2_sticky_from %||% 3L))   # patch 0172
         refresh_continuation_inputs(cont, paths$sigma_file, paths$regional_file)
         cat(sprintf("--- gamma_V refreshes continued from %s: its update pass and refreshes 1-%d are taken over once the state rebuilt below matches its records (Stage-1 and Stage-2a tables: the same files) ---\n",
                     opts$stage2b_refresh_from, cont$K))
@@ -981,6 +985,9 @@ if (should_run("2b", opts, paths)) {
       # (patch 0170) damping: from refresh gvr_dfrom on, each refresh's lookup is (1 - A) * the previous lookup
       # + A * the lookup from the table before it, in logs (R/iteration_helpers.R refresh_damp_lookup()); 1 = off
       gvr_damp <- as.numeric(opts$stage2_damp_weight %||% 1); gvr_dfrom <- as.integer(opts$stage2_damp_from %||% 3L)
+      # (patch 0172) the sticky lookup: from refresh gvr_sfrom on, a row of the previous refresh's lookup that the
+      # newest lookup lacks keeps its value (R/iteration_helpers.R refresh_sticky_lookup()); off by default
+      gvr_sticky <- isTRUE(opts$stage2_sticky_lookup); gvr_sfrom <- as.integer(opts$stage2_sticky_from %||% 3L)
       gvr_done <- 0L; gvr_met <- FALSE; gv_prev <- NULL
       if (gvr_n > 0L) {
         refresh_log <- list(); k0 <- 0L
@@ -997,9 +1004,12 @@ if (should_run("2b", opts, paths)) {
           saveRDS(finalize_saved_output(prev_r), paste0(out_base_country, sprintf("_fixed_sigma_prerefresh%d.rds", r)))
           a_r <- refresh_damp_at(r, gvr_damp, gvr_dfrom)                                         # patch 0170
           gv_tab_r <- refresh_damp_lookup(gv_prev, refresh_gv_lookup(prev_r), a_r)
+          gv_tab_r <- refresh_sticky_lookup(gv_prev, gv_tab_r, refresh_sticky_at(r, gvr_sticky, gvr_sfrom))   # patch 0172 (= refresh_lookup_at())
           config_2b$gamma_V_exporter_lookup <- gv_tab_r
-          cat(sprintf("\n--- gamma_V refresh %d (of at most %d): exporter-specific gamma_jV from the table before it%s (%s usable rows), sigma as updated ---\n",
-                      r, gvr_n, if (a_r < 1) sprintf(", damped with the previous lookup (weight %g)", a_r) else "", format(nrow(gv_tab_r), big.mark = ",")))
+          cat(sprintf("\n--- gamma_V refresh %d (of at most %d): exporter-specific gamma_jV from the table before it%s%s (%s usable rows), sigma as updated ---\n",
+                      r, gvr_n, if (a_r < 1) sprintf(", damped with the previous lookup (weight %g)", a_r) else "",
+                      if (refresh_lookup_sticky(gv_tab_r)) sprintf(", sticky: %s rows kept from the previous lookup", format(refresh_lookup_carried(gv_tab_r), big.mark = ",")) else "",
+                      format(nrow(gv_tab_r), big.mark = ",")))
           country_results <- estimate_all_fixed_sigma(config_2b, ncores = ncores, prepared_dt = dt_country)
           z <- refresh_log_row(r, prev_r, country_results, until = gvr_tol, cap = gvr_n, lookup = gv_tab_r, damp = a_r)
           gv_prev <- gv_tab_r
