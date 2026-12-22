@@ -131,14 +131,15 @@ if (identical(opts$stage2_sigma_update_mode, "import")) {   # patch 0165
   .gvr_tol <- if (is.null(opts$stage2_refresh_until)) 0.01 else as.numeric(opts$stage2_refresh_until)   # parse_cli() (closed, 8, 0.01)
   .gvr_damp <- if (is.null(opts$stage2_damp_weight)) 1 else as.numeric(opts$stage2_damp_weight)          # patch 0170: 1 = undamped
   .gvr_dfrom <- if (is.null(opts$stage2_damp_from)) 3L else as.integer(opts$stage2_damp_from)
-  .gvr_sticky <- isTRUE(opts$stage2_sticky_lookup)                                                     # patch 0172
+  .gvr_sticky <- if (is.null(opts$stage2_sticky_lookup)) TRUE else isTRUE(opts$stage2_sticky_lookup)   # patch 0172; on by default since 0173
   .gvr_sfrom <- if (is.null(opts$stage2_sticky_from)) 3L else as.integer(opts$stage2_sticky_from)
   cat(sprintf("  Stage-2 sigma profile: %s | gamma_V refreshes: %s | trim-grid diagnostic: %s\n",   # (%||% is not defined yet here)
               if (is.null(opts$stage2_sigma_profile)) "closed" else opts$stage2_sigma_profile,
               paste0(if (.gvr_cap == 0L) "none" else if (.gvr_tol > 0) sprintf("up to %d, stopping at the first that moves fewer than %s of rows and of cells' opt_tariff by more than 1%%", .gvr_cap, sprintf("%g%%", 100 * .gvr_tol))
                      else sprintf("exactly %d (no stop rule)", .gvr_cap),
                      if (.gvr_cap > 0L && .gvr_damp < 1) sprintf("; damped from refresh %d (weight %g)", .gvr_dfrom, .gvr_damp) else "",   # patch 0170
-                     if (.gvr_cap > 0L && .gvr_sticky) sprintf("; sticky lookup from refresh %d (a row that leaves the lookup keeps its last value)", .gvr_sfrom) else ""),   # patch 0172
+                     if (.gvr_cap > 0L && .gvr_sticky) sprintf("; sticky lookup from refresh %d (a row that leaves the lookup keeps its last value)", .gvr_sfrom)   # patch 0172
+                     else if (.gvr_cap > 0L) "; lookup not sticky (--stage2-gamma-v-refresh-no-sticky: the rule through v0.14.0)" else ""),   # patch 0173
               if (is.null(opts$stage2_sigma_update_trim_grid)) "off" else opts$stage2_sigma_update_trim_grid))
 }
 if (identical(opts$stage2_sigma_update_mode, "import"))   # patch 0167
@@ -760,7 +761,7 @@ if (should_run("2b", opts, paths)) {
                                           cap = as.integer(opts$stage2_gamma_v_refresh %||% 8L), tol = as.numeric(opts$stage2_refresh_until %||% 0.01),
                                           scope = opts$stage2_sigma_update_scope %||% "2a2b",
                                           damp = as.numeric(opts$stage2_damp_weight %||% 1), damp_from = as.integer(opts$stage2_damp_from %||% 3L),   # patch 0170
-                                          sticky = isTRUE(opts$stage2_sticky_lookup), sticky_from = as.integer(opts$stage2_sticky_from %||% 3L))   # patch 0172
+                                          sticky = isTRUE(opts$stage2_sticky_lookup %||% TRUE), sticky_from = as.integer(opts$stage2_sticky_from %||% 3L))   # patch 0172; on by default since 0173
         refresh_continuation_inputs(cont, paths$sigma_file, paths$regional_file)
         cat(sprintf("--- gamma_V refreshes continued from %s: its update pass and refreshes 1-%d are taken over once the state rebuilt below matches its records (Stage-1 and Stage-2a tables: the same files) ---\n",
                     opts$stage2b_refresh_from, cont$K))
@@ -986,8 +987,9 @@ if (should_run("2b", opts, paths)) {
       # + A * the lookup from the table before it, in logs (R/iteration_helpers.R refresh_damp_lookup()); 1 = off
       gvr_damp <- as.numeric(opts$stage2_damp_weight %||% 1); gvr_dfrom <- as.integer(opts$stage2_damp_from %||% 3L)
       # (patch 0172) the sticky lookup: from refresh gvr_sfrom on, a row of the previous refresh's lookup that the
-      # newest lookup lacks keeps its value (R/iteration_helpers.R refresh_sticky_lookup()); off by default
-      gvr_sticky <- isTRUE(opts$stage2_sticky_lookup); gvr_sfrom <- as.integer(opts$stage2_sticky_from %||% 3L)
+      # newest lookup lacks keeps its value (R/iteration_helpers.R refresh_sticky_lookup()); the default since patch 0173
+      # (--stage2-gamma-v-refresh-no-sticky: the rule through v0.14.0)
+      gvr_sticky <- isTRUE(opts$stage2_sticky_lookup %||% TRUE); gvr_sfrom <- as.integer(opts$stage2_sticky_from %||% 3L)
       gvr_done <- 0L; gvr_met <- FALSE; gv_prev <- NULL
       if (gvr_n > 0L) {
         refresh_log <- list(); k0 <- 0L

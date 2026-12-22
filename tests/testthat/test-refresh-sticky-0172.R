@@ -51,19 +51,20 @@
   env
 }
 
-test_that("CLI: the sticky lookup is a switch, off by default; its first refresh >= 2, default 3", {
+test_that("CLI: the sticky lookup is a switch (on by default since patch 0173); its first refresh >= 2, default 3", {
   src_dir <- locate_source_dir(); source(file.path(src_dir, "parse_cli.R"), local = TRUE)
   td <- tempfile("te_r172c_"); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   base <- c("--data", td, "--out-dir", file.path(td, "out"))
   o <- parse_cli(args = base)
-  expect_false(o$stage2_sticky_lookup); expect_identical(o$stage2_sticky_from, 3L)
+  expect_true(o$stage2_sticky_lookup); expect_identical(o$stage2_sticky_from, 3L)             # patch 0173: on by default
+  expect_false(parse_cli(args = c(base, "--stage2-gamma-v-refresh-no-sticky"))$stage2_sticky_lookup)
   o2 <- parse_cli(args = c(base, "--stage2-gamma-v-refresh-sticky", "--stage2-gamma-v-refresh-sticky-from", "4"))
   expect_true(o2$stage2_sticky_lookup); expect_identical(o2$stage2_sticky_from, 4L)
   expect_equal(parse_cli(args = c(base, "--stage2-gamma-v-refresh-damp", "0.5"))$stage2_damp_weight, 0.5)   # the refresh options still parse apart
   expect_error(parse_cli(args = c(base, "--stage2-gamma-v-refresh-sticky-from", "1")), "sticky-from must be an integer >= 2")
   run <- .r172_rd("scripts", "run_estimation.R")
   expect_match(run, "gv_tab_r <- refresh_damp_lookup(gv_prev, refresh_gv_lookup(prev_r), a_r)\n          gv_tab_r <- refresh_sticky_lookup(gv_prev, gv_tab_r, refresh_sticky_at(r, gvr_sticky, gvr_sfrom))", fixed = TRUE)
-  expect_match(run, "sticky = isTRUE(opts$stage2_sticky_lookup), sticky_from = as.integer(opts$stage2_sticky_from %||% 3L))", fixed = TRUE)
+  expect_match(run, "sticky = isTRUE(opts$stage2_sticky_lookup %||% TRUE), sticky_from = as.integer(opts$stage2_sticky_from %||% 3L))", fixed = TRUE)   # patch 0173: on by default
 })
 
 test_that("helpers: the sticky lookup, its composition with damping, the replay, the log row, the continuation's refusals", {
@@ -190,7 +191,7 @@ test_that("synthetic world: the sticky recursion on record; continued sticky run
   inputs <- function(from, to) file.copy(file.path(dirs[[from]], c(paste0(C, c("_feenstra_sigma.rds", "_raw_cache.rds")), paste0(R, "_fixed_sigma.rds"))), dirs[[to]])
   four <- c("--stage2-gamma-v-refresh", "4", "--stage2-gamma-v-refresh-until", "0")
   sticky <- "--stage2-gamma-v-refresh-sticky"
-  rAu <- go("Au", four); ok(rAu)                                    # the current rule, four refreshes
+  rAu <- go("Au", four, "--stage2-gamma-v-refresh-no-sticky"); ok(rAu)   # the rule through v0.14.0, four refreshes (patch 0173: not the default)
   rAs <- go("As", four, sticky); ok(rAs)                            # sticky from refresh 3: the reference
   expect_match(rAs$out, "gamma_V refreshes: exactly 4 (no stop rule); sticky lookup from refresh 3 (a row that leaves the lookup keeps its last value)", fixed = TRUE)
   expect_match(rAs$out, "--- gamma_V refresh 3 (of at most 4): exporter-specific gamma_jV from the table before it, sticky: ", fixed = TRUE)
@@ -228,7 +229,7 @@ test_that("synthetic world: the sticky recursion on record; continued sticky run
   }
   # a lookup rule that does not match: refused before any estimation
   inputs("As", "M1")
-  rM1 <- go("M1", four, resume("As"), "--stage2b-refresh-from", shQuote(dirs[["K3"]]))
+  rM1 <- go("M1", four, "--stage2-gamma-v-refresh-no-sticky", resume("As"), "--stage2b-refresh-from", shQuote(dirs[["K3"]]))
   expect_false(identical(rM1$status, 0L)); expect_match(rM1$out, "refresh 3 of the earlier run ran with the sticky lookup and this run's flags give it off", fixed = TRUE)
   expect_false(grepl("refresh-from check, sigma profile:", rM1$out, fixed = TRUE))
 
@@ -393,7 +394,7 @@ test_that("the queue's rule (d) and the methodology note", {
   expect_match(q, "*Open (since v0.14.0): the refreshes' unsettled tail.*", fixed = TRUE)
   m <- .r172_rd("docs", "methodology", "stage2_country.md")
   expect_match(m, "#### What keeps the tail moving, and the sticky lookup (patch 0172)", fixed = TRUE)
-  expect_match(m, "`--stage2-gamma-v-refresh-sticky`, from refresh `--stage2-gamma-v-refresh-sticky-from`, default 3; off by default", fixed = TRUE)
+  expect_match(m, "`--stage2-gamma-v-refresh-sticky`, from refresh `--stage2-gamma-v-refresh-sticky-from`, default 3; the default since patch 0173", fixed = TRUE)
   sc <- .r172_rd("analysis", "refresh_sticky_census.R")
   expect_match(sc, "ADOPT if MET in at least 3 of the 4 runs and SAME PRODUCTS in all 4;", fixed = TRUE)
   expect_match(sc, "median gamma and median opt_tariff within 2% (|d ln| <= 0.02)", fixed = TRUE)
