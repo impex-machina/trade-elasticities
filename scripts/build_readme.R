@@ -973,13 +973,24 @@ gvr_damping <- function(s2b) {
   list(weight = w, from = fr)
 }
 .ord_word <- function(i) if (length(i) == 1L && i %in% 1:10) c("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")[i] else sprintf("%dth", i)
-# (patch 0172) the sticky lookup is not worded yet: adopting it (docs/next_session_queue.md (d)) words it in the
-# README, the record and the card in the same patch, so a table refreshed with it stops the build until then
-gvr_sticky_guard <- function(s2b) {
-  g <- s2b[["gamma_v_refresh"]]
-  if (!is.null(g) && !is.null(g[["sticky"]]) && length(g[["sticky"]]))
-    stop("build_readme: the refreshes ran with the sticky lookup (patch 0172, stage2b_summary.json gamma_v_refresh$sticky) but the README has no wording for it yet -- adopting it words it (docs/next_session_queue.md (d))", call. = FALSE)
-  invisible(TRUE)
+# (patch 0174) the sticky lookup (patches 0172-0173; the default since 0173, first shipped in v0.15.0):
+# stage2b_summary.json's gamma_v_refresh$sticky (00_setup.R), NULL when no refresh ran with it -- the
+# first sticky refresh, how many, and the rows the last one kept. Through patch 0173 a table refreshed
+# with it stopped the build (gvr_sticky_guard); since 0174 the README and the record word it.
+gvr_sticky <- function(s2b) {
+  g <- s2b[["gamma_v_refresh"]]; sk <- if (is.null(g)) NULL else g[["sticky"]]
+  if (is.null(sk) || !length(sk)) return(NULL)
+  fr <- suppressWarnings(as.integer(sk[["from"]]))
+  if (length(fr) != 1L || is.na(fr)) return(NULL)
+  n <- suppressWarnings(as.integer(sk[["n_sticky"]])); k <- suppressWarnings(as.numeric(sk[["carried_last"]]))
+  list(from = fr, n = if (length(n) == 1L) n else NA_integer_, kept = if (length(k) == 1L && is.finite(k)) k else NA_real_)
+}
+gvr_sticky_clause <- function(s2b) {
+  sk <- gvr_sticky(s2b)
+  if (is.null(sk)) return("")
+  sprintf(paste0("; since v0.15.0 the lookup is sticky from the %s refresh on: a row that drops out of it between refreshes \u2014 its estimate stops converging or crosses the \u03b3 trim cut \u2014 ",
+                 "keeps its last value instead of falling back to the Stage-2a regional median (patches 0172\u20130173, adopted on the 2%% runs by `docs/results/refresh_sticky_census.md`)%s"),
+          .ord_word(sk$from), if (is.na(sk$kept)) "" else sprintf("; the last refresh kept %s such rows", format_int(sk$kept)))
 }
 gvr_damp_clause <- function(s2b) {
   d <- gvr_damping(s2b)
@@ -998,6 +1009,8 @@ overview_update_tail <- function(s2b) {
   n <- gvr_n(s2b)
   if (n == 0L) return(if (scope_2a2b(s2b)) ", Stage 2a re-run at that \u03c3, and a final Stage-2b pass at it" else ", and a final Stage-2b pass at that \u03c3")
   runs <- sprintf("%s times, the last %s with the exporter \u03b3_V lookup rebuilt from the table before each", num_word(n + 1L), num_word(n))
+  sk <- gvr_sticky(s2b)   # patch 0174
+  if (!is.null(sk)) runs <- sprintf("%s (since v0.15.0 sticky from the %s refresh on: a row that drops out of the lookup keeps its last value)", runs, .ord_word(sk$from))
   ru <- gvr_rule(s2b)   # patch 0169
   if (!is.null(ru) && ru$met) runs <- sprintf("%s, until one moves fewer than %s of directly estimated rows and of cells' `opt_tariff` by more than 1%%", runs, .tol_pct(ru$until))
   else if (!is.null(ru))   # (patch 0171) the cap reached without the rule met: say so, not "until"
@@ -1013,13 +1026,14 @@ sigma_row_pass_tail <- function(s2b) {
   n <- gvr_n(s2b)
   if (!scope_2a2b(s2b) && n == 0L) return("")
   ru <- gvr_rule(s2b)   # patch 0169
+  sk <- gvr_sticky(s2b); skt <- if (is.null(sk)) "" else sprintf(", with the sticky lookup from the %s since v0.15.0", .ord_word(sk$from))   # patch 0174
   parts <- c(if (scope_2a2b(s2b)) "after Stage 2a has been re-run at the region medians of the updated \u03c3 and the priors rebuilt from it",
-             if (n > 0L && is.null(ru)) sprintf("followed by %s \u03b3_V refresh%s", num_word(n), if (n > 1L) "es" else ""),
-             if (n > 0L && !is.null(ru) && ru$met) sprintf("followed by \u03b3_V refreshes \u2014 since v0.14.0 until one moves fewer than %s of rows and of cells' `opt_tariff` by more than 1%%, %s in this release",
-                                                  .tol_pct(ru$until), num_word(n)),
+             if (n > 0L && is.null(ru)) sprintf("followed by %s \u03b3_V refresh%s%s", num_word(n), if (n > 1L) "es" else "", skt),
+             if (n > 0L && !is.null(ru) && ru$met) sprintf("followed by \u03b3_V refreshes \u2014 since v0.14.0 until one moves fewer than %s of rows and of cells' `opt_tariff` by more than 1%%%s, %s in this release",
+                                                  .tol_pct(ru$until), skt, num_word(n)),
              if (n > 0L && !is.null(ru) && !ru$met)   # (patch 0171) the cap reached without the rule met
-               sprintf("followed by \u03b3_V refreshes \u2014 since v0.14.0 until one moves fewer than %s of rows and of cells' `opt_tariff` by more than 1%%, or %s at most; in this release the %s still did not meet that rule",
-                       .tol_pct(ru$until), if (is.na(ru$cap)) "the cap" else num_word(ru$cap), .ord_word(n)))
+               sprintf("followed by \u03b3_V refreshes \u2014 since v0.14.0 until one moves fewer than %s of rows and of cells' `opt_tariff` by more than 1%%, or %s at most%s; in this release the %s still did not meet that rule",
+                       .tol_pct(ru$until), if (is.na(ru$cap)) "the cap" else num_word(ru$cap), skt, .ord_word(n)))
   sprintf(" (since v0.13.0 %s%s)", paste(parts, collapse = ", "), if (n > 0L) "; see `gamma_v_resid`" else "")
 }
 # the `sigma` row: who carries which sigma
@@ -1078,8 +1092,8 @@ gvr_row_tail <- function(s2b, census = NULL) {
            else if (ru$met) sprintf("here they stopped at %s", if (n <= length(ord)) ord[n] else sprintf("refresh %d", n))
            else sprintf("here %s, the cap, still did not meet it", if (n <= length(ord)) ord[n] else sprintf("refresh %d", n))
   paste0(head, sprintf(paste0("Since v0.14.0 the refreshes run until one moves fewer than %s of directly estimated rows and the `opt_tariff` of fewer than %s of cells by more than 1%% ",
-                              "(the rule fixed in patch 0169, at most %s refreshes)%s; %s \u2014 %s (%s) \u2014 so %s: read a large value as unsettled, as above."),
-                       .tol_pct(ru$until), .tol_pct(ru$until), if (is.na(ru$cap)) "n/a" else num_word(ru$cap), gvr_damp_clause(s2b), where,
+                              "(the rule fixed in patch 0169, at most %s refreshes)%s%s; %s \u2014 %s (%s) \u2014 so %s: read a large value as unsettled, as above."),
+                       .tol_pct(ru$until), .tol_pct(ru$until), if (is.na(ru$cap)) "n/a" else num_word(ru$cap), gvr_damp_clause(s2b), gvr_sticky_clause(s2b), where,
                        if (n == 1L) steps else paste(steps, collapse = ", "), doc,
                        if (ru$met) "by the rule's measure the published \u03b3 is close to its \u03b3_V fixed point, though not at it" else "the published \u03b3 is not at its \u03b3_V fixed point"))
 }
@@ -1092,19 +1106,47 @@ gvr_settle_facts <- function(s2b, settle) {
   if (is.null(settle) || is.null(settle$data) || is.null(ru) || isTRUE(ru$met)) return(NULL)
   L <- settle$data[["last"]]
   if (is.null(L) || !length(L$movers) || as.numeric(L$movers) == 0) return(NULL)
+  # (patch 0174) the census reading words the clause and the section; a census without one is v0.14.0's kind
+  rd <- settle$data[["reading"]]
+  rd <- if (is.null(rd) || !length(rd) || is.na(rd[[1]])) "UNSETTLED" else toupper(as.character(rd[[1]]))
+  if (!rd %in% c("UNSETTLED", "DRIFT", "TWO-VALUE CYCLE", "SETTLED")) rd <- "UNSETTLED"
   list(movers = format_int(L$movers), refresh = .ord_word(as.integer(L$refresh)), tier1 = .p0(L$tier1_share),
        goods = format_int(L$goods), goods_total = format_int(L$goods_total), back = .p0(L$back_share),
-       reversed = .p0(L$reversed_share), doc = sprintf("`docs/results/%s.md`", settle$key))
+       reversed = .p0(L$reversed_share), doc = sprintf("`docs/results/%s.md`", settle$key), reading = rd)
 }
 gvr_settle_clause <- function(s2b, settle) {
   f <- gvr_settle_facts(s2b, settle)
   if (is.null(f)) return("")
-  sprintf(paste0(" The rows still moving at the end do not settle: of the %s rows the %s refresh moved by more than 1%% (%s of them Tier 1, in %s of %s goods), ",
-                 "%s were back within 1%% of their value two refreshes earlier, and %s of the rows that moved by more than 1%% in both of the last two refreshes reversed direction (%s). ",
-                 "For them the published \u03b3 is where the %s refresh left it, not a fixed point; `gamma_v_resid` above 0.01 marks them."),
-          f$movers, f$refresh, f$tier1, f$goods, f$goods_total, f$back, f$reversed, f$doc, f$refresh)
+  who <- sprintf("of the %s rows the %s refresh moved by more than 1%% (%s of them Tier 1, in %s of %s goods)", f$movers, f$refresh, f$tier1, f$goods, f$goods_total)
+  switch(f$reading,
+    "DRIFT" = sprintf(paste0(" The rows still moving at the end are still converging: %s, %s were back within 1%% of their value two refreshes earlier, and only %s of the rows that moved by more than 1%% in both of the last two refreshes reversed direction (%s) \u2014 ",
+                             "they drift toward their fixed point, so more refreshes would move them further. For them the published \u03b3 is where the %s refresh left it, not a fixed point; `gamma_v_resid` above 0.01 marks them."),
+                      who, f$back, f$reversed, f$doc, f$refresh),
+    "TWO-VALUE CYCLE" = sprintf(paste0(" The rows still moving at the end alternate between two values: %s, %s were back within 1%% of their value two refreshes earlier, and %s of the rows that moved by more than 1%% in both of the last two refreshes reversed direction (%s). ",
+                                       "For them the published \u03b3 is the value the %s refresh landed on, one of the two; `gamma_v_resid` above 0.01 marks them."),
+                                who, f$back, f$reversed, f$doc, f$refresh),
+    "SETTLED" = sprintf(paste0(" The rows still moving at the end are few: %s, %s were back within 1%% of their value two refreshes earlier (%s); on the rows that census reads the last refresh moved at most 1%% of them and of cells by more than 1%%. ",
+                               "For them the published \u03b3 is where the %s refresh left it; `gamma_v_resid` above 0.01 marks them."),
+                        who, f$back, f$doc, f$refresh),
+    sprintf(paste0(" The rows still moving at the end do not settle: %s, ",
+                   "%s were back within 1%% of their value two refreshes earlier, and %s of the rows that moved by more than 1%% in both of the last two refreshes reversed direction (%s). ",
+                   "For them the published \u03b3 is where the %s refresh left it, not a fixed point; `gamma_v_resid` above 0.01 marks them."),
+            who, f$back, f$reversed, f$doc, f$refresh))
 }
-gvr_settle_section <- function(s2b, settle, damp = NULL) {
+# (patch 0174) the sticky lookup in the record's section 12: what it is, what the 2% rehearsal read
+# (results/refresh_sticky_census.json, patch 0173) and the rows the last refresh kept. Empty without it.
+gvr_sticky_record <- function(s2b, sticky = NULL) {
+  sk <- gvr_sticky(s2b)
+  if (is.null(sk)) return("")
+  v <- if (is.null(sticky)) NULL else sticky[["verdict"]]
+  rh <- if (is.null(v) || is.null(v$met) || is.null(v$runs) || is.null(v$same_products)) "" else
+    sprintf("; on the 2%% runs it met the rule in %s of %s and left the product table the same in %s (`docs/results/refresh_sticky_census.md`)",
+            num_word(as.integer(v$met)), num_word(as.integer(v$runs)),
+            if (identical(as.integer(v$same_products), as.integer(v$runs))) sprintf("all %s", num_word(as.integer(v$runs))) else num_word(as.integer(v$same_products)))
+  sprintf(" Since v0.15.0 the refreshes from the %s on run with the sticky lookup (patches 0172\u20130173): a row that drops out of the exporter \u03b3_V lookup between refreshes keeps its last value instead of falling back to the Stage-2a regional median%s; on the full data it did not meet the rule within the cap%s.",
+          .ord_word(sk$from), rh, if (is.na(sk$kept)) "" else sprintf(", and the last refresh kept %s such rows", format_int(sk$kept)))
+}
+gvr_settle_section <- function(s2b, settle, damp = NULL, sticky = NULL) {
   f <- gvr_settle_facts(s2b, settle)
   if (is.null(f)) return("")
   ru <- gvr_rule(s2b); n <- gvr_n(s2b)
@@ -1113,16 +1155,27 @@ gvr_settle_section <- function(s2b, settle, damp = NULL) {
     sprintf(" Damping the refreshes (patch 0170) met the rule on %s of %s 2%% runs but its endpoint could not be shown to be the undamped refreshes' (the same-point check passed on %s), so by the rule fixed before the rehearsal it is not used (`docs/results/refresh_damp_census.md`).",
             num_word(as.integer(dv$met)), num_word(as.integer(dv$runs)),
             if (as.integer(dv$same_point) == 0L) "none of them" else sprintf("%s of them", num_word(as.integer(dv$same_point))))
-  sprintf(paste0("\n- **\u00a712. The \u03b3_V refreshes leave a tail that does not settle (since v0.14.0).** The refreshes run until one moves fewer than %s of directly estimated rows and of cells' ",
-                 "`opt_tariff` by more than 1%% (patch 0169), %s at most; in this release the %s still moved %s of rows and %s of cells%s. ",
-                 "Of the %s rows the %s refresh moved by more than 1%%, %s are Tier 1 and they sit in %s of %s goods; %s were back within 1%% of their value two refreshes earlier and ",
-                 "%s of those that moved in both of the last two refreshes reversed direction (%s): they jump back and forth rather than converge.%s ",
+  title <- switch(f$reading, "DRIFT" = "stop before their tail has converged", "TWO-VALUE CYCLE" = "leave a tail that alternates between two values",
+                  "SETTLED" = "stop at the cap with a small tail", "leave a tail that does not settle")
+  what <- switch(f$reading,
+    "DRIFT" = sprintf("%s were back within 1%% of their value two refreshes earlier and only %s of those that moved in both of the last two refreshes reversed direction (%s): they drift toward their fixed point rather than jump back and forth, so more refreshes would move them further.",
+                      f$back, f$reversed, f$doc),
+    "TWO-VALUE CYCLE" = sprintf("%s were back within 1%% of their value two refreshes earlier and %s of those that moved in both of the last two refreshes reversed direction (%s): they alternate between two values.",
+                                f$back, f$reversed, f$doc),
+    "SETTLED" = sprintf("%s were back within 1%% of their value two refreshes earlier (%s); on the rows that census reads the last refresh moved at most 1%% of them and of cells.",
+                        f$back, f$doc),
+    sprintf("%s were back within 1%% of their value two refreshes earlier and %s of those that moved in both of the last two refreshes reversed direction (%s): they jump back and forth rather than converge.",
+            f$back, f$reversed, f$doc))
+  sprintf(paste0("\n- **\u00a712. The \u03b3_V refreshes %s (since v0.14.0).** The refreshes run until one moves fewer than %s of directly estimated rows and of cells' ",
+                 "`opt_tariff` by more than 1%% (patch 0169), %s at most; in this release the %s still moved %s of rows and %s of cells%s.%s ",
+                 "Of the %s rows the %s refresh moved by more than 1%%, %s are Tier 1 and they sit in %s of %s goods; %s%s ",
                  "Their published \u03b3 is where the last refresh left it; read `gamma_v_resid` above 0.01 as unsettled."),
-          .tol_pct(ru$until), if (is.na(ru$cap)) "the cap" else num_word(ru$cap), f$refresh,
+          title, .tol_pct(ru$until), if (is.na(ru$cap)) "the cap" else num_word(ru$cap), f$refresh,
           .p1(gvr_step(s2b, n, "share_rows_gt_1pct")), .p1(gvr_step(s2b, n, "share_cells_tariff_gt_1pct")),
           if (n >= 3L) sprintf(" (the two before it: %s and %s, %s and %s)", .p1(gvr_step(s2b, n - 2L, "share_rows_gt_1pct")), .p1(gvr_step(s2b, n - 2L, "share_cells_tariff_gt_1pct")),
                                .p1(gvr_step(s2b, n - 1L, "share_rows_gt_1pct")), .p1(gvr_step(s2b, n - 1L, "share_cells_tariff_gt_1pct"))) else "",
-          f$movers, f$refresh, f$tier1, f$goods, f$goods_total, f$back, f$reversed, f$doc, dtxt)
+          gvr_sticky_record(s2b, sticky),
+          f$movers, f$refresh, f$tier1, f$goods, f$goods_total, what, dtxt)
 }
 # the `trim_reason` row: the trim's sigma tail
 shrunk_sigma_range <- function(s2b, s1) {
@@ -1217,7 +1270,7 @@ for (.f in c("overview_2a_tail", "overview_update_tail", "sigma_row_pass_tail", 
              "profile_method_phrase", "gvr_row_tail", "trim_sigma_tail_sentence", "uv_threshold_phrase", "uv_threshold_detail",
              "gvr_settle_clause", "gvr_settle_section"))   # patch 0168; 0171: the settling clause and the record's section
   assign(.f, get(.f), envir = render_env)
-gvr_sticky_guard(r[["stage2b"]])                                         # patch 0172: a sticky-lookup table is not worded yet
+render_env$STICKY <- r[["refresh_sticky_census"]]                       # patch 0174: the 2% rehearsal of the sticky lookup (patch 0173), NULL until committed
 render_env$SETTLE <- pick_latest("refresh_settling_census")             # patch 0171: the release run's settling census (_v0140), NULL until committed
 render_env$DAMP <- r[["refresh_damp_census"]]                           # patch 0171: the damping rehearsal of patch 0170, NULL until committed
 render_env$SUSC <- r[["sigma_update_sensitivity_census"]]              # patch 0168: the 2% census of patch 0165 (the measurement that set the defaults)

@@ -1,11 +1,11 @@
 {
   "meta": {
-    "w0": "..\\te_p0169\\early",
-    "w1": "..\\te_p0169\\late",
+    "w0": "..\\te_p0172\\early",
+    "w1": "..\\te_p0172\\late",
     "products_w0": 25,
     "products_w1": 25,
-    "git_rev": "e9166ca",
-    "timestamp": "2026-12-21 15:17:21 EST"
+    "git_rev": "1f9881e",
+    "timestamp": "2026-12-22 16:11:00 EST"
   },
   "reading": "reproduces",
   "reproducibility": {
@@ -14,16 +14,16 @@
       "spearman": 0.628461538461538,
       "lo": 0.28536490721498,
       "hi": 0.806805021386722,
-      "gap_median": 0.239074201770855,
-      "gap_p90": 0.667009845973626
+      "gap_median": 0.238967083828265,
+      "gap_p90": 0.667027835703245
     },
     "opt_tariff_median": {
       "products": 25,
       "spearman": 0.728461538461538,
       "lo": 0.416135998580212,
       "hi": 0.888418299008459,
-      "gap_median": 0.168877130086346,
-      "gap_p90": 0.462573779987273
+      "gap_median": 0.168945255779611,
+      "gap_p90": 0.462544513415148
     }
   },
   "checks": {
@@ -34,14 +34,14 @@
   },
   "shared_inputs": [
     {
-      "a": "..\\te_p0169\\odd",
-      "b": "..\\te_p0169\\even",
+      "a": "..\\te_p0172\\odd",
+      "b": "..\\te_p0172\\even",
       "stage1": "shared",
       "stage2a": "shared"
     },
     {
-      "a": "..\\te_p0169\\early",
-      "b": "..\\te_p0169\\late",
+      "a": "..\\te_p0172\\early",
+      "b": "..\\te_p0172\\late",
       "stage1": "own",
       "stage2a": "own"
     }

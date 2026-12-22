@@ -167,6 +167,43 @@ does not do better (patch 0129, `docs/results/routing_ab.md`): less biased but n
 known truth, and worse at predicting the other period's σ on real data; the route stays,
 and switching would have moved the fallback σ only from 2.473 to 2.486.
 
+> **v0.15.0 (2026-12-22).** One Stage-2b session that continues the v0.13.0 run again from its second
+> refresh, now with the sticky exporter γ_V lookup (patches 0172–0173, the default since 0173): from the
+> third refresh on, a row that drops out of the lookup between refreshes — its estimate stops converging
+> or crosses the γ trim cut — keeps its last value instead of falling back to the Stage-2a regional median
+> (`--stage2-gamma-v-refresh-sticky`; `--stage2-gamma-v-refresh-no-sticky` restores v0.14.0's lookup). On
+> four 2% runs it met the stop rule in three and left the product table the same in all four
+> (`docs/results/refresh_sticky_census.md`), which by the rule fixed before that rehearsal made it the
+> default. As in v0.14.0 the run rebuilt v0.13.0's update pass and two refreshes from that run's records
+> and checked them before going on (`--stage2b-refresh-from`), so Stage 1, the σ update and Stage 2a are
+> v0.13.0's (the Stage-2a table and the σ-update log are unchanged byte for byte). (1) Refreshes 3–8 moved
+> 2.9, 1.9, 1.3, 1.1, 0.9 and 0.8% of directly estimated rows by more than 1% and the `opt_tariff` of 6.9,
+> 4.4, 2.8, 2.2, 1.7 and 1.5% of cells (v0.14.0, without the sticky lookup: 3.1, 2.2, 1.8, 1.6, 1.6 and
+> 1.5%; 7.4, 5.5, 4.5, 4.1, 3.8 and 3.8%). Rows fell under the rule's 1% from the seventh refresh, cells did
+> not, so the rule was not met within the cap and the eighth's table ships, as fixed before the run
+> (`docs/results/sigma_update_sensitivity_census_v0150.md`; the full log, with the 9,081–12,124 rows each
+> sticky refresh kept, is the published `_gamma_v_refresh.csv`). `gamma_v_resid` is the eighth refresh's
+> step: on the 4,995,296 rows that refresh measured, median 4.9e-6, p90 3.7e-4, p99 0.0079, and 0.84% moved
+> by more than 1%. (2) What still moves no longer comes from lookup switches: on the full run the tail
+> census reads SMOOTH — 0.2% of the eighth refresh's movers sit in cells where an input switched in or out
+> of the lookup, against 39.9% in v0.14.0, and 81 lookup rows switched, against 17,102
+> (`docs/results/refresh_tail_census_v0150.md`; v0.14.0's in `docs/results/refresh_tail_census.md`). It still
+> does not settle (`docs/results/refresh_settling_census_v0150.md`): of the 37,470 rows the eighth refresh
+> moved by more than 1% (v0.14.0: 70,075), 87% of those that moved in both of the last two refreshes
+> reversed direction and 46% were back within 1% of their value two refreshes earlier. For them the
+> published γ is where the eighth refresh left it, not a γ_V fixed point; `gamma_v_resid` above 0.01 marks
+> them, and the README and the record (§12) say so. (3) The product table's reproducibility rows are
+> re-measured on the sticky 2% runs (the patch-0172 rehearsal, this release's configuration): between odd
+> and even years product medians correlate at 1.00 for γ and 0.98 for `opt_tariff` (patch 0127's rule:
+> publish); between 1995–2009 and 2010–2024 at 0.63 and 0.73 (patch 0130's rule: reproduces)
+> (`docs/results/product_summary_census.md`, `docs/results/product_window_census.md`). Numbers (v0.14.0 →
+> v0.15.0): published rows 6,841,382 unchanged; γ median 0.8262 unchanged, `opt_tariff` 0.8986 → 0.8985, σ
+> median 2.6635 unchanged; optimizer non-convergence 0.17% → 0.18% of directly estimated rows (668 → 659
+> cells); Tier 3 26.4% unchanged. The six table censuses are re-run on this table (`_v0150`; the Stage-2a
+> handoff census is unchanged). Release gate PASS (`docs/results/gate_v0150.md`); the run is
+> `rc/v0.15.0rc1/out_T/` on S3 (about 4 h on the box). Data revision: `<fill>`.
+> **v0.14.0 remains available pinned at revision `c1d2569a2d5b757a08d634fc0bb4f048f0ed2584`.**
+>
 > **v0.14.0 (2026-12-21).** One Stage-2b session that continues the v0.13.0 run: the γ_V refreshes
 > go on from its second refresh under the stop rule fixed in patch 0169 — stop at the first refresh that
 > moves fewer than 1% of directly estimated rows and the `opt_tariff` of fewer than 1% of cells by more

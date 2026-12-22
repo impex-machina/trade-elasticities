@@ -1,0 +1,225 @@
+{
+  "rev": "1f9881e",
+  "timestamp": "2026-12-22 16:29:28 EST",
+  "runs": [
+    {
+      "meta": {
+        "label": "te_release/v0.15.0rc1",
+        "run": "C:/Users/maxxj/OneDrive/Desktop/Projects/trade-elasticities/te_release/v0.15.0rc1",
+        "base": "baci_hs92_v202601_elast_country_hs4",
+        "refreshes": 8,
+        "damped": false,
+        "damp": [1, 1, 1, 1, 1, 1, 1, 1],
+        "sticky": true,
+        "sticky_at": [false, false, true, true, true, true, true, true],
+        "replay_from": 2,
+        "trim_pct": 0.005,
+        "until": 0.01,
+        "rule_met": false,
+        "carried_last": 11165,
+        "seconds": 422.85556197
+      },
+      "checks": {
+        "lookups": [
+          {
+            "refresh": 7,
+            "rows": 5013829,
+            "log_rows": 5013829,
+            "rows_match": true,
+            "ln_mean": -0.20947638,
+            "log_ln_mean": -0.20947638,
+            "ln_mean_match": true
+          },
+          {
+            "refresh": 8,
+            "rows": 5013910,
+            "log_rows": 5013910,
+            "rows_match": true,
+            "ln_mean": -0.20957838,
+            "log_ln_mean": -0.20957838,
+            "ln_mean_match": true
+          }
+        ],
+        "step_reproduces": true,
+        "v_in_table": 0.99993114,
+        "switches_consistent": true,
+        "cut_reproduces": [true, true, true]
+      },
+      "step": {
+        "refresh": 8,
+        "rows": 4995296,
+        "movers": 41838,
+        "share": 0.00837548,
+        "log_share": 0.00837548,
+        "log_share_cells": 0.01451822,
+        "movers_by_tier": {
+          "0": 3270,
+          "1": 38457,
+          "2": 111
+        }
+      },
+      "inputs": {
+        "export_rows": 5068500,
+        "rows_both": 4896868,
+        "share_moved": 0.01692388,
+        "rows_switched": 35
+      },
+      "classes": [
+        {
+          "cls": 1,
+          "rows": 25,
+          "movers": 17,
+          "label": "own input switched in/out of the lookup",
+          "share_of_movers": 0.00040633,
+          "mover_rate": 0.68
+        },
+        {
+          "cls": 2,
+          "rows": 706,
+          "movers": 68,
+          "label": "another input in the cell switched",
+          "share_of_movers": 0.00162532,
+          "mover_rate": 0.09631728
+        },
+        {
+          "cls": 3,
+          "rows": 79528,
+          "movers": 12628,
+          "label": "own input moved > 1%",
+          "share_of_movers": 0.30183087,
+          "mover_rate": 0.15878684
+        },
+        {
+          "cls": 4,
+          "rows": 1397272,
+          "movers": 17132,
+          "label": "another input in the cell moved > 1%",
+          "share_of_movers": 0.4094842,
+          "mover_rate": 0.01226103
+        },
+        {
+          "cls": 5,
+          "rows": 1760590,
+          "movers": 8393,
+          "label": "largest input move in the cell 0.1-1%",
+          "share_of_movers": 0.2006071,
+          "mover_rate": 0.00476715
+        },
+        {
+          "cls": 6,
+          "rows": 1757175,
+          "movers": 3600,
+          "label": "largest input move in the cell < 0.1%",
+          "share_of_movers": 0.08604618,
+          "mover_rate": 0.00204874
+        }
+      ],
+      "switches": {
+        "n": 81,
+        "entered": 81,
+        "left": 0,
+        "reasons": [
+          {
+            "dir": "entered",
+            "reason": "gamma trim",
+            "N": 80
+          },
+          {
+            "dir": "entered",
+            "reason": "not converged",
+            "N": 1
+          }
+        ],
+        "back_after_last": 0,
+        "next_refresh": 35,
+        "rows": 731,
+        "movers": 85
+      },
+      "rules": {
+        "current": {
+          "rule": "current",
+          "label": "the current rule",
+          "switches": 16222,
+          "rows": 262691,
+          "movers": 4202
+        },
+        "no_trim": {
+          "rule": "no_trim",
+          "label": "trim ignored",
+          "switches": 16987,
+          "rows": 235467,
+          "movers": 4029
+        },
+        "no_trim_conv": {
+          "rule": "no_trim_conv",
+          "label": "trim and convergence ignored",
+          "switches": 0,
+          "rows": 0,
+          "movers": 0
+        },
+        "frozen": {
+          "rule": "frozen",
+          "label": "gamma-trim cut frozen at the earlier table's",
+          "switches": 16156,
+          "rows": 255741,
+          "movers": 4248
+        }
+      },
+      "cuts": {
+        "A": {
+          "cut": [0.06913999, 8.96891047],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.06914034, 8.96881312]
+        },
+        "B": {
+          "cut": [0.06899951, 8.97405555],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.06900097, 8.97405078]
+        },
+        "C": {
+          "cut": [0.06899078, 8.97398345],
+          "reproduces": true,
+          "mismatched": 0,
+          "observed": [0.06899153, 8.9738917]
+        },
+        "frozen": [0.06913999, 8.96891047],
+        "near_B": [746, 920]
+      },
+      "fixed_point": {
+        "rows_both": 5013910,
+        "share_moved": 0.00870139,
+        "p50": 4.85678835e-06,
+        "p90": 0.00037057,
+        "switches": 35,
+        "switch_share": 6.9805313e-06
+      },
+      "fallbacks": {
+        "available": true,
+        "pass_last": 12,
+        "mapping_ok": true,
+        "cells_prev": 836,
+        "cells_last": 846,
+        "cells_in_one": 1356,
+        "cells_chose_differently": 9,
+        "rows": 875,
+        "movers": 659,
+        "share_of_movers": 0.01575123,
+        "rate": 0.75314286,
+        "rate_all": 0.00837548
+      },
+      "movers": {
+        "mutual_share_movers": 0.10024684,
+        "mutual_share_rows": 0.05239406,
+        "gain_n": 347148,
+        "gain_median_abs": 0.04000166,
+        "gain_share_gt1": 0.05561605,
+        "gain_share_negative": 0.67441552,
+        "rse_tier1_movers": 1.02083849,
+        "rse_tier1_others": 0.20954116
+      },
+      "reading": "SMOOTH"
+    }
+  ]
+}

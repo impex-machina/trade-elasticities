@@ -345,7 +345,7 @@ test_that("refresh_sticky_census.R: the product comparison and the verdict", {
   expect_identical(tc$tail_reading(cl, 0L), "NO MOVERS")
 })
 
-test_that("00_setup.R and the sensitivity census record a sticky run; the README stops on one", {
+test_that("00_setup.R and the sensitivity census record a sticky run; the README words one (patch 0174)", {
   suppressPackageStartupMessages(library(data.table))
   td <- normalizePath(tempfile("te_r172s_"), winslash = "/", mustWork = FALSE); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   C <- "baci_hs92_v202601_elast_country_hs4"
@@ -377,12 +377,13 @@ test_that("00_setup.R and the sensitivity census record a sticky run; the README
   md <- paste(readLines(file.path(td, "s.md"), warn = FALSE), collapse = "\n")
   expect_match(md, "Refreshes 3 to 5 ran with the sticky lookup (`--stage2-gamma-v-refresh-sticky`; patch 0172)", fixed = TRUE)
   expect_match(md, "the last refresh kept 9,311 such rows", fixed = TRUE)
-  # the README stops on a sticky table (not worded until adopted); nothing for a table without it
+  # (patch 0174) the README words a sticky table -- through patch 0173 it stopped the build; the wording is
+  # locked in test-readme-sticky-0174.R
   e <- .r172_fns("scripts/build_readme.R")
-  expect_error(e$gvr_sticky_guard(list(gamma_v_refresh = list(sticky = list(from = 3, n_sticky = 3L)))), "sticky lookup \\(patch 0172")
-  expect_true(e$gvr_sticky_guard(list(gamma_v_refresh = list(present = TRUE))))
-  expect_true(e$gvr_sticky_guard(NULL))
-  expect_match(.r172_rd("scripts", "build_readme.R"), "gvr_sticky_guard(r[[\"stage2b\"]])", fixed = TRUE)
+  sk <- e$gvr_sticky(list(gamma_v_refresh = list(sticky = list(from = 3, n_sticky = 3L, carried_last = 9311))))
+  expect_identical(sk$from, 3L); expect_identical(sk$n, 3L); expect_equal(sk$kept, 9311)
+  expect_null(e$gvr_sticky(list(gamma_v_refresh = list(present = TRUE)))); expect_null(e$gvr_sticky(NULL))
+  expect_false(grepl("gvr_sticky_guard(r[[", .r172_rd("scripts", "build_readme.R"), fixed = TRUE))
 })
 
 test_that("the queue's rule (d) and the methodology note", {
