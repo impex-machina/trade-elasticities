@@ -1998,7 +1998,8 @@ prepare_cell_moments <- function(trade_df,
                                  quantity_col = "quantity",
                                  min_year = NULL,
                                  uv_outlier_threshold = NA_real_,
-                                 reference_rule = c("levels", "stable")) {
+                                 reference_rule = c("levels", "stable"),
+                                 moment_window = 1L) {
   # reference_rule (patch 0132, experiment flag --stage1-reference-rule):
   # "levels" (every release) takes the exporter with the most years in levels,
   # ties by total value. "stable" takes, among exporters within two years of
@@ -2017,6 +2018,22 @@ prepare_cell_moments <- function(trade_df,
   # dropped; the row stays, so the next year's difference survives. NA (the
   # default) applies no trim and is bit-preserving (v0.7.x behaviour).
   uv_trim <- is.finite(uv_outlier_threshold) && uv_outlier_threshold > 0
+  # moment_window (patch 0175, --stage1-moment-window): 1 (every release) builds y, x1
+  # and x2 from products of two annual changes; 3 from an annual change times
+  # the three-year change around it, symmetrised, so one-off error in a unit
+  # value has no expected term in them (R/utils_general.R, moment_product();
+  # the two lines are repeated here because this file is also sourced alone).
+  # A window needs the exporter's and the reference's changes at t - 1, t and
+  # t + 1. The reference exporter is chosen as without it.
+  use_window <- length(moment_window) == 1L && !is.na(moment_window) && as.integer(moment_window) == 3L
+  win3 <- function(d, t) {
+    n <- length(d); if (n < 3L) return(rep(NA_real_, n))
+    step <- c(FALSE, diff(as.integer(t)) == 1L)
+    w <- c(NA_real_, d[-n]) + d + c(d[-1L], NA_real_)
+    w[!(step & c(step[-1L], FALSE)) | !is.finite(w)] <- NA_real_
+    w
+  }
+  sym_product <- function(a, b, a_win, b_win) 0.5 * (a * b_win + a_win * b)
 
   use_dt <- requireNamespace("data.table", quietly = TRUE)
 
@@ -2068,6 +2085,8 @@ prepare_cell_moments <- function(trade_df,
     if (uv_trim)   # patch 0057: Stage-2's |d ln p| trim, on the differenced observation only
       d[is.finite(lp_dif) & abs(lp_dif) >= uv_outlier_threshold,
         `:=`(ls_dif = NA_real_, lp_dif = NA_real_)]
+    if (use_window)   # patch 0175: the three-year change around each annual one
+      d[, `:=`(ls_win = win3(ls_dif, t), lp_win = win3(lp_dif, t)), by = exporter]
     
     # Choose reference exporter: longest panel, ties by largest cusval
     exp_summary <- d[, .(n_periods = data.table::uniqueN(t), cusval = sum(value),
@@ -2091,6 +2110,15 @@ prepare_cell_moments <- function(trade_df,
       x1 = (ls_dif - h_ls_dif)^2,
       x2 = (lp_dif - h_lp_dif) * (ls_dif - h_ls_dif)
     )]
+    if (use_window) {   # patch 0175
+      ref_win <- d[exporter == ref_exporter, .(t, h_ls_win = ls_win, h_lp_win = lp_win)]
+      d <- ref_win[d, on = "t"]
+      d[, `:=`(
+        y  = sym_product(lp_dif - h_lp_dif, lp_dif - h_lp_dif, lp_win - h_lp_win, lp_win - h_lp_win),
+        x1 = sym_product(ls_dif - h_ls_dif, ls_dif - h_ls_dif, ls_win - h_ls_win, ls_win - h_ls_win),
+        x2 = sym_product(lp_dif - h_lp_dif, ls_dif - h_ls_dif, lp_win - h_lp_win, ls_win - h_ls_win)
+      )]
+    }
     d <- d[is.finite(y) & is.finite(x1) & is.finite(x2)]
     d <- d[!(y == 0 & x1 == 0 & x2 == 0)]
     
@@ -2134,6 +2162,13 @@ prepare_cell_moments <- function(trade_df,
       d$ls_dif[trim_rows] <- NA_real_
       d$lp_dif[trim_rows] <- NA_real_
     }
+    if (use_window) {   # patch 0175 (d is sorted by exporter and year here)
+      d$ls_win <- NA_real_; d$lp_win <- NA_real_
+      for (ix in split(seq_len(nrow(d)), d$exporter)) {
+        d$ls_win[ix] <- win3(d$ls_dif[ix], d$t[ix])
+        d$lp_win[ix] <- win3(d$lp_dif[ix], d$t[ix])
+      }
+    }
     exp_summary <- do.call(rbind, lapply(split(d, d$exporter), function(g) {
       data.frame(exporter = g$exporter[1],
                  n_periods = length(unique(g$t)),
@@ -2149,12 +2184,18 @@ prepare_cell_moments <- function(trade_df,
       candidates <- exp_summary[exp_summary$n_periods == max_periods, ]
       ref_exporter <- candidates$exporter[which.max(candidates$cusval)]
     }
-    ref_data <- d[d$exporter == ref_exporter, c("t", "ls_dif", "lp_dif")]
+    ref_data <- d[d$exporter == ref_exporter, c("t", "ls_dif", "lp_dif", if (use_window) c("ls_win", "lp_win"))]
     names(ref_data)[2:3] <- c("h_ls_dif", "h_lp_dif")
+    if (use_window) names(ref_data)[4:5] <- c("h_ls_win", "h_lp_win")   # patch 0175
     d <- merge(d, ref_data, by = "t", all.x = TRUE)
     d$y  <- (d$lp_dif - d$h_lp_dif)^2
     d$x1 <- (d$ls_dif - d$h_ls_dif)^2
     d$x2 <- (d$lp_dif - d$h_lp_dif) * (d$ls_dif - d$h_ls_dif)
+    if (use_window) {   # patch 0175
+      d$y  <- with(d, sym_product(lp_dif - h_lp_dif, lp_dif - h_lp_dif, lp_win - h_lp_win, lp_win - h_lp_win))
+      d$x1 <- with(d, sym_product(ls_dif - h_ls_dif, ls_dif - h_ls_dif, ls_win - h_ls_win, ls_win - h_ls_win))
+      d$x2 <- with(d, sym_product(lp_dif - h_lp_dif, ls_dif - h_ls_dif, lp_win - h_lp_win, ls_win - h_ls_win))
+    }
     d <- d[complete.cases(d[, c("y", "x1", "x2")]), ]
     d <- d[!(d$y == 0 & d$x1 == 0 & d$x2 == 0), ]
     list(moments = d, ref_exporter = ref_exporter,

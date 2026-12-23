@@ -64,7 +64,7 @@ stage1_psock_bootstrap <- function(cl, r_dir) {
 # global environment; sent with its defining frame it carried the whole input
 # panel with every task.
 stage1_worker_vars <- c("min_year", "min_exporters", "min_periods", "hliml_method", "cf_admissibility",
-                        "negative_omega", "edge_se", "uv_outlier_threshold", "reference_rule", "step2_vce",
+                        "negative_omega", "edge_se", "uv_outlier_threshold", "reference_rule", "moment_window", "step2_vce",
                         "sigma_cap", "%||%")
 
 run_stage1_liml <- function(baci_dt,
@@ -81,6 +81,7 @@ run_stage1_liml <- function(baci_dt,
                             edge_se = "hncs",
                             uv_outlier_threshold = NA_real_,
                             reference_rule = "levels",                # patch 0132
+                            moment_window = 1L,                       # patch 0175
                             step2_vce = "kclass",
                             sigma_cap) {
   # sigma_cap (patch 0084; NO DEFAULT since patch 0142): estimate_cell_liml()'s sigma_start_cap, which is
@@ -112,6 +113,8 @@ run_stage1_liml <- function(baci_dt,
   # sandwich behind the Step-2 SEs, "kclass" (k-class meat) or "legacy" (OLS
   # meat, the reproducer of tables shipped through v0.7.2); see
   # estimate_cell_liml().
+  # moment_window (patch 0175, --stage1-moment-window): 1 = products of annual changes
+  # (every release), 3 = annual x three-year; see prepare_cell_moments().
   # uv_outlier_threshold (patch 0057): Stage-2's |d ln p| trim applied inside
   # prepare_cell_moments(); NA = off (v0.7.x, bit-preserving).
   # edge_se (patch 0049; default "hncs" from patch 0051 / v0.7.1 reference
@@ -201,7 +204,8 @@ run_stage1_liml <- function(baci_dt,
         value_col = "value", quantity_col = "quantity",
         min_year = min_year,
         uv_outlier_threshold = uv_outlier_threshold,
-        reference_rule = reference_rule),                                  # patch 0132
+        reference_rule = reference_rule,                                   # patch 0132
+        moment_window = moment_window),                                    # patch 0175
       error = function(e) list(moments = NULL, n_obs = 0,
                                err = sprintf("prep_error_%s",
                                              substr(conditionMessage(e), 1, 40)))
@@ -417,6 +421,9 @@ run_stage1_liml <- function(baci_dt,
   # shipped v0.7.0 table, so native and post-hoc columns agree row for row.
   if ("boundary_corner" %in% names(out_dt))
     out_dt[is.na(boundary_corner), boundary_corner := FALSE]
+  # (patch 0175) a table built from annual x three-year products says so; the
+  # default table keeps every release's columns.
+  if (isTRUE(as.integer(moment_window) == 3L)) out_dt[, stage1_moment_window := 3L]
   
   # Summary diagnostics
   if (verbose) {

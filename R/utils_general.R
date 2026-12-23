@@ -21,6 +21,8 @@
 #'   assert_forked_results(res, labels, what)      — stop on lost / errored forked-worker results (patch 0150)
 #'   sigma_is_cell_specific(sigma_source)          — does a sigma_source label mean the cell's own sigma? (patch 0163)
 #'   paired_gain_cluster_boot(d_a, d_b, cluster)   — paired bootstrap of a median-error gain, resampling clusters (patch 0163)
+#'   moment_window_on(cfg)                         — does Stage 2 build its moments from annual x three-year products? (patch 0175)
+#'   moment_product(a, b, a_win, b_win)            — one moment column's product, annual or annual x three-year (patch 0175)
 #'
 #' Depends on: none (base R + data.table semantics at call sites)
 
@@ -56,6 +58,42 @@ bw_weight <- function(cusval_t, cusval_lag, T_count) {
   w <- T_count^1.5 * (1 / cusval_t + 1 / cusval_lag)^(-0.5)
   w[is.na(w) | !is.finite(w)] <- 1
   w
+}
+
+
+#' (patch 0175) --stage2-moment-window: which product the second moments are made of.
+#'
+#' Eqs. (10) and (11) and Stage 1's Feenstra regression are built from averages
+#' of products of two differenced series. A unit value is a value over a
+#' quantity, so an error in one year's quantity, e_t in logs, is in that year's
+#' unit value, and e_t - e_{t-1} in its annual change: the square of a price
+#' change then holds 2 Var(e) that the model reads as price variation, which
+#' pulls sigma - 1 down. The three-year change around the same year,
+#' y_{t+1} - y_{t-2}, holds e_{t+1} - e_{t-2} and shares no term with it, so an
+#' annual change times a three-year change has no error term in expectation if
+#' the error lasts one year (error with persistence rho leaves a share rho).
+#' The moment conditions do not change: supply and demand residuals are linear
+#' in the differenced series and uncorrelated at every lead and lag, so those
+#' of an annual and of a three-year change are uncorrelated too, with the same
+#' coefficients.
+#'
+#' The product is symmetrised, (a B + A b) / 2 with capitals for the three-year
+#' changes, because Stage 1's x2 and Eq. (11)'s columns merge the two orders of
+#' a cross term (supply x demand and demand x supply) into one coefficient.
+#' The three-year changes are attached by attach_three_year_changes()
+#' (R/prepare_data.R); an exporter-year needs four consecutive years to have
+#' one. Known truth and BACI: docs/methodology/stage2_country.md, "Noise in
+#' unit values".
+moment_window_on <- function(cfg) {
+  w <- cfg[["stage2_moment_window"]]
+  !is.null(w) && length(w) == 1L && !is.na(w) && as.integer(w) == 3L
+}
+
+#' @param a,b annual changes; @param a_win,b_win their three-year changes, or
+#'   NULL (the default) for the annual x annual product of every release.
+moment_product <- function(a, b, a_win = NULL, b_win = NULL) {
+  if (is.null(a_win) || is.null(b_win)) return(a * b)
+  0.5 * (a * b_win + a_win * b)
 }
 
 

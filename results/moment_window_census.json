@@ -1,0 +1,226 @@
+{
+  "meta": {
+    "script": "analysis/moment_window_census.R",
+    "goods": 25,
+    "product_sample": 0.02,
+    "product_seed": 20260926,
+    "years": [1995, 2024],
+    "table": "baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
+    "git_rev": "8106f6d",
+    "timestamp": "2026-12-23 08:27:01 EST",
+    "minutes": 52.1
+  },
+  "error": {
+    "r1": -0.29953433,
+    "persistence": 0.08381722,
+    "value_year_before": -0.07562433,
+    "value_year_after": -0.07942734,
+    "sigma_level": 2.67787647,
+    "slope_if_prices": 0.50258161,
+    "reverses": true,
+    "one_year": true,
+    "moves_no_value": true,
+    "reading": "ONE-OFF",
+    "by_size": [
+      {
+        "pairs": "all",
+        "changes": 1736881,
+        "variance": 0.39555703,
+        "r1": -0.29953433,
+        "r2": -0.02510613,
+        "r3": -0.00872025,
+        "persistence": 0.08381722,
+        "value_year_before": -0.07562433,
+        "value_year_after": -0.07942734,
+        "error_share": 0.59906866
+      },
+      {
+        "pairs": "smallest third by value",
+        "changes": 241831,
+        "variance": 0.5962199,
+        "r1": -0.28336026,
+        "r2": -0.01736655,
+        "r3": -0.00493564,
+        "persistence": 0.06128788,
+        "value_year_before": -0.07226206,
+        "value_year_after": -0.08175881,
+        "error_share": 0.56672051
+      },
+      {
+        "pairs": "middle third",
+        "changes": 515006,
+        "variance": 0.50554487,
+        "r1": -0.30130124,
+        "r2": -0.01836905,
+        "r3": -0.00664823,
+        "persistence": 0.06096573,
+        "value_year_before": -0.06356109,
+        "value_year_after": -0.06526383,
+        "error_share": 0.60260248
+      },
+      {
+        "pairs": "largest third",
+        "changes": 980044,
+        "variance": 0.28824213,
+        "r1": -0.30373677,
+        "r2": -0.03217011,
+        "r3": -0.01117947,
+        "persistence": 0.10591443,
+        "value_year_before": -0.08631348,
+        "value_year_after": -0.08985829,
+        "error_share": 0.60747353
+      }
+    ]
+  },
+  "levels": {
+    "by_window": {
+      "1": {
+        "reference": "2",
+        "curve": [
+          {
+            "threshold": "1.5",
+            "cells": 4437,
+            "ok": 3676,
+            "at_floor": 1,
+            "at_cap": 196,
+            "median_sigma": 3.22868322,
+            "level_ln": 0.8014109,
+            "cells_vs": 3642,
+            "med_abs": 0.16646879,
+            "spearman": 0.78306442,
+            "share_gt_10pct": 0.64552444
+          },
+          {
+            "threshold": "2",
+            "cells": 4499,
+            "ok": 3768,
+            "at_floor": 0,
+            "at_cap": 138,
+            "median_sigma": 2.78547045,
+            "level_ln": 0.57968192,
+            "cells_vs": null,
+            "med_abs": null,
+            "spearman": null,
+            "share_gt_10pct": null
+          },
+          {
+            "threshold": "3",
+            "cells": 4556,
+            "ok": 3690,
+            "at_floor": 1,
+            "at_cap": 222,
+            "median_sigma": 2.53123216,
+            "level_ln": 0.42607266,
+            "cells_vs": 3620,
+            "med_abs": 0.14949701,
+            "spearman": 0.76517988,
+            "share_gt_10pct": 0.61878453
+          },
+          {
+            "threshold": "off",
+            "cells": 4593,
+            "ok": 3451,
+            "at_floor": 1,
+            "at_cap": 356,
+            "median_sigma": 2.29806708,
+            "level_ln": 0.2608763,
+            "cells_vs": 3365,
+            "med_abs": 0.29783576,
+            "spearman": 0.61159215,
+            "share_gt_10pct": 0.77444279
+          }
+        ],
+        "between_1.5_and_3": {
+          "cells": 3517,
+          "med_abs": 0.34165666,
+          "spearman": 0.61339074,
+          "share_gt_10pct": 0.81717373,
+          "level_gap": 0.37533824
+        },
+        "reading": "THRESHOLD-DEPENDENT"
+      },
+      "3": {
+        "reference": "2",
+        "curve": [
+          {
+            "threshold": "1.5",
+            "cells": 3914,
+            "ok": 2733,
+            "at_floor": 1,
+            "at_cap": 815,
+            "median_sigma": 4.91047281,
+            "level_ln": 1.36365829,
+            "cells_vs": 2508,
+            "med_abs": 0.17062619,
+            "spearman": 0.76079333,
+            "share_gt_10pct": 0.63038278
+          },
+          {
+            "threshold": "2",
+            "cells": 4046,
+            "ok": 2807,
+            "at_floor": 1,
+            "at_cap": 821,
+            "median_sigma": 4.58091309,
+            "level_ln": 1.27561782,
+            "cells_vs": null,
+            "med_abs": null,
+            "spearman": null,
+            "share_gt_10pct": null
+          },
+          {
+            "threshold": "3",
+            "cells": 4142,
+            "ok": 2799,
+            "at_floor": 2,
+            "at_cap": 881,
+            "median_sigma": 4.40152122,
+            "level_ln": 1.22422275,
+            "cells_vs": 2559,
+            "med_abs": 0.1514717,
+            "spearman": 0.77007829,
+            "share_gt_10pct": 0.60375147
+          },
+          {
+            "threshold": "off",
+            "cells": 4203,
+            "ok": 2708,
+            "at_floor": 1,
+            "at_cap": 1007,
+            "median_sigma": 4.18479095,
+            "level_ln": 1.15838665,
+            "cells_vs": 2382,
+            "med_abs": 0.2656287,
+            "spearman": 0.64990364,
+            "share_gt_10pct": 0.70780856
+          }
+        ],
+        "between_1.5_and_3": {
+          "cells": 2382,
+          "med_abs": 0.29548429,
+          "spearman": 0.5836993,
+          "share_gt_10pct": 0.74811083,
+          "level_gap": 0.13943554
+        },
+        "reading": "THRESHOLD-DEPENDENT"
+      }
+    },
+    "gap_annual": 0.37533824,
+    "gap_three_year": 0.13943554,
+    "at_2": {
+      "cells": 2705,
+      "median_annual": 2.75600894,
+      "median_three_year": 4.59346349,
+      "level_shift": 0.71607291,
+      "spearman": 0.35319793
+    }
+  },
+  "coverage": {
+    "rows": 109303,
+    "rows_kept": 78827,
+    "share_rows": 0.72117874,
+    "share_trade": 0.99217394,
+    "min_years": 3,
+    "reading": "KEPT"
+  }
+}

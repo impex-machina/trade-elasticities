@@ -541,12 +541,35 @@ estimate_importer_product_fixed_sigma <- function(imp_dt, focal_importer,
   dt <- dt[!is.na(imp_y) & !is.na(imp_x1) & !is.na(imp_x2)]
   dt_nonref <- dt[exporter != ref_exporter]
   if (nrow(dt_nonref) == 0L) return(cell_failure("no_nonref_exporters"))
+  # (patch 0175) --stage2-moment-window 3: the six columns above become annual x
+  # three-year products, on the rows where the exporter and the reference both
+  # have a three-year change. The reference exporter is the one every release
+  # picks. An exporter left without such a row stays in the cell as Tier 3, as
+  # an exporter with too few years does; it does not vanish from the table.
+  no_window_exp <- NULL
+  if (moment_window_on(cfg)) {
+    if (!all(c("lp_win", "ls_imp_win") %in% names(dt_nonref)))
+      stop("stage2_moment_window = 3 needs the lp_win / ls_imp_win columns prepare_data() attaches (patch 0175)")
+    ref_win <- dt[exporter == ref_exporter, .(t, ref_ls_win = ls_imp_win, ref_lp_win = lp_win)]
+    dt_nonref <- ref_win[dt_nonref, on = "t"]
+    dt_nonref[, `:=`(Dk_lp_win = lp_win - ref_lp_win, Dk_ls_win = ls_imp_win - ref_ls_win)]
+    dt_nonref[, `:=`(imp_y  = moment_product(Dk_lp, Dk_lp, Dk_lp_win, Dk_lp_win),
+                     imp_x1 = moment_product(Dk_ls, Dk_ls, Dk_ls_win, Dk_ls_win),
+                     imp_x2 = moment_product(Dk_ls, Dk_lp, Dk_ls_win, Dk_lp_win),
+                     imp_x3 = moment_product(Dk_ls, lp_dif, Dk_ls_win, lp_win),
+                     imp_x4 = moment_product(Dk_ls, ref_lp_dif, Dk_ls_win, ref_lp_win),
+                     imp_x5 = moment_product(Dk_lp, ref_lp_dif, Dk_lp_win, ref_lp_win))]
+    no_window_exp <- unique(dt_nonref$exporter)
+    dt_nonref <- dt_nonref[!is.na(imp_y) & !is.na(imp_x1) & !is.na(imp_x2)]
+    no_window_exp <- setdiff(no_window_exp, unique(dt_nonref$exporter))
+  }
 
   # --- Tier classification (using pre-computed destination counts) ---
   if (is.null(exporter_dests)) {
     exporter_dests <- compute_exporter_dest_counts(all_dt)
   }
   tiers <- classify_exporter_tiers(dt_nonref, exporter_dests, cfg)
+  if (length(no_window_exp)) tiers <- rbind(tiers, data.table(exporter = no_window_exp, tier = 3L))   # patch 0175
 
   tier1_exp <- tiers[tier == 1L, exporter]
   tier2_exp <- tiers[tier == 2L, exporter]

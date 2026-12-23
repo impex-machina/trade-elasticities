@@ -109,6 +109,8 @@ build_config <- function(opts) {
     stage2_sigma_shrink_b = opts$stage2_sigma_shrink_b %||% NA_real_,         # patch 0154
     stage2_sigma_edge = opts$stage2_sigma_edge %||% "fallback",           # patch 0087: v0.9.0 default (publish = <= v0.8.3)
     stage2_reference_rule = opts$stage2_reference_rule %||% "periods_value",   # patch 0105: absent == every release
+    stage2_moment_window = opts$stage2_moment_window %||% 1L,         # patch 0175: absent or 1 == every release (annual x annual)
+    stage1_moment_window = opts$stage1_moment_window %||% 1L,         # patch 0175: Stage 1 only, carried for provenance
     ridge_scale = opts$stage2_ridge_scale %||% "none",                # patch 0132: absent == every release
     ridge_tau2 = if (is.null(opts$stage2_ridge_tau2)) NA_real_ else opts$stage2_ridge_tau2,   # patch 0132
     stage2_export_total = opts$stage2_export_total %||% "quantity",   # patch 0107: absent == every release

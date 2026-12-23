@@ -107,6 +107,8 @@ cat(sprintf("  Stage-1 HLIML:    %s\n", opts$stage1_hliml))
 cat(sprintf("  Experiment flags: Stage-1 reference rule %s | Stage-2b ridge scale %s%s\n", opts$stage1_reference_rule,
             opts$stage2_ridge_scale,
             if (identical(opts$stage2_ridge_scale, "cell")) sprintf(" (tau2 %g)", opts$stage2_ridge_tau2) else ""))   # patch 0132 (parse_cli sets both defaults; %||% is not defined yet here)
+cat(sprintf("  Moment window:    Stage 1 %d | Stage 2 and the sigma update %d (1 = annual changes, 3 = annual x three-year products)\n",   # patch 0175
+            opts$stage1_moment_window, opts$stage2_moment_window))
 cat(sprintf("  Stage-1 CF rule:  %s\n", opts$stage1_cf_admissibility))
 cat(sprintf("  Stage-1 neg-omega: %s\n", opts$stage1_negative_omega))
 cat(sprintf("  Stage-1 edge SE:  %s\n", opts$stage1_edge_se))
@@ -276,6 +278,9 @@ if (!is.null(opts$t_parity) && opts$t_parity != "all") {
   prep_country$dt <- prep_country$dt[t_parity_keep(t, opts$t_parity, y0 = .y0)]
   cat(sprintf("t-parity filter (%s): %s of %s differenced observations kept\n\n", opts$t_parity,
               format(nrow(prep_country$dt), big.mark = ","), format(.n0, big.mark = ",")))
+  if (moment_window_on(config_country))   # patch 0175
+    cat("  NOTE: under --stage2-moment-window 3 a kept difference reads its neighbours' years too, so the two halves share data; compare\n",
+        "  two year windows (--minyear / --maxyear) for reliability, not the halves\n\n", sep = "")
 }
 dt_country <- prep_country$dt
 cat(sprintf("  Country data: %s obs\n\n",
@@ -356,6 +361,7 @@ if (should_run("1", opts, paths)) {
       edge_se          = opts$stage1_edge_se,             # patch 0049
       uv_outlier_threshold = opts$stage1_uv_trim,         # patch 0057 (NA = off)
       reference_rule   = opts$stage1_reference_rule,      # patch 0132 (default "levels" from parse_cli)
+      moment_window    = config_country$stage1_moment_window,   # patch 0175 (1 = every release)
       step2_vce        = opts$stage1_step2_vce,           # patch 0061
       sigma_cap        = opts$stage1_sigma_cap,           # patch 0084 (10 = <= v0.8.3)
       verbose       = TRUE
@@ -394,6 +400,11 @@ if (should_run("1", opts, paths)) {
   sigma_estimates <- readRDS(paths$sigma_file)
   cat(sprintf("Loaded Stage 1 output: %s\n", paths$sigma_file))
 }
+# (patch 0175) a Stage-1 table built from annual x three-year products says so in
+# a column; a loaded table keeps its own moments whatever the flag says.
+.s1_mw <- if ("stage1_moment_window" %in% names(sigma_estimates)) 3L else 1L
+if (.s1_mw != as.integer(config_country$stage1_moment_window))
+  cat(sprintf("  NOTE: this Stage-1 table was built with --stage1-moment-window %d, not %d\n", .s1_mw, as.integer(config_country$stage1_moment_window)))
 
 # The clean set: converged Stage-1 cells with sigma > 1, then (patch 0086)
 # --stage2-sigma-edge fallback -- cells whose sigma is a box edge leave it --
