@@ -25,9 +25,20 @@
 #     and gamma_Ijg, so the published estimates can be compared with the
 #     parameters that generated the data.
 #
-# The DGP satisfies every assumption the estimator makes and has no
+# The DGP satisfies every assumption the estimator makes and by default has no
 # unit-value measurement error; it is the most favourable case, not a
 # calibration to BACI.
+#
+# Noise in unit values (patch 0175). uv_noise > 0 multiplies the quantity of
+# every HS6 line in every year by exp(e), e ~ N(0, uv_noise^2) independent over
+# lines and years; the value stays exact, so the unit value carries -e. The
+# error is drawn from a separate RNG stream (seed + 15881): the noisy worlds of
+# a seed share their parameters, shocks, trade pattern and values with the
+# noise-free one, two noise levels are the same draws, scaled, and at
+# uv_noise = 0 the world is the one every earlier patch generated, bit for bit.
+# A random walk plus this error gives the annual changes of a unit value a
+# first autocorrelation of -s^2 / (v + 2 s^2) (v the variance of the true
+# change) and none beyond; analysis/moment_window_census.R measures BACI's.
 #
 # Structure (patch 0123). By default every pair's gamma is an independent
 # draw, ln gamma ~ N(ln 0.7, 0.7^2): no good or importer has systematically
@@ -42,7 +53,7 @@
 # CLI:
 #   Rscript validation/synthetic_baci.R --out DIR [--seed N] [--shock-scale S]
 #           [--goods G] [--countries C] [--years 1995:2024]
-#           [--good-sd A] [--importer-sd B] [--within-sd E]
+#           [--good-sd A] [--importer-sd B] [--within-sd E] [--uv-noise N]
 #   DIR is created as DIR/BACI_HS92_V202601 (the runner parses the source
 #   tag from the path) with DIR/truth.rds beside it.
 # ===========================================================================
@@ -62,6 +73,8 @@ suppressPackageStartupMessages(library(data.table))
 #'   (patch 0123; 0 = none, the default).
 #' @param within_sd s.d. of the pair's own deviation (0.7, the default, is the
 #'   unstructured world's whole dispersion).
+#' @param uv_noise s.d. of the one-off log error in each HS6 line's quantity
+#'   (patch 0175; 0 = none, the default).
 #' @return invisibly, list(sigma = (importer, good, sigma_true),
 #'   gamma = (importer, exporter, good, gamma_true)).
 make_synthetic_baci_dir <- function(out_dir,
@@ -70,7 +83,9 @@ make_synthetic_baci_dir <- function(out_dir,
                                                   410L, 528L, 724L, 752L, 32L, 710L),
                                     years = 1995:2024, seed = 20261015L,
                                     shock_scale = 1, p_trade = 0.75,
-                                    good_sd = 0, importer_sd = 0, within_sd = 0.7) {
+                                    good_sd = 0, importer_sd = 0, within_sd = 0.7,
+                                    uv_noise = 0) {
+  if (!(length(uv_noise) == 1L && is.finite(uv_noise) && uv_noise >= 0)) stop("uv_noise must be one number >= 0")
   set.seed(seed)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   # (patch 0123) seven more goods appended after the original five, so a world
@@ -144,6 +159,12 @@ make_synthetic_baci_dir <- function(out_dir,
   d[, w := ifelse(n6 == 1L, 1, runif(.N, 0.35, 0.65))]
   d[, w := w / sum(w), by = .(t, i, j, hs4)]
   d[, q := round(x * w / uv_rel * 1e3, 3)]
+  if (uv_noise > 0) {                                  # patch 0175; separate stream, as the structure's
+    main_state <- get(".Random.seed", envir = .GlobalEnv)
+    set.seed(seed + 15881L)
+    d[q > 0, q := pmax(round(q * exp(uv_noise * stats::rnorm(.N)), 3), 0.001)]
+    assign(".Random.seed", main_state, envir = .GlobalEnv)
+  }
   d[, v := round(p * x * w * 1e3, 3)]
   d <- d[v > 0]
   d[runif(.N) < 0.01, q := NA_real_]                     # a few flows without a quantity
@@ -155,7 +176,7 @@ make_synthetic_baci_dir <- function(out_dir,
   truth <- list(sigma = rbindlist(truth_sig), gamma = rbindlist(truth_gam),
                 meta = list(seed = seed, shock_scale = shock_scale, n_goods = length(goods),
                             countries = countries, years = range(years), n_hs6_rows = nrow(d),
-                            good_sd = good_sd, importer_sd = importer_sd, within_sd = within_sd,
+                            good_sd = good_sd, importer_sd = importer_sd, within_sd = within_sd, uv_noise = uv_noise,
                             good_effects = g_eff, importer_effects = i_eff))
   invisible(truth)
 }
@@ -179,7 +200,8 @@ if (sys.nframe() == 0L) {
                                 shock_scale = as.numeric(get_arg("--shock-scale", 1)),
                                 good_sd = as.numeric(get_arg("--good-sd", 0)),
                                 importer_sd = as.numeric(get_arg("--importer-sd", 0)),
-                                within_sd = as.numeric(get_arg("--within-sd", 0.7)))
+                                within_sd = as.numeric(get_arg("--within-sd", 0.7)),
+                                uv_noise = as.numeric(get_arg("--uv-noise", 0)))
   saveRDS(tr, file.path(out, "truth.rds"))
   cat(sprintf("synthetic BACI: %s HS6 rows, %d goods, %d countries, years %d-%d, shock scale %g -> %s (truth: %s)\n",
               format(tr$meta$n_hs6_rows, big.mark = ","), tr$meta$n_goods, length(tr$meta$countries),

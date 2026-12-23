@@ -91,6 +91,8 @@ validate_config <- function(cfg) {
   if (!is.null(cfg[["stage2a_handoff_rows"]]) && !cfg[["stage2a_handoff_rows"]] %in% c("all", "published")) stop("stage2a_handoff_rows must be 'all' or 'published', got: ", cfg[["stage2a_handoff_rows"]])   # patch 0110
   if (!is.null(cfg[["stage2_export_total"]]) && !cfg[["stage2_export_total"]] %in% c("quantity", "all")) stop("stage2_export_total must be 'quantity' or 'all', got: ", cfg[["stage2_export_total"]])   # patch 0107
   if (!is.null(cfg[["stage2_reference_rule"]]) && !cfg[["stage2_reference_rule"]] %in% c("periods_value", "periods_stable", "value")) stop("stage2_reference_rule must be 'periods_value', 'periods_stable' or 'value', got: ", cfg[["stage2_reference_rule"]])   # patch 0105
+  for (.mw in c("stage1_moment_window", "stage2_moment_window"))   # patch 0175
+    if (!is.null(cfg[[.mw]]) && !(length(cfg[[.mw]]) == 1L && cfg[[.mw]] %in% c(1L, 3L))) stop(.mw, " must be 1 or 3, got: ", paste(cfg[[.mw]], collapse = ", "))
   if (!is.null(cfg$stage2_sigma_pole_rule) && !cfg$stage2_sigma_pole_rule %in% c("none", "fallback")) stop("stage2_sigma_pole_rule must be 'none' or 'fallback', got: ", cfg$stage2_sigma_pole_rule)   # patch 0099
   if (!is.null(cfg$stage2_sigma_pole_se) && (!is.finite(cfg$stage2_sigma_pole_se) || cfg$stage2_sigma_pole_se <= 0)) stop("stage2_sigma_pole_se must be a positive number, got: ", cfg$stage2_sigma_pole_se)
   if (!is.null(cfg$stage1_sigma_cap) && !(is.finite(cfg$stage1_sigma_cap) && cfg$stage1_sigma_cap > 1)) stop("stage1_sigma_cap must be a number > 1, got: ", cfg$stage1_sigma_cap)   # patch 0084

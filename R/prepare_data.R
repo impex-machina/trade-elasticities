@@ -9,6 +9,7 @@
 #'   prepare_raw_data(cfg)         — load and pre-clean raw BACI (patch 0166: the product universe of the
 #'                                   whole panel rides along as attr "goods_universe")
 #'   prepare_data(cfg, raw_cache)  — build the cell-level estimation panel
+#'   attach_three_year_changes(dt) — the three-year change columns of --stage2-moment-window 3 (patch 0175)
 #'
 #' Depends on: load_baci.R, hs_codes.R, region_map.R, quality_log.R
 
@@ -262,6 +263,21 @@ prepare_data <- function(cfg, raw_cache = NULL) {
              detail = sprintf("Threshold = factor of ~%.1f in levels", exp(thresh)))
   }
 
+  # (patch 0175) --stage2-moment-window 3: the three-year change around each annual
+  # change, summed from the annual changes that survived the filters above, so
+  # neither a gap nor a trimmed unit-value jump enters a window. Rows without
+  # one stay in the panel (they keep their exporter in the cell, imputed if it
+  # has too few); only the moment rows need it. Not attached otherwise: the
+  # default panel is every release's, column for column.
+  if (isTRUE(as.integer(cfg[["stage2_moment_window"]]) == 3L)) {
+    dt <- attach_three_year_changes(dt)
+    .n_win <- sum(!is.na(dt$lp_win))
+    cat(sprintf("  Stage-2 moment window 3: %s of %s differenced observations carry a three-year change (%.1f%%)\n",
+                format(.n_win, big.mark = ","), format(nrow(dt), big.mark = ","), 100 * .n_win / max(1L, nrow(dt))))
+    qlog$add("Three-year changes attached (--stage2-moment-window 3)", n_obs = nrow(dt), trade_value = sum(dt$cusval, na.rm = TRUE),
+             detail = sprintf("%s rows carry one", format(.n_win, big.mark = ",")))
+  }
+
   qlog$add("Data entering estimation", n_obs = nrow(dt),
            trade_value = sum(dt$cusval, na.rm = TRUE),
            detail = sprintf("%d products, %d importers, %d exporters",
@@ -292,6 +308,35 @@ prepare_data <- function(cfg, raw_cache = NULL) {
 #' @param cfg Config list.
 #' @param ncores Number of CPU cores. NULL = detectCores() - 2.
 #' @return data.table of estimates.
+
+
+#' The three-year changes behind --stage2-moment-window 3 (patch 0175).
+#'
+#' For every row of a differenced panel, lp_win, ls_imp_win and ls_exp_win: the
+#' sum of the pair's changes at t - 1, t and t + 1, i.e. the level of t + 1 less
+#' the level of t - 2. NA unless the pair has all three rows in consecutive
+#' years. Vectorised over the sorted panel; moment_product() in
+#' R/utils_general.R says what they are for.
+attach_three_year_changes <- function(dt) {
+  data.table::setorder(dt, importer, exporter, good, t)
+  n <- nrow(dt)
+  cols <- c(lp_dif = "lp_win", ls_imp_dif = "ls_imp_win", ls_exp_dif = "ls_exp_win")
+  if (n < 3L) {
+    for (k in cols) data.table::set(dt, j = k, value = rep(NA_real_, n))
+    return(dt)
+  }
+  id <- data.table::rleidv(dt, cols = c("importer", "exporter", "good"))
+  tt <- as.integer(dt$t)
+  step <- c(FALSE, id[-1L] == id[-n] & tt[-1L] == tt[-n] + 1L)
+  ok <- step & c(step[-1L], FALSE)
+  for (k in names(cols)) {
+    x <- dt[[k]]
+    w <- c(NA_real_, x[-n]) + x + c(x[-1L], NA_real_)
+    w[!ok | !is.finite(w)] <- NA_real_
+    data.table::set(dt, j = cols[[k]], value = w)
+  }
+  dt
+}
 
 
 #' Country code -> region, exactly as prepare_data()'s regional aggregation

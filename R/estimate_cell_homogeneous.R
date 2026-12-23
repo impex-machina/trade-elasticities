@@ -127,6 +127,9 @@ build_export_moments <- function(exporter_order, focal_importer, all_dt, cfg,
   # build_config.R for the v0.5.0 default-flip record and absent-key rule.
   bw_lag_calendar <- identical(cfg$bw_lag, "calendar")
   bw_lag_raw      <- identical(cfg$bw_lag, "raw")   # patch 0091: prepared cusval_lag column
+  use_window <- moment_window_on(cfg)               # patch 0175: absent or 1 == annual x annual, every release
+  if (use_window && !all(c("lp_win", "ls_exp_win") %in% names(if (is.null(exp_lookup)) all_dt else exp_lookup[[1L]])))
+    stop("stage2_moment_window = 3 needs the lp_win / ls_exp_win columns prepare_data() attaches (patch 0175)")
 
   # Helpers: lookup (importer, good) -> (sigma, gamma) with fallback.
   # Indexed by importer for O(log n) lookup via setkey; caller is
@@ -197,6 +200,28 @@ build_export_moments <- function(exporter_order, focal_importer, all_dt, cfg,
       exp_x8 = ref_lp_exp^2,
       exp_x9 = ref_lp_exp * lp_dif
     )]
+    # (patch 0175) --stage2-moment-window 3: the ten columns above as annual x
+    # three-year products, on the years where both destinations have a
+    # three-year change (R/utils_general.R, moment_product()). The reference
+    # destination is the one every release picks. An exporter with no such year
+    # has no export row, as one with no overlapping year has none by default.
+    if (use_window) {
+      ref_dest_win <- exp_flows[importer == ref_dest, .(t, ref_lp_win = lp_win, ref_ls_win = ls_exp_win)]
+      focal_vals <- ref_dest_win[focal_vals, on = "t"]
+      focal_vals[, `:=`(
+        exp_y  = moment_product(lp_dif - ref_lp_exp, lp_dif - ref_lp_exp, lp_win - ref_lp_win, lp_win - ref_lp_win),
+        exp_x1 = moment_product(ls_exp_dif, ls_exp_dif, ls_exp_win, ls_exp_win),
+        exp_x2 = moment_product(ls_exp_dif, lp_dif, ls_exp_win, lp_win),
+        exp_x3 = moment_product(ref_ls_exp, ref_ls_exp, ref_ls_win, ref_ls_win),
+        exp_x4 = moment_product(ref_ls_exp, lp_dif, ref_ls_win, lp_win),
+        exp_x5 = moment_product(ref_ls_exp, ref_lp_exp, ref_ls_win, ref_lp_win),
+        exp_x6 = moment_product(ls_exp_dif, ref_lp_exp, ls_exp_win, ref_lp_win),
+        exp_x7 = moment_product(ls_exp_dif, ref_ls_exp, ls_exp_win, ref_ls_win),
+        exp_x8 = moment_product(ref_lp_exp, ref_lp_exp, ref_lp_win, ref_lp_win),
+        exp_x9 = moment_product(ref_lp_exp, lp_dif, ref_lp_win, lp_win)
+      )]
+      focal_vals <- focal_vals[!is.na(exp_x1) & !is.na(exp_x3)]
+    }
     focal_vals <- focal_vals[!is.na(exp_y)]
     if (nrow(focal_vals) == 0L) next
 

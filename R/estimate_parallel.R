@@ -104,7 +104,8 @@ stage2_worker_fns <- c("estimate_product_fixed_sigma",
                        # Missing here, every cell failed on PSOCK workers (Windows, --ncores > 1)
                        # with "could not find function" whenever the flag was on, while
                        # single-core runs -- the tests and the known-truth harness -- were fine.
-                       ".ridge_cell_scale")
+                       ".ridge_cell_scale",
+                       "moment_window_on", "moment_product")   # patch 0175 (read by every cell; default off)
 
 #' Provision PSOCK workers for fixed-sigma Stage 2 estimation.
 #'
@@ -172,6 +173,7 @@ stage2_psock_provision <- function(cl, cpp_dir,
             "stage2_sigma_update_mode", "stage2_sigma_update_passes", "stage2_sigma_update_scope",   # patch 0152
             "stage2_sigma_shrink_b",                                  # patch 0154
             "tier1_min_dests",                                        # patch 0159
+            "stage2_moment_window",                                   # patch 0175
             "ridge_scale", "ridge_tau2",                              # patch 0134 (0132's flags)
             "tail_trim_pct", "stage2_trim_sigma", "exporter_weight", "weight_period_floor",
             "tier1_min_periods", "tier1_min_dests", "tier2_min_periods",
@@ -201,6 +203,7 @@ stage2_psock_provision <- function(cl, cpp_dir,
   if (is.null(cfg$stage2_import_constant)) cfg$stage2_import_constant <- "on"       # patch 0073
   if (is.null(cfg$stage2_fallback)) cfg$stage2_fallback <- "best"                     # patch 0080: absent == best (v0.8.3)
   if (is.null(cfg[["stage2_reference_rule"]])) cfg[["stage2_reference_rule"]] <- "periods_value"   # patch 0105: absent == every release
+  cfg[["stage2_moment_window"]] <- if (moment_window_on(cfg)) 3L else 1L                           # patch 0175: absent == 1 == every release
   if (is.null(cfg[["stage2_export_total"]])) cfg[["stage2_export_total"]] <- "quantity"            # patch 0107: absent == every release
   if (is.null(cfg[["stage2_export_moment"]])) cfg[["stage2_export_moment"]] <- "share"             # patch 0110: absent == every release
   if (is.null(cfg$stage2b_prior_source)) cfg$stage2b_prior_source <- "estimated"       # patch 0080: absent == estimated (v0.8.3)

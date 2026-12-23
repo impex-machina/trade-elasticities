@@ -119,7 +119,8 @@ Supporting scripts in `validation/`:
   `truth.rds` beside it. `tests/testthat/test-runner-e2e-smoke.R` runs
   `scripts/run_estimation.R`, `analysis/master.R` and `scripts/build_readme.R`
   on a small one; on a larger one the published estimates can be compared
-  with the parameters that generated the data.
+  with the parameters that generated the data. `--uv-noise` (patch 0175) adds
+  one-off error to every quantity and leaves the rest of the world unchanged.
 - `known_truth_stage2.R` (patch 0122) — runs the pipeline on synthetic worlds
   (seeds × shock scales) under five arms — shipped, λ = 0, the true σ at λ
   0.1 and 0, and empirical-Bayes σ (`R/sigma_eb.R`) — and compares the output
@@ -136,6 +137,12 @@ Supporting scripts in `validation/`:
   `known_truth_stage2.R` ran and measures Stage-1 σ accuracy by route
   (closed form, boundary search, Step-2 cascade), raw and as published; its
   reading decides whether the parked routing comparison earns a local A/B.
+- `known_truth_uv_noise.R` (patch 0175) — the worlds of `synthetic_baci.R` with
+  one-off error in quantities: what it does to the published σ, γ and
+  `opt_tariff`, and what moments built from an annual change times a three-year
+  change (`--stage2-moment-window 3`) do about it. Its rule is fixed in the
+  script header; `analysis/moment_window_census.R` asks whether BACI's error is
+  of that kind (`stage2_country.md`, "Noise in unit values").
 - `routing_ab.R` (patch 0129) — that A/B, from the tables as they are: every
   cell routed past an inadmissible closed form carries its boundary optimum in
   the `*_hliml_bd` columns, so Step 2's σ and the boundary σ are compared at

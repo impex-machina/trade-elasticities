@@ -342,6 +342,10 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
       help = "Prior variance of ln gamma around the product prior under --stage2-ridge-scale cell (required there, > 0). Default: unset"),
     optparse::make_option(c("--stage1-reference-rule"), type = "character", default = "levels", metavar = "RULE",
       help = "Patch 0132 experiment flag, closed (the period-split census found no gain: docs/results/reference_rule_census.md). How Stage 1 picks a cell's reference exporter: 'levels' (every release: most years in levels, ties by total value) or 'stable' (among exporters within two years of the most, the fewest |d ln p| >= 2 years, then the most years, then value -- a reference's unit-value jump enters every observation of its cell). Default: %default"),
+    optparse::make_option(c("--stage2-moment-window"), type = "integer", default = 1L, metavar = "N",
+      help = "Patch 0175 experiment flag: the changes behind every second moment of Eqs. (10) and (11) -- Stages 2a and 2b and the sigma update. 1 (every release): products of two annual changes. 3: an annual change times the three-year change around it, symmetrised. One-off error in a quantity enters the square of an annual unit-value change twice, which pulls sigma - 1 down; it has no expected term in the annual x three-year product. An exporter needs four consecutive years to have one. docs/methodology/stage2_country.md, 'Noise in unit values'. Default: %default"),
+    optparse::make_option(c("--stage1-moment-window"), type = "integer", default = 1L, metavar = "N",
+      help = "Patch 0175 experiment flag: the same choice for Stage 1's regression (1 = every release, 3 = annual x three-year products). Independent of --stage2-moment-window; a loaded Stage-1 table keeps the moments it was built with. Default: %default"),
     optparse::make_option(c("--stage2-sigma-pole-rule"), type = "character", default = "fallback", metavar = "RULE",
       help = "Stage-1 cells whose sigma is within --stage2-sigma-pole-se standard errors of the pole (sigma - 1 < c * sigma_se): 'fallback' (v0.10.0 default, patch 0101: treat as no estimate, as --stage2-sigma-edge fallback does at the cap; measured on the 2% subsample grid, r_within 0.333 -> 0.365 at c = 1) or 'none' (every release through v0.9.1). Default: %default"),
     optparse::make_option(c("--stage2-sigma-pole-se"), type = "double", default = 1, metavar = "C",
@@ -567,6 +571,11 @@ validate_cli_opts <- function(opts, parser = NULL) {
   if (identical(opts$stage2_ridge_scale, "cell") &&
       !(!is.null(opts$stage2_ridge_tau2) && is.finite(opts$stage2_ridge_tau2) && opts$stage2_ridge_tau2 > 0))
     fail("--stage2-ridge-scale cell needs --stage2-ridge-tau2 > 0")
+  # (patch 0175)
+  for (.mw in c("stage1", "stage2")) {
+    .v <- opts[[paste0(.mw, "_moment_window")]]
+    if (!is.null(.v) && !(length(.v) == 1L && .v %in% c(1L, 3L))) fail(sprintf("--%s-moment-window must be 1 or 3, got: '%s'", .mw, .v))
+  }
   if (!is.na(opts$stage1_uv_trim) && !(is.finite(opts$stage1_uv_trim) && opts$stage1_uv_trim > 0)) {
     fail(sprintf("--stage1-uv-trim must be a positive number or omitted, got: '%s'", opts$stage1_uv_trim))
   }

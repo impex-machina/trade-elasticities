@@ -13,8 +13,13 @@
 # fallback cells) in each. No rule: this is the description the default-flip
 # patch and its README text are written from.
 #
+# (patch 0175) --common-goods restricts both tables to the goods in both, so a
+# run on a product sample can be read against the published table instead of a
+# base run of its own (--base data/derived/stage2b); and the product medians,
+# which the product table reports, are compared as well.
+#
 # Usage (from the repo root):
-#   Rscript analysis/ship_config_census.R --base <out-dir of the base run> --ship <out-dir of the ship run> [--md docs/results/ship_config_census.md]
+#   Rscript analysis/ship_config_census.R --base <out-dir of the base run> --ship <out-dir of the ship run> [--common-goods] [--md docs/results/ship_config_census.md]
 # ===========================================================================
 
 suppressPackageStartupMessages({ library(data.table); library(optparse) })
@@ -22,6 +27,7 @@ suppressPackageStartupMessages({ library(data.table); library(optparse) })
 opt <- parse_args(OptionParser(option_list = list(
   make_option("--base", type = "character", help = "--out-dir of the run under the current defaults"),
   make_option("--ship", type = "character", help = "--out-dir of the run under the configuration as it will ship"),
+  make_option("--common-goods", action = "store_true", default = FALSE, dest = "common_goods", help = "restrict both tables to the goods present in both (patch 0175)"),
   make_option("--md", type = "character", default = "", help = "optional markdown record to write")
 )))
 if (is.null(opt$base) || is.null(opt$ship)) stop("--base and --ship are required")
@@ -36,6 +42,11 @@ load_tab <- function(dir) {
   list(all = t, pub = t[pub], file = basename(f))
 }
 B <- load_tab(opt$base); S <- load_tab(opt$ship)
+if (opt$common_goods) {   # patch 0175
+  .g <- intersect(unique(B$pub$good), unique(S$pub$good)); if (!length(.g)) stop("--common-goods: the two tables share no good")
+  B$pub <- B$pub[good %in% .g]; S$pub <- S$pub[good %in% .g]
+  cat(sprintf("restricted to the %d goods in both tables\n", length(.g)))
+}
 q <- function(x) { x <- x[is.finite(x)]; sprintf("%.3f / %.3f / %.3f", quantile(x, 0.25), median(x), quantile(x, 0.75)) }
 est <- function(t) t[tier %in% c(0L, 1L, 2L) | (is.finite(convergence) & convergence >= 0L)]
 
@@ -69,6 +80,13 @@ cat(sprintf("  opt_tariff moved by > 1%% in %.1f%% of cells | median |d ln tau| 
 cat(sprintf("  rows %d | gamma moved by > 1%% in %.1f%% of rows | median |d ln gamma| %.4f | p90 %.4f\n",
             nrow(rr), 100 * mean(abs(rr$dlg) > 0.01, na.rm = TRUE), median(abs(rr$dlg), na.rm = TRUE), quantile(abs(rr$dlg), 0.9, na.rm = TRUE)))
 cat(sprintf("  rows only in base %d | only in ship %d\n", nrow(rb) - nrow(rr), nrow(rs) - nrow(rr)))
+# (patch 0175) product medians, as the product table defines them: gamma over directly estimated rows, opt_tariff over cells
+pm <- function(t) merge(t[tier < 3L & convergence == 0L, .(g = median(gamma)), by = good], unique(t[, .(importer, good, opt_tariff)])[is.finite(opt_tariff), .(tau = median(opt_tariff)), by = good], by = "good")
+pp <- merge(pm(B$pub), pm(S$pub), by = "good", suffixes = c("_b", "_s"))
+sp <- function(a, b) if (length(a) < 3L) NA_real_ else suppressWarnings(cor(a, b, method = "spearman"))
+prod_line <- sprintf("%d products: Spearman of the median gamma %.3f and of the median opt_tariff %.3f; median ratio ship / base %.3f and %.3f", nrow(pp), sp(pp$g_b, pp$g_s), sp(pp$tau_b, pp$tau_s),
+                     median(pp$g_s / pp$g_b), median(pp$tau_s / pp$tau_b))
+cat("  ", prod_line, "\n", sep = "")
 
 if (nzchar(opt$md)) {
   f3 <- function(x) sprintf("%.3f", x)
@@ -79,6 +97,7 @@ if (nzchar(opt$md)) {
                      nrow(cc), 100 * mean(abs(cc$dls) > 1e-6, na.rm = TRUE), median(abs(cc$dls[abs(cc$dls) > 1e-6]), na.rm = TRUE), cor(log(cc$sigma_b), log(cc$sigma_s), use = "complete.obs"),
                      100 * mean(abs(log(cc$tau_s / cc$tau_b)) > 0.01, na.rm = TRUE), median(abs(log(cc$tau_s / cc$tau_b)), na.rm = TRUE),
                      100 * mean(abs(rr$dlg) > 0.01, na.rm = TRUE), nrow(rr), median(abs(rr$dlg), na.rm = TRUE), quantile(abs(rr$dlg), 0.9, na.rm = TRUE)), "",
+             paste0("Product medians: ", prod_line, "."), "",   # patch 0175
              "sigma_source (published rows):", "", "| sigma_source | base | ship |", "|---|---|---|")
   w <- dcast(ss, sigma_source ~ table, value.var = "n", fill = 0L)
   lines <- c(lines, sprintf("| %s | %d | %d |", w$sigma_source, w$base, w$ship))
