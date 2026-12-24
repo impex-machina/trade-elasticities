@@ -82,10 +82,12 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
     optparse::make_option(
       c("--shrinkage-lambda"),
       type = "double", default = 0.1,
-      help = paste("Shrinkage penalty weight on ln(gamma) at Stages 2a/2b.",
+      help = paste("Shrinkage penalty weight on ln(gamma) at Stage 2b (Stage 2a has --stage2a-lambda).",
                    "Higher = stronger pull toward prior. Default: %default"),
       metavar = "LAMBDA"
     ),
+    optparse::make_option(c("--stage2a-lambda"), type = "double", default = 0.05, metavar = "LAMBDA",
+      help = "Patch 0177: the same weight at Stage 2a, 0.05 in every release and fixed in the runner until now. At the same weights the ridge pulls harder at a higher sigma, so both should come down with --stage2-moment-window 3 (0.03 and 0.015 in validation/known_truth_ridge_weight.R). Default: %default"),
     optparse::make_option(
       c("--bw-lag"),
       type = "character", default = "calendar",
@@ -344,6 +346,8 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
       help = "Patch 0132 experiment flag, closed (the period-split census found no gain: docs/results/reference_rule_census.md). How Stage 1 picks a cell's reference exporter: 'levels' (every release: most years in levels, ties by total value) or 'stable' (among exporters within two years of the most, the fewest |d ln p| >= 2 years, then the most years, then value -- a reference's unit-value jump enters every observation of its cell). Default: %default"),
     optparse::make_option(c("--stage2-moment-window"), type = "integer", default = 1L, metavar = "N",
       help = "Patch 0175 experiment flag: the changes behind every second moment of Eqs. (10) and (11) -- Stages 2a and 2b and the sigma update. 1 (every release): products of two annual changes. 3: an annual change times the three-year change around it, symmetrised. One-off error in a quantity enters the square of an annual unit-value change twice, which pulls sigma - 1 down; it has no expected term in the annual x three-year product. An exporter needs four consecutive years to have one. docs/methodology/stage2_country.md, 'Noise in unit values'. Default: %default"),
+    optparse::make_option(c("--stage2-sigma-only"), action = "store_true", default = FALSE,
+      help = "Patch 0177: stop once the sigma update has solved and shrunk each cell's sigma (<prefix>_sigma_update_pass1.csv). The pass at the updated sigma and the gamma_V refreshes are not run and no table is written. For a run whose moments are chosen for sigma (--stage2-moment-window 3; one pass, --stage2-gamma-v-passes 1, gives the same sigma as three): scripts/apply_sigma_track.R sets its sigma beside another run's gammas"),
     optparse::make_option(c("--stage1-moment-window"), type = "integer", default = 1L, metavar = "N",
       help = "Patch 0175 experiment flag: the same choice for Stage 1's regression (1 = every release, 3 = annual x three-year products). Independent of --stage2-moment-window; a loaded Stage-1 table keeps the moments it was built with. Default: %default"),
     optparse::make_option(c("--stage2-sigma-pole-rule"), type = "character", default = "fallback", metavar = "RULE",
@@ -496,6 +500,8 @@ validate_cli_opts <- function(opts, parser = NULL) {
   .su_scope <- if (is.null(opts$stage2_sigma_update_scope)) "2a2b" else opts$stage2_sigma_update_scope   # patch 0167: absent == 2a2b
   if (!.su_mode %in% c("off", "import")) fail(sprintf("--stage2-sigma-update must be 'off' or 'import', got: '%s'", .su_mode))
   if (is.na(.su_passes) || .su_passes < 1L) fail(sprintf("--stage2-sigma-update-passes must be an integer >= 1, got: '%s'", .su_passes))
+  if (isTRUE(opts$stage2_sigma_only) && (.su_mode != "import" || !is.null(opts$stage2b_refresh_from)))   # patch 0177
+    fail("--stage2-sigma-only stops at the sigma update: it needs --stage2-sigma-update import and cannot continue another run's refreshes")
   .su_b <- if (is.null(opts$stage2_sigma_shrink_b)) NA_real_ else opts$stage2_sigma_shrink_b
   if (!is.na(.su_b) && (!is.finite(.su_b) || .su_b < 0 || .su_b >= 1)) fail(sprintf("--stage2-sigma-shrink must be in [0, 1) (0 = off), got: '%s'", .su_b))   # patch 0154/0155
   .t1 <- if (is.null(opts[["min_dests_spec"]])) "2" else as.character(opts[["min_dests_spec"]])   # patch 0159
@@ -616,6 +622,8 @@ validate_cli_opts <- function(opts, parser = NULL) {
     fail(sprintf("--shrinkage-lambda must be >= 0, got: %g",
                  opts$shrinkage_lambda))
   }
+  .l2a <- if (is.null(opts$stage2a_lambda)) 0.05 else opts$stage2a_lambda   # patch 0177
+  if (length(.l2a) != 1L || !is.finite(.l2a) || .l2a < 0) fail(sprintf("--stage2a-lambda must be a number >= 0, got: '%s'", .l2a))
 
   invisible(TRUE)
 }

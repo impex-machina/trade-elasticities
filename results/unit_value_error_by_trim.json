@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "script": "analysis/moment_window_census.R --by-trim",
+    "goods": 124,
+    "product_sample": 0.1,
+    "product_seed": 20260926,
+    "years": [1995, 2024],
+    "git_rev": "38cb657",
+    "timestamp": "2026-12-24 00:51:00 EST"
+  },
+  "by_trim": [
+    {
+      "trim": "1",
+      "kept": 0.72887108,
+      "changes": 5979775,
+      "variance": 0.15431375,
+      "r1": -0.21795373,
+      "r2": -0.02282685,
+      "lasting_annual": 0.09472235,
+      "lasting_window": 0.06136204
+    },
+    {
+      "trim": "1.5",
+      "kept": 0.82206685,
+      "changes": 6744368,
+      "variance": 0.28734044,
+      "r1": -0.26312197,
+      "r2": -0.02240506,
+      "lasting_annual": 0.15292517,
+      "lasting_window": 0.09515635
+    },
+    {
+      "trim": "2",
+      "kept": 0.87535994,
+      "changes": 7181593,
+      "variance": 0.42998378,
+      "r1": -0.29823454,
+      "r2": -0.02157086,
+      "lasting_annual": 0.20163335,
+      "lasting_window": 0.12034624
+    },
+    {
+      "trim": "3",
+      "kept": 0.92723813,
+      "changes": 7607210,
+      "variance": 0.69576949,
+      "r1": -0.34878239,
+      "r2": -0.02303814,
+      "lasting_annual": 0.26298975,
+      "lasting_window": 0.14726031
+    },
+    {
+      "trim": "none",
+      "kept": 0.96225269,
+      "changes": 7894475,
+      "variance": 1.24370279,
+      "r1": -0.42712819,
+      "r2": -0.02506766,
+      "lasting_annual": 0.30015651,
+      "lasting_window": 0.14375916
+    }
+  ]
+}

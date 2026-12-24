@@ -60,7 +60,8 @@
 #   Rscript analysis/sigma_update_window_census.R --early <out-dir-1995-2009> --late <out-dir-2010-2024> [--md docs/results/sigma_update_window_census.md]
 # Each window run: scripts/run_estimation.R --data <BACI> --out-dir <dir> --product-sample 0.02 --product-seed <s>
 #                  --minyear 1995 --maxyear 2009 --stage2-sigma-update import   (and 2010 / 2024 for the late window;
-#                  shrunk or not: a shrunk run's update is read from its sigma_update column, patch 0176)
+#                  shrunk or not: a shrunk run's update is read from its sigma_update column, patch 0176;
+#                  a run stopped at its sigma, --stage2-sigma-only, is read from its profile, patch 0177)
 # ===========================================================================
 
 suppressPackageStartupMessages({ library(data.table); library(optparse) })
@@ -83,8 +84,22 @@ unshrunk_sigma <- function(t) {
   t <- data.table::copy(t); t[sigma_source == "updated_import_shrunk", `:=`(sigma = sigma_update, sigma_source = "updated_import")][]
 }
 
+#' (patch 0177) A run stopped at its sigma (--stage2-sigma-only) has no table; its
+#' profile holds what this census reads: the update and the sigma before it.
+cells_of_profile <- function(p) {
+  p <- data.table::as.data.table(p)
+  p[, .(importer = as.character(importer), good = as.character(good), sigma = fifelse(status == "ok", sigma, NA_real_),
+        sigma_source = fifelse(status == "ok", "updated_import", "updated_level"),
+        sigma_source_stage1 = fifelse(sigma_before_is_fallback %in% TRUE, "fallback", "estimated"), sigma_stage1 = sigma_before)]
+}
+
 load_window <- function(dir) {
   f <- list.files(dir, pattern = "_country_hs4_fixed_sigma\\.rds$", full.names = TRUE)
+  only <- list.files(dir, pattern = "_country_hs4_sigma_update_pass1\\.csv$", full.names = TRUE)
+  if (!length(f) && length(only) == 1L) {   # patch 0177
+    prof <- fread(only, colClasses = list(character = c("importer", "good")))
+    return(list(cells = cells_of_profile(prof), prof = prof, file = basename(only)))
+  }
   if (length(f) != 1L) stop("expected one *_country_hs4_fixed_sigma.rds under ", dir, ", found ", length(f))
   t <- readRDS(f); setDT(t)
   if (!"sigma_source_stage1" %in% names(t)) stop(basename(f), " has no sigma_source_stage1 column: run the window under --stage2-sigma-update import")

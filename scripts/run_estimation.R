@@ -99,7 +99,8 @@ cat(sprintf("  Years:            %d -- %s\n",
             if (is.na(opts$maxyear)) "max" else as.character(opts$maxyear)))
 cat(sprintf("  Aggregation:      %s\n", opts$agg_level))
 cat(sprintf("  Cores:            %d\n", opts$ncores))
-cat(sprintf("  Shrinkage lambda: %g\n", opts$shrinkage_lambda))
+cat(sprintf("  Shrinkage lambda: %g%s\n", opts$shrinkage_lambda,
+            if (is.null(opts$stage2a_lambda) || opts$stage2a_lambda == 0.05) "" else sprintf(" (Stage 2a: %g)", opts$stage2a_lambda)))   # patch 0177
 cat(sprintf("  Stage:            %s\n", opts[["stage"]]))
 cat(sprintf("  BW lag mode:      %s | exporter weight: %s | reference rule: %s | export total: %s\n", opts$bw_lag, opts$exporter_weight, opts$stage2_reference_rule, opts$stage2_export_total))   # patch 0091 / 0105 / 0107
 cat(sprintf("  Export moment:    %s | Stage-2a handoff rows: %s\n", opts$stage2_export_moment, opts$stage2a_handoff_rows))   # patch 0110
@@ -128,6 +129,7 @@ cat(sprintf("  Stage-2 sigma update: %s%s%s\n", opts$stage2_sigma_update_mode,  
             if (identical(opts$stage2_sigma_update_mode, "import") && !is.null(opts$stage2_sigma_shrink_b) && is.finite(opts$stage2_sigma_shrink_b) && opts$stage2_sigma_shrink_b > 0)
               sprintf(" | shrink: B = %.3f (half-window), b_full = %.3f", opts$stage2_sigma_shrink_b, 2 * opts$stage2_sigma_shrink_b / (1 + opts$stage2_sigma_shrink_b))
             else if (identical(opts$stage2_sigma_update_mode, "import")) " | shrink: off" else ""))   # patch 0154/0155
+if (isTRUE(opts$stage2_sigma_only)) cat("  Stops at sigma:   --stage2-sigma-only (no table is written)\n")   # patch 0177
 if (identical(opts$stage2_sigma_update_mode, "import")) {   # patch 0165
   .gvr_cap <- if (is.null(opts$stage2_gamma_v_refresh)) 8L else as.integer(opts$stage2_gamma_v_refresh)            # patch 0169: the absent defaults of
   .gvr_tol <- if (is.null(opts$stage2_refresh_until)) 0.01 else as.numeric(opts$stage2_refresh_until)   # parse_cli() (closed, 8, 0.01)
@@ -525,7 +527,7 @@ if (should_run("2a", opts, paths)) {
     # lambda=0 while the config used 0.05). Whether 2a should be fully
     # unshrunk (lambda=0) is a methodological choice, not a display fix;
     # v0.2.0 and v0.3.0 both published with 0.05, so it stays.
-    lambda_2a <- 0.05
+    lambda_2a <- opts$stage2a_lambda %||% 0.05   # patch 0177: --stage2a-lambda
 
     cat("========== STAGE 2a: REGIONAL GAMMA (fixed sigma, light shrinkage) ==========\n")
     cat(sprintf("  Shrinkage lambda=%g (ridge pull toward Stage-1 good-level priors)\n",
@@ -891,6 +893,18 @@ if (should_run("2b", opts, paths)) {
           if (!identical(su_trim_tail, "on")) config_2b$stage2_trim_sigma <- FALSE   # patch 0167: no sigma tail on the shrunk sigma
         }
         fwrite(prof, paste0(out_base_country, sprintf("_sigma_update_pass%d.csv", u)))
+        # (patch 0177) --stage2-sigma-only: a run made for its sigma ends here. The profile (one row per cell, the
+        # shrunk sigma beside the unshrunk one) and its pass log are on disk; scripts/apply_sigma_track.R sets them
+        # beside another run's gammas. This run's own gammas were only there to solve sigma at.
+        if (isTRUE(opts$stage2_sigma_only) && u == su_passes) {
+          fwrite(data.table(update_pass = u, cells_profiled = nrow(prof), cells_updated = nrow(ok), at_floor = sum(prof$status == "floor"), at_cap = sum(prof$status == "ceiling"),
+                            sigma_median_before = median(prof$sigma_before), sigma_median_after = median(ok$sigma), shrink_b_half = su_b, shrink_b_full = b_full, level_sigma = level_sigma,
+                            moment_window = if (moment_window_on(config_2b)) 3L else 1L, gamma_v_passes = gv_passes),
+                 paste0(out_base_country, "_sigma_update_passes.csv"))
+          cat("\n========== SIGMA ONLY: PIPELINE EXITING ==========\n")
+          cat(sprintf("  Sigma by cell: %s\n", paste0(out_base_country, sprintf("_sigma_update_pass%d.csv", u))))
+          quit(save = "no", status = 0L)
+        }
         if (nrow(ok)) {
           upd <- if (is.finite(su_b)) prof[, .(importer = as.character(importer), good = as.character(good), sigma = sigma_shrunk,
                                                sigma_source_new = fifelse(status == "ok", "updated_import_shrunk", "updated_level"))]
@@ -942,7 +956,7 @@ if (should_run("2b", opts, paths)) {
           regional_sigma_u <- upd_r[, .(sigma = median(sigma, na.rm = TRUE)), by = .(importer = region, good)]
           level_u <- if (is.finite(su_b)) level_sigma else median(upd_prof$sigma)
           cfg_2a <- config_regional
-          cfg_2a$shrinkage_lambda <- 0.05; cfg_2a$ridge_scale <- "none"; cfg_2a$shrinkage_priors <- feenstra_priors
+          cfg_2a$shrinkage_lambda <- opts$stage2a_lambda %||% 0.05; cfg_2a$ridge_scale <- "none"; cfg_2a$shrinkage_priors <- feenstra_priors
           cfg_2a$sigma_lookup <- regional_sigma_u; cfg_2a$sigma_V_lookup <- regional_sigma_u
           cfg_2a$sigma_fallback <- level_u; cfg_2a$sigma_V_default <- level_u; cfg_2a$sigma_start <- level_u
           cfg_2a$gamma_V_default <- stage2a_gamma_v_default(sigma_clean, feenstra_gamma_clean, config$stage2a_gamma_v_default)
