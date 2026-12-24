@@ -217,3 +217,38 @@ sigma_update_import <- function(cfg, prepared_dt, gamma_table, floor = 1.02, cei
   if (!nrow(out)) return(.sigma_update_one_good("none", prepared_dt[0], gt[0], cfg, floor, ceiling))
   out
 }
+
+#' (patch 0177) Sigma on its own track: one run's sigma beside another run's gammas.
+#'
+#' The published gammas come from products of annual changes, which hold one-off quantity error; so did the sigma solved
+#' at them, and that is where the error does most of its harm (docs/methodology/stage2_country.md, "Sigma on its own
+#' track"). A run on annual x three-year products (--stage2-moment-window 3 --stage2-sigma-only) solves sigma without it.
+#' Every cell of `tab` takes that run's sigma: the shrunk value where its profile has a minimum, the level everywhere
+#' else. The gammas, their standard errors and tiers do not change; opt_tariff, opt_tariff_all and opt_tariff_total are
+#' recomputed at the new sigma (recompute_opt_tariff()). The sigma a row's gamma was estimated at stays in `sigma_gamma`.
+#' @param tab a published Stage-2b table; @param prof the sigma run's <prefix>_sigma_update_pass1.csv.
+#' @param shrink_b half-window reliability B; NULL takes the run's own shrunk sigma and level.
+#' @return list(table, level, b_full, cells = one row per cell, tariff = recompute_opt_tariff()'s summary).
+apply_sigma_track <- function(tab, prof, shrink_b = NULL) {
+  t <- data.table::copy(data.table::as.data.table(tab)); p <- data.table::copy(data.table::as.data.table(prof))
+  miss <- c(setdiff(c("importer", "good", "sigma", "sigma_source", "sigma_update"), names(t)), setdiff(c("importer", "good", "sigma", "status", "sigma_shrunk"), names(p)))
+  if (length(miss)) stop("apply_sigma_track(): missing columns: ", paste(unique(miss), collapse = ", "))
+  k <- function(d) paste(as.character(as.integer(d$importer)), as.character(as.integer(d$good)), sep = "\r"); kt <- k(t); kp <- k(p)
+  if (anyDuplicated(kp)) stop("apply_sigma_track(): the sigma run has more than one row for a cell")
+  ok <- p$status == "ok"; if (!any(ok)) stop("apply_sigma_track(): the sigma run updated no cell")
+  L <- stats::median(log(p$sigma[ok] - 1)); b <- NA_real_
+  if (is.null(shrink_b)) {
+    level <- unique(p$sigma_shrunk[!ok]); if (!length(level)) level <- 1 + exp(L)
+    if (length(level) != 1L || !is.finite(level) || abs(level - (1 + exp(L))) > 1e-6 * level) stop("apply_sigma_track(): the sigma run is not shrunk toward one level; pass --shrink")
+    s <- p$sigma_shrunk
+    d <- log(p$sigma[ok] - 1) - L; if (any(d != 0)) b <- sum(d * (log(s[ok] - 1) - L)) / sum(d^2)
+  } else { b <- 2 * shrink_b / (1 + shrink_b); level <- 1 + exp(L); s <- ifelse(ok, 1 + exp(L + b * (log(p$sigma - 1) - L)), level) }
+  m <- match(kt, kp); hit <- !is.na(m) & ok[m]; hit[is.na(hit)] <- FALSE
+  data.table::set(t, j = "sigma_gamma", value = as.numeric(t$sigma))
+  data.table::set(t, j = "sigma", value = ifelse(hit, s[m], level))
+  data.table::set(t, j = "sigma_update", value = ifelse(hit, p$sigma[m], NA_real_))
+  src <- as.character(t$sigma_source); src[hit] <- "updated_import_shrunk"; src[!hit & src %in% c("updated_import_shrunk", "updated_import", "estimated")] <- "updated_level"
+  data.table::set(t, j = "sigma_source", value = src)
+  ot <- recompute_opt_tariff(t)
+  list(table = t, level = level, b_full = b, cells = unique(t[, .(importer, good, sigma, sigma_gamma, sigma_source)]), tariff = ot)
+}

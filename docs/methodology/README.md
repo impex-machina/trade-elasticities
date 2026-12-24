@@ -154,6 +154,17 @@ Supporting scripts in `validation/`:
   `analysis/stage1_prior_census.R` is the real-data counterpart for Stage 1:
   how much of its prior for a product is noise, from random halves of the
   importers.
+- `known_truth_sigma_track.R` (patch 0177) — the worlds of the two harnesses
+  above once more: the published γ beside a σ solved from the new moments
+  (`--stage2-sigma-only`, `scripts/apply_sigma_track.R`), against the published
+  table and against the new moments in all of Stage 2 (`stage2_country.md`,
+  "Sigma on its own track"). Nothing is estimated for it, except the short
+  σ run of `--run-sigma`.
+- `known_truth_ridge_weight.R` (patch 0177) — the same worlds: the new moments
+  in all of Stage 2 with both ridge weights at 0.3 of the published ones
+  (`--shrinkage-lambda 0.03 --stage2a-lambda 0.015`), since the ridge pulls
+  harder at a repaired σ; and the same with a Stage-1 prior as good as BACI's
+  (`stage2_country.md`, "The ridge at a repaired σ").
 - `routing_ab.R` (patch 0129) — that A/B, from the tables as they are: every
   cell routed past an inadmissible closed form carries its boundary optimum in
   the `*_hliml_bd` columns, so Step 2's σ and the boundary σ are compared at

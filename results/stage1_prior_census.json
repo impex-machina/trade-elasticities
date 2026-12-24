@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "script": "analysis/stage1_prior_census.R",
+    "base": "baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds",
+    "label": "window",
+    "min_cells": 10,
+    "splits": 200,
+    "boot": 1999,
+    "git_rev": "38cb657",
+    "timestamp": "2026-12-23 23:02:43 EST"
+  },
+  "result": {
+    "products": 355,
+    "cells": {
+      "base": 60,
+      "arm": 39
+    },
+    "half": {
+      "base": 0.58355149,
+      "arm": 0.32907198
+    },
+    "reliability": {
+      "base": 0.73701613,
+      "arm": 0.49519061
+    },
+    "gain": -0.24182552,
+    "ci": [-0.33219831, -0.1631396],
+    "reading": "FALLS BACK",
+    "r_between": 0.60264724,
+    "level_shift": -0.22769652
+  },
+  "tables": {
+    "base": {
+      "ok": 54560,
+      "clean": 33863,
+      "fallback": 2.48373101
+    },
+    "arm": {
+      "ok": 46015,
+      "clean": 21875,
+      "fallback": 2.7729944
+    }
+  }
+}

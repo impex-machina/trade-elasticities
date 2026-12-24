@@ -18,6 +18,10 @@
 # base run of its own (--base data/derived/stage2b); and the product medians,
 # which the product table reports, are compared as well.
 #
+# (patch 0177) the median ridge weight (gamma_shrink_wt) of the directly
+# estimated rows: at the same lambda it rises with sigma
+# (docs/methodology/stage2_country.md, "The ridge at a repaired sigma").
+#
 # Usage (from the repo root):
 #   Rscript analysis/ship_config_census.R --base <out-dir of the base run> --ship <out-dir of the ship run> [--common-goods] [--md docs/results/ship_config_census.md]
 # ===========================================================================
@@ -87,6 +91,9 @@ sp <- function(a, b) if (length(a) < 3L) NA_real_ else suppressWarnings(cor(a, b
 prod_line <- sprintf("%d products: Spearman of the median gamma %.3f and of the median opt_tariff %.3f; median ratio ship / base %.3f and %.3f", nrow(pp), sp(pp$g_b, pp$g_s), sp(pp$tau_b, pp$tau_s),
                      median(pp$g_s / pp$g_b), median(pp$tau_s / pp$tau_b))
 cat("  ", prod_line, "\n", sep = "")
+rw <- function(t) if ("gamma_shrink_wt" %in% names(t)) median(t[tier < 3L & convergence == 0L]$gamma_shrink_wt, na.rm = TRUE) else NA_real_   # patch 0177
+ridge_line <- sprintf("median ridge weight of the directly estimated rows: base %.3f, ship %.3f", rw(B$pub), rw(S$pub))
+cat("  ", ridge_line, "\n", sep = "")
 
 if (nzchar(opt$md)) {
   f3 <- function(x) sprintf("%.3f", x)
@@ -98,6 +105,7 @@ if (nzchar(opt$md)) {
                      100 * mean(abs(log(cc$tau_s / cc$tau_b)) > 0.01, na.rm = TRUE), median(abs(log(cc$tau_s / cc$tau_b)), na.rm = TRUE),
                      100 * mean(abs(rr$dlg) > 0.01, na.rm = TRUE), nrow(rr), median(abs(rr$dlg), na.rm = TRUE), quantile(abs(rr$dlg), 0.9, na.rm = TRUE)), "",
              paste0("Product medians: ", prod_line, "."), "",   # patch 0175
+             paste0(toupper(substr(ridge_line, 1, 1)), substring(ridge_line, 2), "."), "",   # patch 0177
              "sigma_source (published rows):", "", "| sigma_source | base | ship |", "|---|---|---|")
   w <- dcast(ss, sigma_source ~ table, value.var = "n", fill = 0L)
   lines <- c(lines, sprintf("| %s | %d | %d |", w$sigma_source, w$base, w$ship))
