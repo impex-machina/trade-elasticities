@@ -1,8 +1,8 @@
 {
   "meta": {
     "script": "validation/known_truth_ridge_weight.R",
-    "git_rev": "38cb657",
-    "timestamp": "2026-12-24 04:51:55 EST"
+    "git_rev": "2c95a14",
+    "timestamp": "2026-12-24 13:29:30 EST"
   },
   "rule1": {
     "worlds": 3,
@@ -40,6 +40,12 @@
     "gamma_published": -0.0180992,
     "tariff_published": 0.00400502,
     "reading": "ROBUST"
+  },
+  "rule4": {
+    "worlds": 3,
+    "gamma_published": -0.0400542,
+    "tariff_published": -0.02113785,
+    "reading": "LOSES RANKING"
   },
   "worlds": [
     {
@@ -849,6 +855,20 @@
     },
     {
       "seed": 20261018,
+      "arm": "ridge70",
+      "prior_r": 0.85781342,
+      "prior_rel_root": 0.84500209,
+      "sigma_error": 0.24308651,
+      "sigma_bias": 0.12339563,
+      "tariff_error": 0.36991757,
+      "product_r": 0.92557119,
+      "product_level": 0.11459788,
+      "gamma_r": 0.87248391,
+      "ridge_weight": 0.94624674,
+      "gamma_level": 0.0067169
+    },
+    {
+      "seed": 20261018,
       "arm": "ridge",
       "prior_r": 0.85781342,
       "prior_rel_root": 0.84500209,
@@ -891,6 +911,20 @@
     },
     {
       "seed": 20261019,
+      "arm": "ridge70",
+      "prior_r": 0.75770971,
+      "prior_rel_root": 0.8354111,
+      "sigma_error": 0.22332668,
+      "sigma_bias": 0.08923388,
+      "tariff_error": 0.45197753,
+      "product_r": 0.85641416,
+      "product_level": 0.14523108,
+      "gamma_r": 0.78132397,
+      "ridge_weight": 0.94579792,
+      "gamma_level": 0.03525329
+    },
+    {
+      "seed": 20261019,
       "arm": "ridge",
       "prior_r": 0.75770971,
       "prior_rel_root": 0.8354111,
@@ -930,6 +964,20 @@
       "gamma_r": 0.86474763,
       "ridge_weight": 0.96871273,
       "gamma_level": -0.14536871
+    },
+    {
+      "seed": 20261020,
+      "arm": "ridge70",
+      "prior_r": 0.85591409,
+      "prior_rel_root": 0.87784231,
+      "sigma_error": 0.21617032,
+      "sigma_bias": 0.07888505,
+      "tariff_error": 0.41817793,
+      "product_r": 0.90600341,
+      "product_level": -0.03518621,
+      "gamma_r": 0.86906137,
+      "ridge_weight": 0.95643943,
+      "gamma_level": -0.14417386
     },
     {
       "seed": 20261020,

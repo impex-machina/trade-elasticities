@@ -1,6 +1,6 @@
 # Moments without one-off error and a weaker ridge, at known truth (patch 0177)
 
-23 worlds of `validation/known_truth_product_ranking.R` and `validation/known_truth_uv_noise.R`; rev 38cb657, 2026-12-24 04:51:55 EST. The arms, the metrics and the rules: the header of `validation/known_truth_ridge_weight.R`.
+23 worlds of `validation/known_truth_product_ranking.R` and `validation/known_truth_uv_noise.R`; rev 2c95a14, 2026-12-24 13:29:30 EST. The arms, the metrics and the rules: the header of `validation/known_truth_ridge_weight.R`.
 
 **Rule 1: PASSES** on the 3 worlds with BACI's kind of error. A1: its sigma error is above the flag's by +0.000 at most. A2: its products' level of opt_tariff is nearer the truth than the published one's in 3, +0.14 on average. A3: its cells' opt_tariff error is lower than the published one's in 3. A4: its products' r less the published one's is -0.005 for gamma and +0.036 for opt_tariff on average.
 
@@ -56,14 +56,19 @@ Described, not read by a rule:
 |---|---|---|---|---|---|---|---|---|---|
 | 20261018 | published | 0.86 | 0.54 | 0.53 | 0.89 | 0.93 | +0.22 | +0.47 | 0.91 |
 | 20261018 | flag | 0.86 | 0.24 | 0.34 | 0.87 | 0.91 | +0.01 | +0.14 | 0.96 |
+| 20261018 | ridge70 | 0.86 | 0.24 | 0.37 | 0.87 | 0.93 | +0.01 | +0.11 | 0.95 |
 | 20261018 | ridge | 0.86 | 0.24 | 0.43 | 0.89 | 0.95 | -0.01 | +0.05 | 0.89 |
 | 20261019 | published | 0.76 | 0.55 | 0.55 | 0.85 | 0.90 | +0.17 | +0.48 | 0.91 |
 | 20261019 | flag | 0.76 | 0.22 | 0.45 | 0.77 | 0.84 | +0.04 | +0.19 | 0.96 |
+| 20261019 | ridge70 | 0.76 | 0.22 | 0.45 | 0.78 | 0.86 | +0.04 | +0.15 | 0.95 |
 | 20261019 | ridge | 0.76 | 0.23 | 0.50 | 0.81 | 0.89 | +0.02 | +0.11 | 0.89 |
 | 20261020 | published | 0.86 | 0.67 | 0.47 | 0.90 | 0.93 | +0.07 | +0.31 | 0.92 |
 | 20261020 | flag | 0.86 | 0.22 | 0.42 | 0.86 | 0.90 | -0.15 | -0.05 | 0.97 |
+| 20261020 | ridge70 | 0.86 | 0.22 | 0.42 | 0.87 | 0.91 | -0.14 | -0.04 | 0.96 |
 | 20261020 | ridge | 0.86 | 0.22 | 0.48 | 0.89 | 0.92 | -0.14 | -0.03 | 0.91 |
 
-The rule reads products. In single cells the error of opt_tariff is 0.47 for the weaker ridge, 0.40 for the flag at the published weights and 0.52 as published, on average.
+**Rule 4: LOSES RANKING** on 3 worlds: at the balance BACI's 2% run has (`ridge70`, both weights x 0.70), products' r less the published one's is -0.040 for gamma and -0.021 for opt_tariff on average.
+
+Rule 3 reads products. In single cells the error of opt_tariff is 0.47 for the weaker ridge, 0.41 at BACI's balance, 0.40 for the flag at the published weights and 0.52 as published, on average.
 
 These worlds satisfy the model apart from the error, and have fewer importers per product and fewer exporters per cell than BACI.

@@ -20,7 +20,10 @@
 #
 # (patch 0177) the median ridge weight (gamma_shrink_wt) of the directly
 # estimated rows: at the same lambda it rises with sigma
-# (docs/methodology/stage2_country.md, "The ridge at a repaired sigma").
+# (docs/methodology/stage2_country.md, "The ridge at a repaired sigma"). (patch
+# 0178) With it, where the run's folder keeps the table of its last gamma_V pass,
+# the weight before the sigma update: what moved since is sigma's doing, what
+# differs already there is the moments'.
 #
 # Usage (from the repo root):
 #   Rscript analysis/ship_config_census.R --base <out-dir of the base run> --ship <out-dir of the ship run> [--common-goods] [--md docs/results/ship_config_census.md]
@@ -93,6 +96,11 @@ prod_line <- sprintf("%d products: Spearman of the median gamma %.3f and of the 
 cat("  ", prod_line, "\n", sep = "")
 rw <- function(t) if ("gamma_shrink_wt" %in% names(t)) median(t[tier < 3L & convergence == 0L]$gamma_shrink_wt, na.rm = TRUE) else NA_real_   # patch 0177
 ridge_line <- sprintf("median ridge weight of the directly estimated rows: base %.3f, ship %.3f", rw(B$pub), rw(S$pub))
+rw_before <- function(dir, goods) {   # patch 0178
+  f <- if (dir.exists(dir)) list.files(dir, pattern = "_country_hs4_fixed_sigma_pass[0-9]+\\.rds$", full.names = TRUE) else character(); if (!length(f)) return(NA_real_)
+  t <- as.data.table(readRDS(f[which.max(as.integer(sub("^.*_pass([0-9]+)\\.rds$", "\\1", f)))])); if ("trim_reason" %in% names(t)) t <- t[is.na(trim_reason)]; rw(t[as.integer(good) %in% as.integer(goods)])
+}
+w0 <- c(rw_before(opt$base, unique(B$pub$good)), rw_before(opt$ship, unique(S$pub$good))); if (any(is.finite(w0))) ridge_line <- do.call(sprintf, c(list("%s; before the sigma update: base %s, ship %s", ridge_line), as.list(ifelse(is.finite(w0), sprintf("%.3f", w0), "not kept"))))
 cat("  ", ridge_line, "\n", sep = "")
 
 if (nzchar(opt$md)) {

@@ -60,6 +60,17 @@
 # if its products' r, of gamma and of opt_tariff, is on average below neither the
 # flag's nor the published one's by more than 0.03.
 #
+# BACI's balance (patch 0178). On BACI's 2% sample the median row's ridge weight
+# is 0.948 as published and 0.970 under the arm `ridge`: its odds are 1.78 times
+# the published ones, where in these worlds they are 0.78 times. The flag's odds
+# here are 2.54 times the published ones and scale with lambda, so BACI's balance
+# is both weights at 0.70 of theirs (1.78 / 2.54): the arm `ridge70`,
+#   --stage2-moment-window 3 --shrinkage-lambda 0.07 --stage2a-lambda 0.035,
+# run with the prior as good as BACI's (--run-prior).
+# RULE 4 (fixed 2026-12-24 before these runs): the configuration of BACI's 2% run
+# KEEPS THE RANKING if this arm's products' r, of gamma and of opt_tariff, is on
+# average not below the published one's by more than 0.03.
+#
 # Usage (repo root; local, no EC2; seconds, plus with --run ~5 min a small world and
 # ~25 min one of the three on one core, and with --run-prior ~40 min each of them):
 #   Rscript validation/known_truth_ridge_weight.R --worlds DIR[,DIR...] [--run] [--run-prior] [--ncores 1]
@@ -72,6 +83,7 @@ KRW_ARMS <- c(published = "shipped", flag = "window", ridge = "window_ridge", ri
 KRW_FLAGS <- list(ridge = c("--stage2-moment-window", "3", "--shrinkage-lambda", "0.03", "--stage2a-lambda", "0.015"),
                   ridge_alone = c("--shrinkage-lambda", "0.03", "--stage2a-lambda", "0.015"),
                   ridge_tenth = c("--stage2-moment-window", "3", "--shrinkage-lambda", "0.01", "--stage2a-lambda", "0.005"),
+                  ridge70 = c("--stage2-moment-window", "3", "--shrinkage-lambda", "0.07", "--stage2a-lambda", "0.035"),
                   published = character(), flag = c("--stage2-moment-window", "3"))
 KRW_PRIOR_SHARE <- 0.4
 
@@ -105,7 +117,14 @@ krw_rule3 <- function(g) {
   c(list(worlds = length(unique(g$seed))), as.list(x), list(reading = if (all(x >= -0.03)) "ROBUST" else "NOT ROBUST"))
 }
 
-krw_md <- function(w, r1, r2, r3, extra, g, meta) {
+#' Rule 4, on the same rows: the arm at BACI's balance against the published configuration.
+krw_rule4 <- function(g) {
+  if (!length(g) || !nrow(g) || !all(g[, any(arm == "ridge70"), by = seed]$V1)) return(list(worlds = 0L, reading = "NOT READ"))
+  d <- function(k) mean(g[arm == "ridge70"][order(seed)][[k]] - g[arm == "published"][order(seed)][[k]]); x <- c(gamma_published = d("gamma_r"), tariff_published = d("product_r"))
+  c(list(worlds = length(unique(g$seed))), as.list(x), list(reading = if (all(x >= -0.03)) "KEEPS THE RANKING" else "LOSES RANKING"))
+}
+
+krw_md <- function(w, r1, r2, r3, r4, extra, g, meta) {
   f <- function(x, d = 2) ifelse(is.na(x), "--", formatC(x, digits = d, format = "f")); fs <- function(x, d = 2) ifelse(is.na(x), "--", sprintf(paste0("%+.", d, "f"), x))
   w <- w[order(match(sub(",.*$", "", error), c("BACI's kind", "normal", "none")), products == FALSE, seed)]; b <- w[error == "BACI's kind"]
   m3 <- function(k, d = 2, s = FALSE) { g <- if (s) fs else f; sprintf("%s, %s and %s", g(mean(b[[paste0(k, "_published")]]), d), g(mean(b[[paste0(k, "_flag")]]), d), g(mean(b[[paste0(k, "_ridge")]]), d)) }
@@ -131,7 +150,8 @@ krw_md <- function(w, r1, r2, r3, extra, g, meta) {
       sprintf("**Rule 3: %s** on %d %s. The weaker ridge's products' r less the flag's is %s for gamma and %s for opt_tariff on average, less the published one's %s and %s.", r3$reading, r3$worlds, if (r3$worlds == 1L) "world" else "worlds", fs(r3$gamma_flag, 3), fs(r3$tariff_flag, 3), fs(r3$gamma_published, 3), fs(r3$tariff_published, 3)), "",
       "| seed | arm | prior's r with the truth | sigma - 1 | cells' opt_tariff | products' r of gamma | of opt_tariff | level of gamma | of opt_tariff | median ridge weight |", "|---|---|---|---|---|---|---|---|---|---|",
       sprintf("| %d | %s | %s | %s | %s | %s | %s | %s | %s | %s |", g$seed, g$arm, f(g$prior_r), f(g$sigma_error), f(g$tariff_error), f(g$gamma_r), f(g$product_r), fs(g$gamma_level), fs(g$product_level), f(g$ridge_weight)), "",
-      sprintf("The rule reads products. In single cells the error of opt_tariff is %s for the weaker ridge, %s for the flag at the published weights and %s as published, on average.", f(mean(g[arm == "ridge"]$tariff_error)), f(mean(g[arm == "flag"]$tariff_error)), f(mean(g[arm == "published"]$tariff_error))), ""),
+      if (r4$reading == "NOT READ") character() else c(sprintf("**Rule 4: %s** on %d worlds: at the balance BACI's 2%% run has (`ridge70`, both weights x 0.70), products' r less the published one's is %s for gamma and %s for opt_tariff on average.", r4$reading, r4$worlds, fs(r4$gamma_published, 3), fs(r4$tariff_published, 3)), ""),
+      sprintf("Rule 3 reads products. In single cells the error of opt_tariff is %s for the weaker ridge, %s%s for the flag at the published weights and %s as published, on average.", f(mean(g[arm == "ridge"]$tariff_error)), if (r4$reading == "NOT READ") "" else sprintf("%s at BACI's balance, ", f(mean(g[arm == "ridge70"]$tariff_error))), f(mean(g[arm == "flag"]$tariff_error)), f(mean(g[arm == "published"]$tariff_error))), ""),
     "These worlds satisfy the model apart from the error, and have fewer importers per product and fewer exporters per cell than BACI.")
 }
 
@@ -162,12 +182,12 @@ if (sys.nframe() == 0L) {
     out[[length(out) + 1L]] <- as.data.table(c(list(world = basename(w)), k, unlist(lapply(base, function(n) stats::setNames(s[[n]], paste0(names(s[[n]]), "_", n))), recursive = FALSE)))
     if (length(arms) > 3L) extra[[length(extra) + 1L]] <- rbindlist(lapply(intersect(c("published", "ridge_alone", "flag", "ridge", "ridge_tenth"), arms), function(a) as.data.table(c(list(seed = k$seed, arm = a), s[[a]]))))
     # the three arms again, with a better prior
-    gd <- function(a) file.path(w, paste0("gp_", a)); s1 <- file.path(w, "gp_stage1.rds"); have <- function() all(file.exists(file.path(gd(base), paste0(P, "_summary.txt"))))
-    if (k$error == "BACI's kind" && !have() && "--run-prior" %in% args) {
+    gd <- function(a) file.path(w, paste0("gp_", a)); s1 <- file.path(w, "gp_stage1.rds"); have <- function(a = base) all(file.exists(file.path(gd(a), paste0(P, "_summary.txt")))); want <- c(base, "ridge70")   # patch 0178
+    if (k$error == "BACI's kind" && !have(want) && "--run-prior" %in% args) {
       cl <- sub("_baci$", "_none", w); cf <- file.path(cl, "shipped", paste0(P, "_feenstra_sigma.rds"))
       if (!file.exists(cf)) { cat(sprintf("[%s] %s: Stage 1 without error\n", format(Sys.time(), "%H:%M:%S"), basename(w))); kt$kt_run(root, file.path(cl, "BACI_HS92_V202601"), dirname(cf), c("--stage", "1"), ncores) }
       if (!file.exists(s1)) saveRDS(krw_mix(as.data.table(readRDS(file.path(w, "shipped", paste0(P, "_feenstra_sigma.rds")))), as.data.table(readRDS(cf))), s1)
-      for (a in base) if (!file.exists(file.path(gd(a), paste0(P, "_summary.txt")))) {
+      for (a in want) if (!file.exists(file.path(gd(a), paste0(P, "_summary.txt")))) {
         cat(sprintf("[%s] %s: %s with a better prior\n", format(Sys.time(), "%H:%M:%S"), basename(w), a)); dir.create(gd(a), showWarnings = FALSE)
         file.copy(file.path(w, "shipped", paste0(P, "_raw_cache.rds")), gd(a), overwrite = TRUE); file.copy(s1, file.path(gd(a), paste0(P, "_feenstra_sigma.rds")), overwrite = TRUE)
         kt$kt_run(root, file.path(w, "BACI_HS92_V202601"), gd(a), c("--stage2-gamma-v-refresh", "0", "--stage2-gamma-v-passes", "1", KRW_FLAGS[[a]]), ncores)
@@ -175,15 +195,15 @@ if (sys.nframe() == 0L) {
     }
     if (k$error == "BACI's kind" && have()) {
       p <- h$ktp_prior(readRDS(s1), truth, pc, kt$stage2_sigma_clean)
-      gp[[length(gp) + 1L]] <- rbindlist(lapply(base, function(a) as.data.table(c(list(seed = k$seed, arm = a, prior_r = p$prior_r, prior_rel_root = p$prior_rel_root), score(file.path(gd(a), paste0(P, "_fixed_sigma.rds")))))))
+      gp[[length(gp) + 1L]] <- rbindlist(lapply(Filter(have, c("published", "flag", "ridge70", "ridge")), function(a) as.data.table(c(list(seed = k$seed, arm = a, prior_r = p$prior_r, prior_rel_root = p$prior_rel_root), score(file.path(gd(a), paste0(P, "_fixed_sigma.rds")))))))
     }
   }
   if (!length(out)) stop("no world with a published, a flag and a ridge run under ", dirs)
-  w <- rbindlist(out); extra <- if (length(extra)) rbindlist(extra) else data.table(); g <- if (length(gp)) rbindlist(gp)[order(seed)] else data.table(); r1 <- krw_rule1(w); r2 <- krw_rule2(w); r3 <- krw_rule3(g)
+  w <- rbindlist(out); extra <- if (length(extra)) rbindlist(extra) else data.table(); g <- if (length(gp)) rbindlist(gp)[order(seed)] else data.table(); r1 <- krw_rule1(w); r2 <- krw_rule2(w); r3 <- krw_rule3(g); r4 <- krw_rule4(g)
   rev <- tryCatch(system2("git", c("-C", shQuote(root), "rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_)
   meta <- list(script = "validation/known_truth_ridge_weight.R", git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"))
   for (p in c(json, md)) dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE)
-  write_json(list(meta = meta, rule1 = r1, rule2 = r2, rule3 = r3, worlds = w, described = extra, better_prior = g), json, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null")
-  writeLines(enc2utf8(krw_md(w, r1, r2, r3, extra, g, meta)), md, useBytes = TRUE)
-  cat(sprintf("rule 1 %s on %d worlds, rule 2 %s on %d, rule 3 %s on %d -> %s\n", r1$reading, r1$worlds, r2$reading, r2$worlds, r3$reading, r3$worlds, md))
+  write_json(list(meta = meta, rule1 = r1, rule2 = r2, rule3 = r3, rule4 = r4, worlds = w, described = extra, better_prior = g), json, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null")
+  writeLines(enc2utf8(krw_md(w, r1, r2, r3, r4, extra, g, meta)), md, useBytes = TRUE)
+  cat(sprintf("rule 1 %s on %d worlds, rule 2 %s on %d, rule 3 %s on %d, rule 4 %s on %d -> %s\n", r1$reading, r1$worlds, r2$reading, r2$worlds, r3$reading, r3$worlds, r4$reading, r4$worlds, md))
 }
