@@ -59,7 +59,8 @@
 # Usage (from the repo root; the two --out-dir's of the window runs):
 #   Rscript analysis/sigma_update_window_census.R --early <out-dir-1995-2009> --late <out-dir-2010-2024> [--md docs/results/sigma_update_window_census.md]
 # Each window run: scripts/run_estimation.R --data <BACI> --out-dir <dir> --product-sample 0.02 --product-seed <s>
-#                  --minyear 1995 --maxyear 2009 --stage2-sigma-update import   (and 2010 / 2024 for the late window)
+#                  --minyear 1995 --maxyear 2009 --stage2-sigma-update import   (and 2010 / 2024 for the late window;
+#                  shrunk or not: a shrunk run's update is read from its sigma_update column, patch 0176)
 # ===========================================================================
 
 suppressPackageStartupMessages({ library(data.table); library(optparse) })
@@ -72,11 +73,22 @@ opt <- parse_args(OptionParser(option_list = list(
 )))
 if (is.null(opt$early) || is.null(opt$late)) stop("--early and --late are required")
 
+#' (patch 0176) A run as it ships publishes the shrunk sigma and keeps the
+#' update beside it in `sigma_update` (patch 0154). The profile is taken at the
+#' gamma_V-final gammas, before the shrinkage, so that column is what the same
+#' run publishes under --stage2-sigma-shrink 0, and one pair of window runs
+#' serves this census and analysis/product_window_census.R.
+unshrunk_sigma <- function(t) {
+  if (!"sigma_update" %in% names(t) || !any(t$sigma_source %in% "updated_import_shrunk")) return(t)
+  t <- data.table::copy(t); t[sigma_source == "updated_import_shrunk", `:=`(sigma = sigma_update, sigma_source = "updated_import")][]
+}
+
 load_window <- function(dir) {
   f <- list.files(dir, pattern = "_country_hs4_fixed_sigma\\.rds$", full.names = TRUE)
   if (length(f) != 1L) stop("expected one *_country_hs4_fixed_sigma.rds under ", dir, ", found ", length(f))
   t <- readRDS(f); setDT(t)
   if (!"sigma_source_stage1" %in% names(t)) stop(basename(f), " has no sigma_source_stage1 column: run the window under --stage2-sigma-update import")
+  t <- unshrunk_sigma(t)
   p <- list.files(dir, pattern = "_sigma_update_pass1\\.csv$", full.names = TRUE)
   prof <- if (length(p) == 1L) fread(p, colClasses = list(character = c("importer", "good"))) else NULL
   cells <- unique(t[, .(importer = as.character(importer), good = as.character(good), sigma, sigma_source, sigma_source_stage1)])

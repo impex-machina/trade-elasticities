@@ -38,6 +38,13 @@
 #   3. Coverage. A year enters an annual x three-year product if the exporter
 #      and its reference both have four consecutive years around it.
 #
+# --by-trim (patch 0176) stops after the error and tabulates it at five
+# unit-value trims instead. A normal error of one size would look nearly the
+# same at 2, 3 and none; one that is large in some years weighs more the
+# looser the trim, and most of all in Stage 1, which has none. Described, not
+# read
+# (docs/methodology/stage2_country.md, "Noise in unit values").
+#
 # READINGS (fixed in patch 0175, before any of these numbers was computed on
 # BACI; docs/next_session_queue.md):
 #   error      ONE-OFF if the first autocorrelation is -0.10 or below, the
@@ -54,6 +61,8 @@
 #       [--table data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds]
 #       [--product-sample 0.02] [--product-seed 20260926] [--thresholds 1.5,2,3,off] [--ncores 1]
 #       [--md docs/results/moment_window_census.md] [--json results/moment_window_census.json]
+#   --by-trim (with --data or --raw-cache alone; a few minutes on a 10% sample from a raw cache)
+#       writes docs/results/unit_value_error_by_trim.md and its JSON, and nothing else
 # ===========================================================================
 
 suppressPackageStartupMessages({ library(data.table); library(jsonlite) })
@@ -84,6 +93,24 @@ unit_value_error <- function(raw, trim = 2, min_exporters = 4L) {
          value_year_before = slope(z$v_last, z$p), value_year_after = slope(z$v_next, z$p), error_share = min(max(-2 * r1, 0), 1))
   }
   rbindlist(c(list(one(d, "all")), lapply(1:3, function(k) one(d[tercile == k], c("smallest third by value", "middle third", "largest third")[k]))))
+}
+
+#' (patch 0176) The error at different unit-value trims: annual changes of unit values net of their importer-good-year mean.
+#' @return one row per trim: kept (share of all annual changes), changes, variance, r1, r2 (autocorrelations), and two
+#'   estimates of the variance of lasting changes: lasting_annual (the variance plus twice the first autocovariance: exact
+#'   without a trim, too high under one) and lasting_window (the mean annual x three-year product).
+unit_value_error_by_trim <- function(raw, trims = c(1, 1.5, 2, 3, Inf), min_exporters = 4L) {
+  d <- as.data.table(raw)[cusval > 0 & quantity > 0, .(good, importer, exporter, year = as.integer(year), lp = log(cusval / quantity))]
+  setorder(d, good, importer, exporter, year); id <- rleidv(d, cols = c("good", "importer", "exporter")); y <- d$year; n <- nrow(d)
+  d[, `:=`(id = id, dp = c(NA_real_, diff(lp)))]; d <- d[c(FALSE, id[-1L] == id[-n] & y[-1L] - y[-n] == 1L)]; d[, lp := NULL]; all <- nrow(d)
+  rbindlist(lapply(trims, function(k) {
+    z <- d[abs(dp) < k]; z[, `:=`(p = dp - mean(dp), m = .N), by = .(good, importer, year)]; z <- z[m >= min_exporters]; n <- nrow(z)
+    nxt <- function(h) { o <- rep(NA_real_, n)                                  # the same pair's change h years on, at most h rows below
+      for (j in seq_len(h)) { i <- seq_len(n) + j; ok <- i <= n; ok[ok] <- z$id[i[ok]] == z$id[ok] & z$year[i[ok]] - z$year[ok] == h; o[ok] <- z$p[i[ok]] }; o }
+    p1 <- nxt(1L); p2 <- nxt(2L); prev <- c(NA_real_, z$p[-n]); prev[c(TRUE, is.na(p1[-n]))] <- NA_real_
+    list(trim = k, kept = n / all, changes = n, variance = stats::var(z$p), r1 = stats::cor(z$p, p1, use = "complete.obs"), r2 = stats::cor(z$p, p2, use = "complete.obs"),
+         lasting_annual = mean(z$p^2) + 2 * mean(z$p * p1, na.rm = TRUE), lasting_window = mean(z$p * (prev + z$p + p1), na.rm = TRUE))
+  }))
 }
 
 #' The error reading of the header. @param e unit_value_error(); @param sigma_level the published level of sigma.
@@ -149,21 +176,36 @@ if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
   get_arg <- function(flag, default = NULL) { i <- match(flag, args); if (is.na(i) || i == length(args)) default else args[i + 1L] }
   root <- normalizePath(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])), ".."), winslash = "/")
-  data_dir <- get_arg("--data"); cache <- get_arg("--raw-cache")
-  if (is.null(data_dir)) stop("usage: Rscript analysis/moment_window_census.R --data BACI_DIR [--raw-cache FILE] [--table RDS] [--product-sample 0.02] [--ncores N]")
+  data_dir <- get_arg("--data"); cache <- get_arg("--raw-cache"); by_trim <- "--by-trim" %in% args
+  if (is.null(data_dir) && !(by_trim && !is.null(cache))) stop("usage: Rscript analysis/moment_window_census.R --data BACI_DIR [--raw-cache FILE] [--table RDS] [--product-sample 0.02] [--ncores N]")
   table_path <- get_arg("--table", file.path(root, "data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds"))
-  if (!file.exists(table_path)) stop("no published table at ", table_path, " (--table)")
+  if (!by_trim && !file.exists(table_path)) stop("no published table at ", table_path, " (--table)")
   frac <- as.numeric(get_arg("--product-sample", "0.02")); seed <- as.integer(get_arg("--product-seed", "20260926")); ncores <- as.integer(get_arg("--ncores", "1"))
   thr <- strsplit(get_arg("--thresholds", "1.5,2,3,off"), ",")[[1]]; thr <- ifelse(thr == "off", NA_real_, suppressWarnings(as.numeric(thr)))
-  md <- get_arg("--md", file.path(root, "docs/results/moment_window_census.md")); js <- get_arg("--json", file.path(root, "results/moment_window_census.json"))
+  rec <- if (by_trim) "unit_value_error_by_trim" else "moment_window_census"
+  md <- get_arg("--md", file.path(root, sprintf("docs/results/%s.md", rec))); js <- get_arg("--json", file.path(root, sprintf("results/%s.json", rec)))
   t0 <- Sys.time()
   utils::capture.output(source(file.path(root, "R", "feen94_het_baci.R")))
   for (f in c("parse_cli.R", "build_config.R")) source(file.path(root, "R", f))
   s <- new.env(); sys.source(file.path(root, "analysis/sigma_update_sensitivity_census.R"), envir = s)
-  cfg <- build_config(parse_cli(c("--data", data_dir, "--out-dir", tempdir(), "--stage2-moment-window", "3"))); cfg$use_regions <- FALSE
+  cfg <- build_config(parse_cli(c("--data", if (is.null(data_dir)) dirname(cache) else data_dir, "--out-dir", tempdir(), "--stage2-moment-window", "3"))); cfg$use_regions <- FALSE
   if (is.null(cache)) raw <- prepare_raw_data(cfg) else { cat("reading ", cache, "\n", sep = ""); raw <- as.data.table(readRDS(cache)) }
   if (frac < 1) { ps <- sample_products_universe(raw, frac, seed); setDT(raw); raw <- raw[good %in% ps$keep]
                   cat(sprintf("  %d of %d goods (frac %g, seed %d)\n", length(ps$keep), ps$n_universe, frac, seed)) }
+  if (by_trim) {                                                                # patch 0176
+    e <- unit_value_error_by_trim(raw); f <- function(x, d = 3) formatC(x, digits = d, format = "f")
+    rev <- tryCatch(system2("git", c("-C", shQuote(root), "rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_)
+    meta <- list(script = "analysis/moment_window_census.R --by-trim", goods = uniqueN(raw$good), product_sample = frac, product_seed = seed, years = range(raw$year), git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"))
+    for (p in c(md, js)) dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE)
+    write_json(list(meta = meta, by_trim = e[, trim := fifelse(is.finite(trim), vapply(trim, format, ""), "none")]), js, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null")
+    writeLines(enc2utf8(c("# One-off error in unit values, by trim (patch 0176)", "",
+      sprintf("%d goods (`--product-sample %g --product-seed %d`), years %d-%d; rev %s, %s. Annual changes of unit values net of their importer-good-year mean, cells of at least four exporters.", meta$goods, frac, seed, meta$years[1], meta$years[2], rev, meta$timestamp), "",
+      "| trim, absolute d ln p below | changes kept | variance | lag 1 | lag 2 | variance of lasting changes: variance + 2 x first autocovariance | mean annual x three-year product |", "|---|---|---|---|---|---|---|",
+      sprintf("| %s | %.1f%% | %s | %s | %s | %s | %s |", e$trim, 100 * e$kept, f(e$variance), f(e$r1), f(e$r2), f(e$lasting_annual), f(e$lasting_window)), "",
+      "With a normal error of one size the rows for 2, 3 and none would be nearly the same. Without a trim the two estimates of the lasting variance agree if every change has a neighbour; under one the first is too high, because the trim drops the years in which a large error reverses.")), md, useBytes = TRUE)
+    cat(paste(sprintf("|d ln p| < %s: variance %.3f, lag 1 %.3f, lasting %.3f / %.3f", e$trim, e$variance, e$r1, e$lasting_annual, e$lasting_window), collapse = "\n"), "\n -> ", md, "\n", sep = "")
+    quit(save = "no", status = 0L)
+  }
   raw[, good := as.character(good)]
   if (length(unique(raw$year)) < 25L) stop(sprintf("the raw panel has %d years: a cache cut to a year window? Use a full-period one or --data alone", uniqueN(raw$year)))
   tab <- as.data.table(readRDS(table_path)); for (k in c("importer", "exporter", "good", "ref_exporter")) set(tab, j = k, value = as.character(tab[[k]]))

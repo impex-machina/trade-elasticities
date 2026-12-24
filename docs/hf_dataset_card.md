@@ -59,6 +59,26 @@ describes the Stage-1 table and the `sigma_stage1` column only. The published `s
 Stage-2 update, re-solved from the import block of the Stage-2 panel, and that panel carries
 the |Δ ln p| ≥ 2 rule; how the updated σ moves with the threshold has not been measured.*
 *Measured since (2026-11-11, patch 0166): see "Measurements" below; on the full panel, the v0.13.0 entry.*
+*The sentence on identifying price variance is withdrawn: see (3) of the next paragraph.*
+
+**Corrections (2026-12-23, patches 0175–0176; no estimate changes).** (1) This card and the
+README said that the published σ − 1 is likely overstated by 5–9%. That figure comes from
+known-truth panels without error in the unit values. BACI's unit values behave as if their
+quantities carried one-off errors: annual changes reverse the next year (first autocorrelation
+−0.30) and trade does not move with them (`docs/results/moment_window_census.md`). Such errors
+pull σ down. On known-truth panels that have them the published σ − 1 is 43–50% too low at the
+median, and moments that carry none of them bring it within 5%
+(`docs/results/known_truth_product_ranking.md`); on the 2% product subsample of BACI those
+moments raise the median σ from 2.68 to 4.01 (`docs/results/ship_config_census_0175.md`). Read
+the published σ as more likely too low than too high. The moments are in the pipeline behind a
+flag (`--stage2-moment-window 3`), off in every release so far and being tested. (2) That the
+pipeline recovers differences between products at known truth (correlations near 0.9) holds on
+panels without such errors. With them the correlation is 0.55 for the products' median γ and
+0.71 for their `opt_tariff`, and `opt_tariff` is 1.6 times the truth at the median product, on
+panels with far fewer importers per product than BACI has. (3) The note above said that a
+unit-value trim in Stage 1 removes identifying price variance. What it removes is mostly such
+errors (`docs/methodology/sample_rule_decision.md`, addendum). No threshold is shipped all the
+same, because nothing says where to put one.
 
 **Corrections (2026-11-09, patch 0163; no estimate changes).** (1) The v0.12.0 entry says
 `gamma_se_total` is populated on the 4,646 rows that keep a Stage-1 σ. It is populated on

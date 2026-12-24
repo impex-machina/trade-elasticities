@@ -169,7 +169,7 @@ test_that("md_table_cell_mismatches: an unescaped bar in a cell is caught, and t
   readme <- readLines(file.path(root, "README.md"), warn = FALSE, encoding = "UTF-8")
   sig <- grep("^\\| `sigma` \\|", readme, value = TRUE)
   expect_length(sig, 1L)
-  expect_match(sig, "likely overstated by 5\u20139% on average", fixed = TRUE)     # the sentence GitHub did not show in v0.12.0's row
+  expect_match(sig, "overstated by 5\u20139% on average", fixed = TRUE)     # the sentence GitHub did not show in v0.12.0's row (reworded by patch 0176)
   expect_false(grepl("(median |", sig, fixed = TRUE))
   # the builder refuses to write such a row: the template with the sigma row's bars unescaped again -- as v0.12.0
   # had them -- stops the build with status 3 and writes nothing

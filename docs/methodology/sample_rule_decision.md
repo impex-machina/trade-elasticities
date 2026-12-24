@@ -104,6 +104,35 @@ the record.
   cleaning rules, and any comparison with a σ estimated under a different
   rule (including Soderbery's) must say which rule.
 
+## Addendum: what the dropped changes are (2026-12-23, patch 0176)
+
+The reading above takes the missing plateau to mean that the trim removes
+identifying variance along with noise. That inference does not hold. An error
+in the quantity that is large in some years and small in the others gives the
+same curve. In a known-truth world with such error (36 products, 45 importers,
+seed 20261018 of `validation/known_truth_product_ranking.R`; true median σ
+2.77) Stage 1's median σ is 2.14 untrimmed and 2.27, 2.55 and 2.76 at 3.0, 2.0
+and 1.5: it rises with every tightening and does not plateau. In the same world
+without error it stays between 3.08 and 3.12.
+
+Nor are the dropped changes price variation that lasts. On a public extract of
+BACI (importers in Africa) the variance of annual unit-value changes is 0.53
+under the 2.0 rule and 1.76 without a rule, but the part that lasts, measured
+by annual × three-year products, is 0.15 either way (`stage2_country.md`,
+"Noise in unit values").
+What the untrimmed sample adds is almost all one-off error, and Stage 1 squares
+it. `analysis/moment_window_census.R --by-trim` reads the same on any sample of
+BACI, every importer included.
+
+The decision not to ship a trim stands, for another reason: a threshold trades
+error against variance and nothing says where to stop.
+`--stage1-moment-window 3` (patch 0175) takes the error out without one; whether
+Stage 1 changes is open (`docs/next_session_queue.md`, (e)). Until it is
+settled the draft paragraph below should not be used as it stands: its sentence
+that the rule "removes identifying price variance rather than a distinct
+population of mismeasured observations" is not supported, and the dataset card
+has withdrawn it.
+
 ## What was built and kept
 
 `--stage1-uv-trim` (0057), `analysis/sigma_uv_trim_sensitivity.R` (0052,
