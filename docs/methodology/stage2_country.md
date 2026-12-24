@@ -2048,7 +2048,7 @@ These were prototypes and are not in the code. Anyone who needs a σ and γ's fr
 
 **One pass is enough.** The profile needs γ's, not γ's at their γ_V fixed point. From the published Stage 1, Stage 2a and a single Stage-2b pass on the new products give the level of the three-pass run within 0.003 in ln(σ − 1) in each of the three worlds, and the shrunk σ's error within 0.001. So the full-data run is Stage 2a, one Stage-2b pass and the profile.
 
-**Before a release.** The shrinkage weight has to be measured on the new σ (two year windows, `analysis/sigma_update_window_census.R`, which reads runs that stopped at σ), and the README has to say that a row's γ was estimated at `sigma_gamma`, not at `sigma`.
+**Before a release.** Measured on two year windows, a cell's new σ gets no weight of its own ("One σ, one per product, or one per cell?", below), so the track sets one σ, or one per product, beside the published γ's; and the README has to say that a row's γ was estimated at `sigma_gamma`, not at `sigma`.
 
 ## The ridge at a repaired σ (patch 0177, `--stage2a-lambda`)
 
@@ -2080,4 +2080,23 @@ The weaker ridge was picked on the first of these worlds, among several variants
 
 By the rule fixed first (products' r on average below neither the flag's nor the published one's by more than 0.03) the weaker ridge is **ROBUST**: against the published table −0.018 for γ and +0.004 for `opt_tariff`, while the flag at the published weights loses 0.046 and 0.035. With a good prior it has a price, though. For single cells the published weights would be better (an `opt_tariff` error of 0.40 against 0.47; as published 0.52). The weaker ridge is the choice that keeps the published ranking with either prior and still brings σ, single cells and the level of `opt_tariff` closer to the truth, not the best one for every purpose.
 
-**On BACI** the published median ridge weight is about 0.9, as in these worlds, and the flag takes σ − 1 from 1.68 to 3.01 (the 25 products above). λ × (1.68/3.01)^1.5 = 0.42 λ would keep the published balance between data and prior; 0.3 goes a little past it. What BACI can still say is whether products reproduce between two periods under this configuration, and how far its cells' σ can be trusted (`docs/next_session_queue.md`, (e), step 9).
+**On BACI the ridge pulls harder than this** (corrected in patch 0178). On the 2% sample (25 products; `docs/results/ship_config_census_0175.md`, `docs/results/ship_config_census_0177.md`) the median ridge weight is 0.948 as published, 0.991 with the flag and 0.970 with the flag and the weaker ridge. The flag multiplies the odds of the weight by 6, and the rise in σ − 1 from 1.68 to 3.01 accounts for about 2.4 of it ((3.01/1.68)^1.5). On BACI the new moments also make the data's part of the objective smaller, which they do not in the simulated worlds. So the weaker ridge does not go past the published balance, as this section said in patch 0177; it leaves the odds at 1.8 times the published ones, and 0.17 λ, not 0.42 λ, would restore them.
+
+In the simulated worlds that balance is both weights at 0.70 of theirs. With a prior as good as BACI's (three worlds, one γ_V pass):
+
+| | published | flag | flag at BACI's balance | flag, weaker ridge |
+|---|---|---|---|---|
+| error of σ − 1 | 0.59 | 0.23 | 0.23 | 0.23 |
+| error of cells' `opt_tariff` | 0.52 | 0.40 | 0.41 | 0.47 |
+| products' r of γ with the truth | 0.88 | 0.83 | 0.84 | 0.86 |
+| products' r of `opt_tariff` with the truth | 0.92 | 0.88 | 0.90 | 0.92 |
+| products' level of `opt_tariff` | +0.42 | +0.09 | +0.07 | +0.04 |
+| median ridge weight | 0.92 | 0.96 | 0.95 | 0.90 |
+
+By the rule fixed before these runs (products' r on average not below the published one's by more than 0.03) BACI's configuration **loses some of the ranking**: −0.040 for γ, −0.021 for `opt_tariff`. Single cells gain by it (0.41 against 0.47 with the weaker ridge). With the ranking of products first, a full-data run takes both weights to 0.17 of the published ones, `--shrinkage-lambda 0.017 --stage2a-lambda 0.0085`, once the 2% sample has been through the same check with them (`docs/next_session_queue.md`, (e), step 11).
+
+## One σ, one per product, or one per cell? (patch 0178)
+
+Under the new moments a cell's own σ predicts the same cell in the other period no better than one number does. Over the 2,098 cells solved in both 1995–2009 and 2010–2024 the median error of ln(σ − 1) is 0.510 with the shrunk value and 0.510 with one number (`docs/results/sigma_update_window_census_0177.md`); on products of annual changes the shrunk value was better by 0.011 over 3,390 cells. By the rule fixed before the runs no cell then keeps a σ of its own. (In the runner that is not `--stage2-sigma-shrink 0`, which turns the shrinkage off and leaves every cell its raw σ.)
+
+Between one number for all and one per cell there is one per product, which no census had asked about. With products of annual changes it could not have been read: that update invents product differences. In the worlds with error of BACI's kind, whose products do not differ in σ, the products' solved medians are off by 0.29–0.34 in ln(σ − 1) (standard deviation over products; sampling gives 0.10–0.12), and the error goes with the product's γ, r −0.85 to −0.92. With annual × three-year products it is 0.10–0.12 and, with the weaker ridge, 0.11–0.13, no more than sampling gives (`docs/results/known_truth_sigma_by_product.md`). So under the new moments a product's σ can be asked for. `analysis/sigma_product_census.R` does it on the two windows' runs: do product medians agree between the periods, and does a product's σ in one predict its σ in the other better than one number? Its header holds the rule (`docs/next_session_queue.md`, (e), step 10).

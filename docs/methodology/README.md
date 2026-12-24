@@ -163,8 +163,13 @@ Supporting scripts in `validation/`:
 - `known_truth_ridge_weight.R` (patch 0177) — the same worlds: the new moments
   in all of Stage 2 with both ridge weights at 0.3 of the published ones
   (`--shrinkage-lambda 0.03 --stage2a-lambda 0.015`), since the ridge pulls
-  harder at a repaired σ; and the same with a Stage-1 prior as good as BACI's
+  harder at a repaired σ; and the same with a Stage-1 prior as good as BACI's,
+  since patch 0178 also at the balance BACI's 2% run has
   (`stage2_country.md`, "The ridge at a repaired σ").
+- `known_truth_sigma_by_product.R` (patch 0178) — the same worlds, whose
+  products do not differ in σ: how large the product differences are that the
+  σ update finds all the same (`stage2_country.md`, "One σ, one per product, or
+  one per cell?"). The question on BACI: `analysis/sigma_product_census.R`.
 - `routing_ab.R` (patch 0129) — that A/B, from the tables as they are: every
   cell routed past an inadmissible closed form carries its boundary optimum in
   the `*_hliml_bd` columns, so Step 2's σ and the boundary σ are compared at

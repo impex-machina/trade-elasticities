@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "w0": "..\\te_p0177\\early",
+    "w1": "..\\te_p0177\\late",
+    "products_w0": 25,
+    "products_w1": 25,
+    "git_rev": "2c95a14",
+    "timestamp": "2026-12-24 12:38:13 EST"
+  },
+  "reading": "reproduces",
+  "reproducibility": {
+    "gamma_median": {
+      "products": 25,
+      "spearman": 0.6,
+      "lo": 0.244457399288572,
+      "hi": 0.783690380121194,
+      "gap_median": 0.243941151773806,
+      "gap_p90": 0.683668765671681
+    },
+    "opt_tariff_median": {
+      "products": 25,
+      "spearman": 0.572307692307692,
+      "lo": 0.187543143636545,
+      "hi": 0.78796642660652,
+      "gap_median": 0.186279113502724,
+      "gap_p90": 0.535741546432664
+    }
+  },
+  "checks": {
+    "stage1_tables_differ": true,
+    "goods_w0_stage2_in_stage1": true,
+    "goods_w1_stage2_in_stage1": true,
+    "goods_same_across_windows": true
+  },
+  "shared_inputs": []
+}

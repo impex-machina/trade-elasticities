@@ -11,6 +11,8 @@ Cell by cell: 4887 common cells; sigma moved in 100.0% (median |d ln(sigma-1)| a
 
 Product medians: 25 products: Spearman of the median gamma 0.993 and of the median opt_tariff 0.925; median ratio ship / base 0.987 and 0.921.
 
+Median ridge weight of the directly estimated rows: base 0.948, ship 0.991; before the sigma update: base not kept, ship 0.975.
+
 sigma_source (published rows):
 
 | sigma_source | base | ship |
