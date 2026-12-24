@@ -552,7 +552,33 @@ kts_row <- function(kts, structure, scale) {
 .kt_pair <- function(x1, x3, f) { a <- f(as.numeric(x1)); b <- f(as.numeric(x3)); if (identical(a, b)) a else sprintf("%s and %s", a, b) }
 .kt_by_scale <- function(lst, f = function(v) format_num(v, 2L)) .kt_pair(req(lst, "x1"), req(lst, "x3"), f)
 .kt_pct <- function(v) sprintf("%.0f%%", 100 * v)
-known_truth_overview <- function(kt, kts) {
+# (patch 0176) The panels of the two sentences below have no error in their unit
+# values. results/known_truth_product_ranking.json holds the published
+# configuration on panels with one-off error of BACI's kind. NULL-tolerant.
+known_truth_error_sentence <- function(kte, short = FALSE) {
+  if (is.null(kte)) return("")
+  rows <- function(er) Filter(function(x) identical(x$arm, "shipped") && identical(x$error, er), req(kte, "scores"))
+  z <- rows("baci"); if (!length(z)) return("")
+  m <- function(l, k) mean(vapply(l, function(x) as.numeric(req(x, k)), 1)); z0 <- rows("none")
+  if (short) return(sprintf(" With one-off errors of the kind BACI's unit values show, on panels with far fewer importers per product than BACI has, the products' correlations are %s and %s, and their `opt_tariff` is %s times the truth at the median product.",
+                            format_num(m(z, "gamma_r"), 2L), format_num(m(z, "tariff_r"), 2L), format_num(exp(m(z, "tariff_level")), 1L)))
+  sprintf(" Those panels have no error in their unit values, while BACI's behave as if their quantities carried one-off errors (`docs/methodology/stage2_country.md`, \"Noise in unit values\"). With errors of that kind added, the products' correlations with the truth are %s for \u03b3 and %s for `opt_tariff`, and `opt_tariff` is %s times the truth at the median product%s (means over %d seeds, %d products; `docs/results/known_truth_product_ranking.md`). They have far fewer importers per product than BACI, so these are not BACI's own figures.",
+          format_num(m(z, "gamma_r"), 2L), format_num(m(z, "tariff_r"), 2L), format_num(exp(m(z, "tariff_level")), 1L),
+          if (length(z0)) sprintf(", against %s without them", format_num(exp(m(z0, "tariff_level")), 1L)) else "", length(z), as.integer(req(z[[1]], "goods")))
+}
+# (patch 0176) How to read the level of the published sigma. Through patch 0175 the
+# README said that sigma - 1 is likely overstated by 5-9%: the bias on panels
+# without error in the unit values. NULL-tolerant.
+sigma_level_reading <- function(kte) {
+  z <- if (is.null(kte)) list() else Filter(function(x) identical(x$error, "baci"), req(kte, "scores"))
+  bias <- function(a) vapply(Filter(function(x) identical(x$arm, a), z), function(x) (as.numeric(req(x, "sigma_median")) - 1) / (as.numeric(req(x, "sigma_true")) - 1) - 1, 1)
+  s <- bias("shipped"); w <- bias("window")
+  if (!length(s) || !length(w)) return(" Read the published \u03c3 \u2212 1 as likely overstated by 5\u20139% on average; the shrinkage toward the level cannot remove a bias the level shares.")
+  if (!all(s < 0)) stop("README: the published sigma - 1 is no longer below the truth in every known-truth world with error; reword the sigma row's reading (sigma_level_reading)", call. = FALSE)
+  sprintf(" With unit values free of error that leaves the published \u03c3 \u2212 1 overstated by 5\u20139%% on average, and the shrinkage toward the level cannot remove a bias the level shares. BACI's unit values behave as if their quantities carried one-off errors, which pull \u03c3 down, and by more: on known-truth panels with such errors the published \u03c3 \u2212 1 is %.0f\u2013%.0f%% too low at the median, and moments that carry none of them (`--stage2-moment-window 3`, off in this release) bring it within %.0f%% (`docs/results/known_truth_product_ranking.md`). On BACI's 2%% subsample those moments raise the median \u03c3 from 2.68 to 4.01 (`docs/results/ship_config_census_0175.md`). Read the published \u03c3 as more likely too low than too high.",
+          100 * min(abs(s)), 100 * max(abs(s)), ceiling(round(100 * max(abs(w)), 6)))
+}
+known_truth_overview <- function(kt, kts, kte = NULL) {
   if (is.null(kt) || is.null(kts)) return("")
   a <- req(req(kts, "readings"), "R4a_between_goods"); b <- req(req(kts, "readings"), "R4b_within_goods")
   verb_a <- switch(a$verdict, recovered = "track true differences between products", partial = "track true differences between products only in part",
@@ -560,29 +586,30 @@ known_truth_overview <- function(kt, kts) {
   verb_b <- switch(b$verdict, recovered = "track differences between importers within a product", partial = "track differences between importers within a product only weakly",
                    "do not track differences between importers within a product")
   verb_c <- if (kt_not_recovered(kt)) "do not recover differences between exporters within a cell" else "recover differences between exporters within a cell only in part"
-  sprintf("\n\nChecked against known truth (`validation/known_truth_stage2.R`): on synthetic panels built to the estimator's own assumptions, the published \u03b3 and `opt_tariff` %s (correlation %s for the products' median \u03b3 and %s for their `opt_tariff`, at baseline and triple shock volatility), %s (%s, keeping %s of the true spread), and %s (%s). See Known limitations.",
+  sprintf("\n\nChecked against known truth (`validation/known_truth_stage2.R`): on synthetic panels built to the estimator's own assumptions, the published \u03b3 and `opt_tariff` %s (correlation %s for the products' median \u03b3 and %s for their `opt_tariff`, at baseline and triple shock volatility), %s (%s, keeping %s of the true spread), and %s (%s).%s See Known limitations.",
           verb_a, .kt_by_scale(req(a, "gamma_r_by_scale")), .kt_by_scale(req(a, "tariff_r_by_scale")), verb_b,
           .kt_by_scale(req(b, "gamma_r_by_scale")), .kt_by_scale(req(b, "gamma_sd_ratio_by_scale"), .kt_pct), verb_c,
-          .kt_pair(req(kt_row(kt, "shipped", 1), "within_r"), req(kt_row(kt, "shipped", 3), "within_r"), function(v) format_num(v, 2L)))
+          .kt_pair(req(kt_row(kt, "shipped", 1), "within_r"), req(kt_row(kt, "shipped", 3), "within_r"), function(v) format_num(v, 2L)),
+          known_truth_error_sentence(kte, short = TRUE))
 }
 # (patch 0143) the known-truth support sentence for the README's short Known
 # limitations: known_truth_overview() without its paragraph break and its "See
 # Known limitations" pointer. Same accessors, same NULL tolerance.
-known_truth_support_sentence <- function(kt, kts) {
+known_truth_support_sentence <- function(kt, kts, kte = NULL) {
   s <- known_truth_overview(kt, kts)
   if (!nzchar(s)) return("")
   s <- sub("^\\n\\n", " ", s)
-  sub(" See Known limitations\\.$", "", s)
+  paste0(sub(" See Known limitations\\.$", "", s), sub("\\.$", " (`docs/results/known_truth_product_ranking.md`).", known_truth_error_sentence(kte, short = TRUE)))   # patch 0176; the long form is in the record
 }
-known_truth_structured_bullet <- function(kts) {
+known_truth_structured_bullet <- function(kts, kte = NULL) {
   if (is.null(kts)) return("")
   meta <- req(kts, "meta"); a <- req(req(kts, "readings"), "R4a_between_goods"); b <- req(req(kts, "readings"), "R4b_within_goods")
   gi1 <- kts_row(kts, "good_importer", 1); gi3 <- kts_row(kts, "good_importer", 3)
   two <- function(k, rows = list(gi1, gi3)) .kt_pair(req(rows[[1]], k), req(rows[[2]], k), function(v) format_num(v, 2L))
-  sprintf("\n- **What the published \u03b3 and `opt_tariff` track at known truth.** On synthetic panels whose ln \u03b3 differs by product (s.d. 0.7 between %s products, 0.35 within; `validation/known_truth_stage2.R --structures good,good_importer`, %d seeds), the products' median published \u03b3 correlates with the true one at %s and their mean ln `opt_tariff` at %s (baseline and triple shock volatility): product differences pass from the Stage-1 \u03c9 through the Stage-2a priors into Stage 2b. With an importer effect added (s.d. 0.5), the cell mean ln \u03b3 tracks the importer differences within a product at r = %s, keeping %s of their true spread, and the cell's `opt_tariff` at r = %s: the Stage-2b prior is one value per product, so with shrink weights near 1 importer differences survive only where the data outweigh it. Across all cells the `opt_tariff` correlates with the truth at %s and the composite \u03b3/((1+\u03b3)(\u03c3\u22121)) at %s. By reading R4 (fixed in patch 0123) that is \"%s\" between products and \"%s\" within them (`docs/results/known_truth_structured.md`).",
+  sprintf("\n- **What the published \u03b3 and `opt_tariff` track at known truth.** On synthetic panels whose ln \u03b3 differs by product (s.d. 0.7 between %s products, 0.35 within; `validation/known_truth_stage2.R --structures good,good_importer`, %d seeds), the products' median published \u03b3 correlates with the true one at %s and their mean ln `opt_tariff` at %s (baseline and triple shock volatility): product differences pass from the Stage-1 \u03c9 through the Stage-2a priors into Stage 2b. With an importer effect added (s.d. 0.5), the cell mean ln \u03b3 tracks the importer differences within a product at r = %s, keeping %s of their true spread, and the cell's `opt_tariff` at r = %s: the Stage-2b prior is one value per product, so with shrink weights near 1 importer differences survive only where the data outweigh it. Across all cells the `opt_tariff` correlates with the truth at %s and the composite \u03b3/((1+\u03b3)(\u03c3\u22121)) at %s. By reading R4 (fixed in patch 0123) that is \"%s\" between products and \"%s\" within them (`docs/results/known_truth_structured.md`).%s",
           format(req(meta, "goods")), length(req(meta, "seeds")), .kt_by_scale(req(a, "gamma_r_by_scale")), .kt_by_scale(req(a, "tariff_r_by_scale")),
           .kt_by_scale(req(b, "gamma_r_by_scale")), .kt_by_scale(req(b, "gamma_sd_ratio_by_scale"), .kt_pct), .kt_by_scale(req(b, "tariff_r_by_scale")),
-          two("opt_tariff_r"), two("composite_r"), req(a, "verdict"), req(b, "verdict"))
+          two("opt_tariff_r"), two("composite_r"), req(a, "verdict"), req(b, "verdict"), known_truth_error_sentence(kte))
 }
 
 # (patch 0128) The product-level companion table (analysis/product_summary.R;
@@ -663,7 +690,7 @@ product_table_section <- function(ps, sigma_fallback, pw = NULL, update_present 
                  "`analysis/product_summary.R`: `gamma_median` (the median \u03b3 over directly estimated rows), `opt_tariff_median` (the median over the ",
                  "product's (importer, product) cells), `opt_tariff_total_median` (since v0.11.3, the same for `opt_tariff_total`), ",
                  "`sigma_median`, `share_cells_own_sigma`, and the counts `n_cells`, `n_rows`, `n_rows_estimated` and ",
-                 "`trade` (the sum of `avg_trade`). It is the level the estimates support: at known truth the pipeline recovers differences between products, ",
+                 "`trade` (the sum of `avg_trade`). It is the level the estimates support: at known truth, with unit values free of error, the pipeline recovers differences between products, ",
                  "weakly those between importers within a product, and not those between exporters within a cell (Known limitations). ",
                  "On a 2%% product subsample (%d products) the product medians hardly depend on which half of the Stage-2b data is used -- Spearman %s for ",
                  "\u03b3 and %s for `opt_tariff` between odd and even years%s%s -- %s, ",
@@ -1297,6 +1324,8 @@ render_env$known_truth_overview <- known_truth_overview                 # patch 
 render_env$known_truth_support_sentence <- known_truth_support_sentence   # patch 0143
 render_env$known_truth_structured_bullet <- known_truth_structured_bullet   # patch 0124
 render_env$KTS <- r[["known_truth_structured"]]                         # patch 0124: NULL until committed
+render_env$KTE <- r[["known_truth_product_ranking"]]                    # patch 0176: NULL until committed
+render_env$sigma_level_reading <- sigma_level_reading                   # patch 0176
 render_env$product_table_section <- product_table_section             # patch 0128
 render_env$routing_bullet <- routing_bullet                           # patch 0128
 render_env$PS <- r[["product_summary_census"]]                          # patch 0128

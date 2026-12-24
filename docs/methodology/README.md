@@ -120,7 +120,9 @@ Supporting scripts in `validation/`:
   `scripts/run_estimation.R`, `analysis/master.R` and `scripts/build_readme.R`
   on a small one; on a larger one the published estimates can be compared
   with the parameters that generated the data. `--uv-noise` (patch 0175) adds
-  one-off error to every quantity and leaves the rest of the world unchanged.
+  one-off error to every quantity and leaves the rest of the world unchanged;
+  `add_one_off_error()` (patch 0176) copies a finished world with error of
+  BACI's kind, large in some years and small in the others.
 - `known_truth_stage2.R` (patch 0122) — runs the pipeline on synthetic worlds
   (seeds × shock scales) under five arms — shipped, λ = 0, the true σ at λ
   0.1 and 0, and empirical-Bayes σ (`R/sigma_eb.R`) — and compares the output
@@ -142,7 +144,16 @@ Supporting scripts in `validation/`:
   `opt_tariff`, and what moments built from an annual change times a three-year
   change (`--stage2-moment-window 3`) do about it. Its rule is fixed in the
   script header; `analysis/moment_window_census.R` asks whether BACI's error is
-  of that kind (`stage2_country.md`, "Noise in unit values").
+  of that kind (`stage2_country.md`, "Noise in unit values"). `--gap-share`
+  (patch 0176) thins the smallest exporters, to measure what the rows without
+  four years in a row lose when they are imputed.
+- `known_truth_product_ranking.R` (patch 0176) — do product medians still rank
+  products when unit values carry error of BACI's kind, and what does the flag
+  do to the ranking, in Stage 2 alone and with `--stage1-moment-window 3`? 36
+  goods, 45 importers; the reading is in the script header.
+  `analysis/stage1_prior_census.R` is the real-data counterpart for Stage 1:
+  how much of its prior for a product is noise, from random halves of the
+  importers.
 - `routing_ab.R` (patch 0129) — that A/B, from the tables as they are: every
   cell routed past an inadmissible closed form carries its boundary optimum in
   the `*_hliml_bd` columns, so Step 2's σ and the boundary σ are compared at

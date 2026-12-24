@@ -39,6 +39,17 @@
 # A random walk plus this error gives the annual changes of a unit value a
 # first autocorrelation of -s^2 / (v + 2 s^2) (v the variance of the true
 # change) and none beyond; analysis/moment_window_census.R measures BACI's.
+# (patch 0176) BACI's error is not of one size: it is large in some years and
+# small in the others, and larger for pairs whose prices move more.
+# add_one_off_error() reads a finished noise-free world and writes a copy with
+# error of that kind: one draw per pair and year, shared by the pair's HS6
+# lines, of variance c0 v^power exp(u_g + u_p), v the variance of the pair's
+# own annual price changes, u_g and u_p a product's and a pair's normal
+# deviate; in a share of the pair-years its s.d. is `ratio` times the others'.
+# The defaults reproduce, with gamma at the truth and shock scale 3, how
+# BACI's own sigma moves with the unit-value trim and with annual x three-year
+# products (docs/results/moment_window_census.md; docs/methodology/
+# stage2_country.md, "Noise in unit values").
 #
 # Structure (patch 0123). By default every pair's gamma is an independent
 # draw, ln gamma ~ N(ln 0.7, 0.7^2): no good or importer has systematically
@@ -60,6 +71,27 @@
 
 suppressPackageStartupMessages(library(data.table))
 
+#' (patch 0176) A copy of a noise-free world with one-off error of BACI's kind in its quantities (see the header).
+#' @param src,dst the BACI_* folder of the world and of the copy.
+#' @param c0,power the error's variance is c0 v^power, v the variance of the pair's annual price changes (its product's
+#'   median where fewer than four). @param good_sd,pair_sd s.d. of a product's and a pair's log factor on it.
+#' @param share,ratio in this share of the pair-years the error's s.d. is `ratio` times the others'.
+#' @return invisibly, the pairs: hs4, i, j, v, n, s (the error's s.d.).
+add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 0.17, pair_sd = 0.25, share = 0.15, ratio = 8) {
+  fs <- sort(list.files(src, full.names = TRUE)); if (!length(fs)) stop("no files in ", src)
+  d <- rbindlist(lapply(fs, function(f) { x <- fread(f, colClasses = list(character = "k")); x[, f := basename(f)]; x }))
+  d[, hs4 := substr(formatC(as.integer(k), width = 6, flag = "0"), 1, 4)]; set.seed(seed)
+  y <- d[, .(lp = log(sum(v) / sum(q))), by = .(hs4, i, j, t)]; setorder(y, hs4, i, j, t); y[, `:=`(dv = lp - shift(lp), ok = t - shift(t) == 1L), by = .(hs4, i, j)]
+  v <- y[ok %in% TRUE, .(v = stats::var(dv), n = .N), by = .(hs4, i, j)]; v[n < 4 | !is.finite(v), v := NA]; v[, v := fifelse(is.na(v), stats::median(v, na.rm = TRUE), v), by = hs4]
+  g <- unique(v$hs4); v[, ug := stats::rnorm(length(g), 0, good_sd)[match(hs4, g)]]; v[, s := sqrt(c0 * v^power * exp(ug + stats::rnorm(.N, 0, pair_sd)))]
+  y <- merge(y[, .(hs4, i, j, t)], v[, .(hs4, i, j, s)], by = c("hs4", "i", "j"), all.x = TRUE); y[is.na(s), s := 0]
+  b <- 1 / sqrt(1 - share + share * ratio^2); y[, e := s * b * fifelse(stats::runif(.N) < share, ratio, 1) * stats::rnorm(.N)]
+  d <- merge(d, y[, .(hs4, i, j, t, e)], by = c("hs4", "i", "j", "t"), sort = FALSE); d[, q := pmax(round(q * exp(e), 3), 0.001)]
+  dir.create(dst, recursive = TRUE, showWarnings = FALSE)
+  for (f0 in unique(d$f)) fwrite(d[f == f0, .(t, i, j, k, v, q)], file.path(dst, f0), na = "")
+  invisible(v[, .(hs4, i, j, v, n, s)])
+}
+
 #' Write a synthetic BACI directory and return the true parameters.
 #'
 #' @param out_dir directory to hold the BACI_HS92_Y####_V202601.csv files.
@@ -75,6 +107,8 @@ suppressPackageStartupMessages(library(data.table))
 #'   unstructured world's whole dispersion).
 #' @param uv_noise s.d. of the one-off log error in each HS6 line's quantity
 #'   (patch 0175; 0 = none, the default).
+#' @param lines (patch 0176) the goods and their HS6 lines, a data.table (hs4,
+#'   hs6, uv_rel), in place of the first n_goods of the built-in list.
 #' @return invisibly, list(sigma = (importer, good, sigma_true),
 #'   gamma = (importer, exporter, good, gamma_true)).
 make_synthetic_baci_dir <- function(out_dir,
@@ -84,7 +118,7 @@ make_synthetic_baci_dir <- function(out_dir,
                                     years = 1995:2024, seed = 20261015L,
                                     shock_scale = 1, p_trade = 0.75,
                                     good_sd = 0, importer_sd = 0, within_sd = 0.7,
-                                    uv_noise = 0) {
+                                    uv_noise = 0, lines = NULL) {
   if (!(length(uv_noise) == 1L && is.finite(uv_noise) && uv_noise >= 0)) stop("uv_noise must be one number >= 0")
   set.seed(seed)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -95,6 +129,7 @@ make_synthetic_baci_dir <- function(out_dir,
                         hs6 = c("010110", "010190", "870321", "870322", "270900", "610910", "610990", "847130",
                                 "300490", "720890", "940360", "940350", "851710", "090111", "390110", "640399"),
                         uv_rel = c(1.0, 0.7, 1.0, 1.4, 1.0, 1.0, 0.8, 1.0, 1.0, 1.0, 1.0, 0.9, 1.0, 1.0, 1.0, 1.0))
+  if (!is.null(lines)) { hs6_all <- as.data.table(lines)[, .(hs4, hs6, uv_rel)]; n_goods <- uniqueN(hs6_all$hs4) }   # patch 0176
   goods <- unique(hs6_all$hs4)[seq_len(min(n_goods, uniqueN(hs6_all$hs4)))]
   hs6 <- hs6_all[hs4 %in% goods]
   TT <- length(years)
