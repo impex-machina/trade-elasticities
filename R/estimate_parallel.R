@@ -105,7 +105,8 @@ stage2_worker_fns <- c("estimate_product_fixed_sigma",
                        # with "could not find function" whenever the flag was on, while
                        # single-core runs -- the tests and the known-truth harness -- were fine.
                        ".ridge_cell_scale",
-                       "moment_window_on", "moment_product")   # patch 0175 (read by every cell; default off)
+                       "moment_window_on", "moment_product",   # patch 0175 (read by every cell; default off)
+                       "export_moment_table", "export_moments_of", "optim_ln_gamma")   # patch 0180
 
 #' Provision PSOCK workers for fixed-sigma Stage 2 estimation.
 #'
@@ -125,7 +126,14 @@ stage2_psock_provision <- function(cl, cpp_dir,
   ship <- new.env(parent = emptyenv())
   ship$load_rcpp_objectives <- load_rcpp_objectives
   ship$.s2_cpp_dir <- cpp_dir
-  clusterExport(cl, varlist = c("load_rcpp_objectives", ".s2_cpp_dir"),
+  # (patch 0180) every pass starts new workers, and each compiled the three
+  # objectives again: on a 2% sample minutes of a Windows pass. They now load
+  # what this session has compiled. A worker gets its own copy of the index
+  # Rcpp::sourceCpp() keeps (it rewrites the index, also when it finds what it
+  # needs); the libraries stay where they are. Without a usable build it
+  # compiles, as before.
+  ship$.s2_builds <- list.files(tempdir(), pattern = "^sourceCpp-", full.names = TRUE)
+  clusterExport(cl, varlist = c("load_rcpp_objectives", ".s2_cpp_dir", ".s2_builds"),
                 envir = ship)
   clusterEvalQ(cl, {
     suppressPackageStartupMessages(library(data.table))
@@ -136,7 +144,15 @@ stage2_psock_provision <- function(cl, cpp_dir,
     .het_obj_rcpp_loaded    <- FALSE
     .het_obj_fs_rcpp_loaded <- FALSE
     .het_jac_rcpp_loaded    <- FALSE
+    for (b in .s2_builds) {
+      dir.create(file.path(tempdir(), basename(b)), showWarnings = FALSE)
+      file.copy(file.path(b, "cache.rds"), file.path(tempdir(), basename(b)))
+    }
     load_rcpp_objectives(.s2_cpp_dir)
+    if (!(.het_obj_fs_rcpp_loaded && .het_jac_rcpp_loaded) && length(.s2_builds)) {
+      unlink(file.path(tempdir(), basename(.s2_builds)), recursive = TRUE)
+      load_rcpp_objectives(.s2_cpp_dir)
+    }
   })
   invisible(cl)
 }
@@ -309,7 +325,7 @@ estimate_all_fixed_sigma <- function(cfg, ncores = NULL, prepared_dt = NULL) {
     tmp_dir <- file.path(tempdir(), "het_fixed_sigma")
     dir.create(tmp_dir, showWarnings = FALSE, recursive = TRUE)
     cat(sprintf("  Writing %d product slices to temp dir...\n", n_products))
-    for (g in products) saveRDS(dt_by_product[[g]], file.path(tmp_dir, paste0(g, ".rds")))
+    for (g in products) saveRDS(dt_by_product[[g]], file.path(tmp_dir, paste0(g, ".rds")), compress = FALSE)   # patch 0180: read once and deleted
     rm(dt_by_product); gc()
 
     cl <- makeCluster(ncores)

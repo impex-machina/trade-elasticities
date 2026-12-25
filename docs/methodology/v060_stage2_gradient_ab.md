@@ -146,3 +146,11 @@ undetected. Lessons, now encoded:
 * **Eyes on the full log before pattern-grep:** three separate grep patterns
   missed the decisive lines (prep fingerprints, then the trim vocabulary) —
   twice by pattern, once by `tail` truncation.
+
+## 7. Addendum (patch 0180)
+
+The same gradient with the search in ln γ (`--stage2-gradient log`) reaches the
+optimum in a few dozen steps and leaves no cell to the restart: the diagnosis of
+§4 holds, and the cure was the scale of the search. At the released ridge `log`
+and `numeric` agree; under a weaker one `numeric` stops short in large cells
+(`stage2_country.md`, "The search in ln gamma").

@@ -201,7 +201,7 @@ sigma_update_import <- function(cfg, prepared_dt, gamma_table, floor = 1.02, cei
     assert_forked_results(res, goods, what = "sigma profile (good)")
   } else {
     tmp_dir <- file.path(tempdir(), "het_sigma_update"); dir.create(tmp_dir, showWarnings = FALSE, recursive = TRUE)
-    for (g in goods) saveRDS(list(dt = prepared_dt[good == g], gt = gt[good == g]), file.path(tmp_dir, paste0(g, ".rds")))
+    for (g in goods) saveRDS(list(dt = prepared_dt[good == g], gt = gt[good == g]), file.path(tmp_dir, paste0(g, ".rds")), compress = FALSE)
     cl <- parallel::makeCluster(ncores)
     on.exit({ tryCatch(parallel::stopCluster(cl), error = function(e) NULL); unlink(tmp_dir, recursive = TRUE) }, add = TRUE)
     su_floor <- floor; su_ceiling <- ceiling

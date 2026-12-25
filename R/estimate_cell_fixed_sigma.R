@@ -394,6 +394,26 @@ het_grad_fixed_sigma <- function(d, sigma, imp_Y, imp_X, exp_Y, exp_X, exp_jmap,
   g
 }
 
+#' (patch 0180) L-BFGS-B over ln gamma with the exact gradient, for --stage2-gradient log. Same objective, start and bounds as
+#' the search in gamma. In gamma the exporters of one cell differ in scale by orders of magnitude (the ridge's curvature goes with
+#' 1 / gamma^2), and with finite differences the search stops short of the optimum at both ends, mostly with code 0, once the ridge
+#' is weak. In ln gamma the ridge is a parabola and the scales are alike: a few dozen steps end at the optimum. A search that the
+#' line search gives up on (code 52) is taken up again from its own point, up to three times.
+#' @param start,lower gamma vectors; @param ... the arguments of het_obj_fixed_sigma() after d.
+#' @return optim()'s list with par in gamma; NULL on an error, which the caller treats as a failed fit.
+optim_ln_gamma <- function(start, lower, maxit, ...) {
+  f <- function(x) het_obj_fixed_sigma(exp(x), ...)
+  g <- function(x) { d <- exp(x); het_grad_fixed_sigma(d, ...) * d }
+  lo <- log(lower); x <- pmax(log(start), lo); o <- NULL; n <- c(0L, 0L)
+  for (k in 0:3) {
+    o <- tryCatch(stats::optim(x, f, g, method = "L-BFGS-B", lower = lo, control = list(maxit = maxit, factr = 1e5)), error = function(e) NULL)
+    if (is.null(o)) return(NULL)
+    n <- n + o$counts; if (o$convergence == 0L) break
+    x <- o$par
+  }
+  o$counts <- n; o$par <- pmax(exp(o$par), lower); o
+}
+
 # (patch 0071) ridge curvature per prior form, half-objective units times
 # `factor` (2 under the legacy SE form, 1 otherwise): log lambda/d^2,
 # level lambda/g^2, share lambda/(1+d)^4 (Gauss-Newton: s'(d)^2).
@@ -436,7 +456,8 @@ estimate_importer_product_fixed_sigma <- function(imp_dt, focal_importer,
                                                    all_dt, cfg,
                                                    exporter_dests = NULL,
                                                    exp_lookup = NULL,
-                                                   return_moments = FALSE) {
+                                                   return_moments = FALSE,
+                                                   exp_table = NULL) {   # patch 0180: export_moment_table() of the product
 
   dt <- imp_dt[importer == focal_importer]
   n_exp <- uniqueN(dt$exporter)
@@ -478,6 +499,10 @@ estimate_importer_product_fixed_sigma <- function(imp_dt, focal_importer,
   use_grad <- identical(cfg$stage2_gradient, "analytic") &&
     exists("het_residuals_and_jacobian_fixed_sigma_rcpp", mode = "function")
   grad_fn <- if (use_grad) het_grad_fixed_sigma else NULL
+  # patch 0180: the search in ln gamma with the same exact gradient ("log").
+  in_logs <- identical(cfg$stage2_gradient, "log")
+  if (in_logs && !exists("het_residuals_and_jacobian_fixed_sigma_rcpp", mode = "function"))
+    stop("--stage2-gradient log needs the compiled Jacobian (src/het_obj_fixed_sigma_jacobian_rcpp.cpp)", call. = FALSE)
   # patch 0068/0070: domain of the log-ridge penalty. "all" (v0.7.4 default,
   # and the rule for an absent key) penalizes every coordinate; "legacy"
   # (every release through v0.7.3) penalized only coordinates above 1e-5 and
@@ -641,10 +666,10 @@ estimate_importer_product_fixed_sigma <- function(imp_dt, focal_importer,
   # built; the cell is treated as having none, which nothing it returns uses.
   import_only <- identical(return_moments, "import")
   gv_counts_cell <- c(exporter = 0L, regional = 0L, default = 0L)         # patch 0085
+  export_rows <- function(ex) if (!is.null(exp_table)) export_moments_of(exp_table, ex, focal_importer) else
+    build_export_moments(ex, focal_importer, all_dt, cfg, exp_lookup = exp_lookup)                       # patch 0180
   if (N_tier1 > 0L && !import_only) {
-    exp_mom <- build_export_moments(exporter_order[1:N_tier1],
-                                     focal_importer, all_dt, cfg,
-                                     exp_lookup = exp_lookup)
+    exp_mom <- export_rows(exporter_order[1:N_tier1])
     if (!is.null(exp_mom$gv_counts)) gv_counts_cell <- gv_counts_cell + exp_mom$gv_counts   # patch 0085 (the list is rebuilt below)
     # Align export-side weights with import-side weighting scheme.
     # exp_jmap[m] = j_idx + 2 where j_idx is the position within
@@ -665,8 +690,7 @@ estimate_importer_product_fixed_sigma <- function(imp_dt, focal_importer,
   # construction). Without it gamma_k is identified only through the X3/X4
   # cross-terms and the prior.
   if (ref_moment_on && !import_only) {
-    ref_mom <- tryCatch(build_export_moments(ref_exporter, focal_importer, all_dt, cfg, exp_lookup = exp_lookup),
-                        error = function(e) NULL)
+    ref_mom <- tryCatch(export_rows(ref_exporter), error = function(e) NULL)
     if (!is.null(ref_mom) && !is.null(ref_mom$gv_counts)) gv_counts_cell <- gv_counts_cell + ref_mom$gv_counts   # patch 0085
     if (!is.null(ref_mom) && isTRUE(ref_mom$M == 1L)) {
       exp_mom <- list(exp_Y = c(ref_mom$exp_Y, exp_mom$exp_Y),
@@ -720,7 +744,16 @@ estimate_importer_product_fixed_sigma <- function(imp_dt, focal_importer,
   d_start <- rep(gam_init, J + 1)  # gamma_k + J gamma_j
   lower_bounds <- rep(1e-6, J + 1)
 
-  result_lb <- tryCatch(
+  result_lb <- if (in_logs) optim_ln_gamma(   # patch 0180
+    d_start, lower = lower_bounds, maxit = stage2_maxit,
+    sigma = sigma_val, imp_Y = imp_Y_vec, imp_X = imp_X_mat,
+    exp_Y = exp_mom$exp_Y, exp_X = exp_mom$exp_X, exp_jmap = exp_mom$jmap,
+    exp_sig_V = exp_mom$sig_V, exp_gam_V = exp_mom$gam_V,
+    wt_imp = wt_imp_vec, wt_exp = exp_mom$wt_exp,
+    ln_gamma_prior = ln_gamma_prior, shrinkage_lambda = shrinkage_lambda,
+    paper_exact_eq11 = pe11, ridge_all_coords = ridge_all,
+    prior_form = prior_code, import_constant = imp_const, prior_eps = prior_eps
+  ) else tryCatch(
     optim(par = d_start, fn = het_obj_fixed_sigma, gr = grad_fn,
           method = "L-BFGS-B",
           lower = lower_bounds, upper = rep(Inf, J + 1),
@@ -936,10 +969,6 @@ estimate_product_fixed_sigma <- function(g, dt_g, cfg) {
   # Pre-compute destination counts ONCE for this product
   exporter_dests <- compute_exporter_dest_counts(dt_g)
 
-  # Pre-split per-exporter data ONCE for this product (HS6 perf).
-  # build_export_moments uses this to avoid O(N_exporters) repeated
-  # filtering of dt_g on every cell.
-  exp_lookup <- compute_exporter_lookup(dt_g)
   # (patch 0085) the exporter-specific gamma_V table is subset to this product
   # and keyed on (importer, exporter) once, so each cell's lookups are binary
   # searches rather than scans of the whole previous-pass table.
@@ -948,6 +977,13 @@ estimate_product_fixed_sigma <- function(g, dt_g, cfg) {
     data.table::setkeyv(gvt, c("importer", "exporter"))
     cfg$gamma_V_exporter_lookup <- gvt
   }
+  # (patch 0180) the product's export moments, once for all of its cells. With
+  # cfg$stage2_export_table FALSE every cell builds its own with
+  # build_export_moments(), as through v0.15.0 (the same numbers to the last
+  # bit, some 100 times slower): for validation scripts that replace that
+  # function, and for the test that compares the two.
+  exp_table <- if (identical(cfg[["stage2_export_table"]], FALSE)) NULL else export_moment_table(dt_g, cfg)
+  exp_lookup <- if (is.null(exp_table)) compute_exporter_lookup(dt_g) else NULL   # per-exporter slices for build_export_moments()
   gvres_g <- list()
 
   for (imp in viable) {
@@ -955,7 +991,7 @@ estimate_product_fixed_sigma <- function(g, dt_g, cfg) {
     est <- tryCatch(
       estimate_importer_product_fixed_sigma(dt_g, imp, dt_g, cfg,
                                              exporter_dests = exporter_dests,
-                                             exp_lookup = exp_lookup),
+                                             exp_lookup = exp_lookup, exp_table = exp_table),
       error = function(e) cell_failure(paste0("error: ", conditionMessage(e))))
     if (inherits(est, "cell_failure")) {
       failures_g[[length(failures_g) + 1L]] <- list(importer=imp, good=g, reason=est$reason)
