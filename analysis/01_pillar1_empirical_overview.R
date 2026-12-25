@@ -79,10 +79,10 @@ if ("sigma_source" %in% names(s2)) {
   # `sigma_source != "estimated"`: on a v0.12.0 table, where a cell's own sigma is
   # labelled "updated_import_shrunk", that is 99.9% of rows, and the line reported
   # the first such row's sigma -- some cell's update -- as "the fallback sigma".
-  own <- sigma_is_cell_specific(s2$sigma_source)
+  own <- sigma_is_cell_specific(s2$sigma_source) | s2$sigma_source %in% "updated_product"   # patch 0179: a product's sigma is not the one level
   if (any(!own)) {
     lv <- sort(unique(signif(s2$sigma[!own], 10)))
-    fb_note <- sprintf(" [%.1f%% of rows carry the level / fallback sigma (%s); median over rows with a cell-specific sigma %s]",
+    fb_note <- sprintf(" [%.1f%% of rows carry the level / fallback sigma (%s); median over the other rows %s]",
                        100 * mean(!own), paste(sprintf("%.4f", utils::head(lv, 3L)), collapse = " / "),
                        if (any(own)) sprintf("%.3f", median(s2$sigma[own], na.rm = TRUE)) else "n/a")
   }

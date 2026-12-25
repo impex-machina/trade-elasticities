@@ -218,6 +218,40 @@ sigma_update_import <- function(cfg, prepared_dt, gamma_table, floor = 1.02, cei
   out
 }
 
+#' (patch 0179) What the solved sigmas are pulled toward, and how far: one sigma per cell shrunk toward the common level
+#' ("cell", every release through v0.15.0), one number for all ("level"), or one per product ("product").
+#'
+#' On annual x three-year products a cell's own sigma does not carry over from one period to the next, and a product's
+#' does (analysis/sigma_product_census.R; docs/methodology/stage2_country.md, "One sigma, one per product, or one per
+#' cell?"). Under "product" every cell of a product takes
+#'   1 + exp(L + w (m - L)),   w = n / (n + K),
+#' with m the median of ln(sigma - 1) over the product's n solved cells and L the median over all solved cells. K, from the
+#' census, is the number of solved importers at which a product's own value and the common level count alike. A product
+#' without a solved cell takes the level, 1 + exp(L), as every cell does under "level".
+#' @param prof the profile: importer, good, sigma, status ("ok" where the cell was solved).
+#' @param target "cell", "level" or "product"; @param shrink_b the half-window reliability B ("cell"); @param product_k K ("product").
+#' @return list(target, level, b_full, by_good = good, n, own, weight, sigma (NULL under "cell"), sigma = one value per row of prof).
+sigma_targets <- function(prof, target = "cell", shrink_b = NA_real_, product_k = NA_real_) {
+  if (!target %in% c("cell", "level", "product")) stop("sigma_targets(): target must be 'cell', 'level' or 'product'")
+  ok <- prof$status == "ok" & is.finite(prof$sigma) & prof$sigma > 1; if (!any(ok)) stop("sigma_targets(): no cell with a solved sigma")
+  y <- rep(NA_real_, nrow(prof)); y[ok] <- log(prof$sigma[ok] - 1); L <- stats::median(y[ok]); level <- 1 + exp(L)
+  if (target == "cell") {
+    if (!is.finite(shrink_b)) stop("sigma_targets(): target 'cell' needs shrink_b")
+    b <- 2 * shrink_b / (1 + shrink_b); return(list(target = target, level = level, b_full = b, by_good = NULL, sigma = ifelse(ok, 1 + exp(L + b * (y - L)), level)))
+  }
+  if (target == "product" && !(is.finite(product_k) && product_k >= 0)) stop("sigma_targets(): target 'product' needs product_k, a number >= 0")
+  g <- as.character(prof$good); bg <- data.table::data.table(good = g[ok], y = y[ok])[, .(n = .N, m = stats::median(y)), by = good]
+  bg[, weight := if (target == "product") n / (n + product_k) else 0][, `:=`(own = 1 + exp(m), sigma = 1 + exp(L + weight * (m - L)))][, m := NULL]
+  data.table::setcolorder(bg, c("good", "n", "own", "weight", "sigma")); data.table::setorder(bg, good)
+  tg <- list(target = target, level = level, b_full = NA_real_, by_good = bg); tg$sigma <- sigma_target_of(g, tg)$sigma; tg
+}
+
+#' The sigma and the label of cells under the "level" and "product" targets, by their good.
+sigma_target_of <- function(good, tg) {
+  m <- match(as.character(good), tg$by_good$good); own <- tg$target == "product" & !is.na(m)
+  data.table::data.table(sigma = ifelse(own, tg$by_good$sigma[m], tg$level), sigma_source = ifelse(own, "updated_product", "updated_level"))
+}
+
 #' (patch 0177) Sigma on its own track: one run's sigma beside another run's gammas.
 #'
 #' The published gammas come from products of annual changes, which hold one-off quantity error; so did the sigma solved
@@ -228,16 +262,17 @@ sigma_update_import <- function(cfg, prepared_dt, gamma_table, floor = 1.02, cei
 #' recomputed at the new sigma (recompute_opt_tariff()). The sigma a row's gamma was estimated at stays in `sigma_gamma`.
 #' @param tab a published Stage-2b table; @param prof the sigma run's <prefix>_sigma_update_pass1.csv.
 #' @param shrink_b half-window reliability B; NULL takes the run's own shrunk sigma and level.
-#' @return list(table, level, b_full, cells = one row per cell, tariff = recompute_opt_tariff()'s summary).
-apply_sigma_track <- function(tab, prof, shrink_b = NULL) {
+#' @param target,product_k (patch 0179) "level" or "product" in place of a sigma per cell: sigma_targets().
+#' @return list(table, level, b_full, cells = one row per cell, tariff = recompute_opt_tariff()'s summary, by_good).
+apply_sigma_track <- function(tab, prof, shrink_b = NULL, target = "cell", product_k = NA_real_) {
   t <- data.table::copy(data.table::as.data.table(tab)); p <- data.table::copy(data.table::as.data.table(prof))
   miss <- c(setdiff(c("importer", "good", "sigma", "sigma_source", "sigma_update"), names(t)), setdiff(c("importer", "good", "sigma", "status", "sigma_shrunk"), names(p)))
   if (length(miss)) stop("apply_sigma_track(): missing columns: ", paste(unique(miss), collapse = ", "))
   k <- function(d) paste(as.character(as.integer(d$importer)), as.character(as.integer(d$good)), sep = "\r"); kt <- k(t); kp <- k(p)
   if (anyDuplicated(kp)) stop("apply_sigma_track(): the sigma run has more than one row for a cell")
   ok <- p$status == "ok"; if (!any(ok)) stop("apply_sigma_track(): the sigma run updated no cell")
-  L <- stats::median(log(p$sigma[ok] - 1)); b <- NA_real_
-  if (is.null(shrink_b)) {
+  L <- stats::median(log(p$sigma[ok] - 1)); b <- NA_real_; tg <- NULL
+  if (target != "cell") { p[, good := as.character(as.integer(good))]; tg <- sigma_targets(p, target, product_k = product_k); level <- tg$level; s <- tg$sigma } else if (is.null(shrink_b)) {
     level <- unique(p$sigma_shrunk[!ok]); if (!length(level)) level <- 1 + exp(L)
     if (length(level) != 1L || !is.finite(level) || abs(level - (1 + exp(L))) > 1e-6 * level) stop("apply_sigma_track(): the sigma run is not shrunk toward one level; pass --shrink")
     s <- p$sigma_shrunk
@@ -245,10 +280,14 @@ apply_sigma_track <- function(tab, prof, shrink_b = NULL) {
   } else { b <- 2 * shrink_b / (1 + shrink_b); level <- 1 + exp(L); s <- ifelse(ok, 1 + exp(L + b * (log(p$sigma - 1) - L)), level) }
   m <- match(kt, kp); hit <- !is.na(m) & ok[m]; hit[is.na(hit)] <- FALSE
   data.table::set(t, j = "sigma_gamma", value = as.numeric(t$sigma))
-  data.table::set(t, j = "sigma", value = ifelse(hit, s[m], level))
   data.table::set(t, j = "sigma_update", value = ifelse(hit, p$sigma[m], NA_real_))
-  src <- as.character(t$sigma_source); src[hit] <- "updated_import_shrunk"; src[!hit & src %in% c("updated_import_shrunk", "updated_import", "estimated")] <- "updated_level"
+  if (is.null(tg)) {
+    data.table::set(t, j = "sigma", value = ifelse(hit, s[m], level))
+    src <- as.character(t$sigma_source); src[hit] <- "updated_import_shrunk"; src[!hit & src %in% c("updated_import_shrunk", "updated_import", "estimated")] <- "updated_level"
+  } else {                                                  # patch 0179: every cell of the table, fallback cells included
+    v <- sigma_target_of(as.integer(t$good), tg); data.table::set(t, j = "sigma", value = v$sigma); src <- v$sigma_source
+  }
   data.table::set(t, j = "sigma_source", value = src)
   ot <- recompute_opt_tariff(t)
-  list(table = t, level = level, b_full = b, cells = unique(t[, .(importer, good, sigma, sigma_gamma, sigma_source)]), tariff = ot)
+  list(table = t, level = level, b_full = b, cells = unique(t[, .(importer, good, sigma, sigma_gamma, sigma_source)]), tariff = ot, by_good = if (is.null(tg)) NULL else tg$by_good)
 }

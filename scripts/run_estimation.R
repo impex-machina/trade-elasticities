@@ -126,7 +126,9 @@ cat(sprintf("  Stage-2b prior rows: %s\n", if (is.null(opts$stage2b_prior_source
 cat(sprintf("  Stage-2 trim: %s\n", if (is.null(opts[["stage2_trim"]])) "v2" else opts[["stage2_trim"]]))   # patch 0083; absent == v2 since v0.9.0 (patch 0116: the header said legacy)
 cat(sprintf("  Stage-2 sigma update: %s%s%s\n", opts$stage2_sigma_update_mode,   # patch 0152
             if (identical(opts$stage2_sigma_update_mode, "import")) sprintf(" (passes: %d, scope: %s, floor 1.02, cap = --stage1-sigma-cap)", as.integer(opts$stage2_sigma_update_passes), opts$stage2_sigma_update_scope) else "",
-            if (identical(opts$stage2_sigma_update_mode, "import") && !is.null(opts$stage2_sigma_shrink_b) && is.finite(opts$stage2_sigma_shrink_b) && opts$stage2_sigma_shrink_b > 0)
+            if (identical(opts$stage2_sigma_update_mode, "import") && !is.null(opts$stage2_sigma_target) && opts$stage2_sigma_target != "cell")   # patch 0179
+              sprintf(" | target: %s", if (opts$stage2_sigma_target == "level") "one sigma for every cell" else sprintf("one sigma per good, weight n / (n + %g) against the level", opts$stage2_sigma_product_k))
+            else if (identical(opts$stage2_sigma_update_mode, "import") && !is.null(opts$stage2_sigma_shrink_b) && is.finite(opts$stage2_sigma_shrink_b) && opts$stage2_sigma_shrink_b > 0)
               sprintf(" | shrink: B = %.3f (half-window), b_full = %.3f", opts$stage2_sigma_shrink_b, 2 * opts$stage2_sigma_shrink_b / (1 + opts$stage2_sigma_shrink_b))
             else if (identical(opts$stage2_sigma_update_mode, "import")) " | shrink: off" else ""))   # patch 0154/0155
 if (isTRUE(opts$stage2_sigma_only)) cat("  Stops at sigma:   --stage2-sigma-only (no table is written)\n")   # patch 0177
@@ -846,6 +848,12 @@ if (should_run("2b", opts, paths)) {
     if (identical(opts$stage2_sigma_update_mode, "import")) {
       su_passes <- as.integer(opts$stage2_sigma_update_passes %||% 1L)
       su_b <- if (is.null(opts$stage2_sigma_shrink_b) || !is.finite(opts$stage2_sigma_shrink_b) || opts$stage2_sigma_shrink_b <= 0) NA_real_ else opts$stage2_sigma_shrink_b   # patch 0154/0155: 0 = off
+      # (patch 0179) --stage2-sigma-target: 'level' and 'product' set one sigma for every cell, or one per good, in place
+      # of a shrunk sigma per cell (sigma_targets() in R/sigma_update.R); --stage2-sigma-shrink is then not read.
+      su_target <- if (is.null(opts$stage2_sigma_target)) "cell" else opts$stage2_sigma_target
+      su_k <- if (is.null(opts$stage2_sigma_product_k)) NA_real_ else as.numeric(opts$stage2_sigma_product_k)
+      if (su_target != "cell") su_b <- NA_real_
+      su_pulled <- is.finite(su_b) || su_target != "cell"   # the cells' sigmas are pulled toward something: the level is the fallback
       prefix_country <- run_record_base(config_2b)
       if (gv_passes == 1L) rotate_pass_records(prefix_country, 1L)
       saveRDS(finalize_saved_output(country_results), paste0(out_base_country, sprintf("_fixed_sigma_pass%d.rds", gv_passes)))
@@ -892,6 +900,20 @@ if (should_run("2b", opts, paths)) {
           config_2b$sigma_fallback <- level_sigma; config_2b$sigma_V_default <- level_sigma
           if (!identical(su_trim_tail, "on")) config_2b$stage2_trim_sigma <- FALSE   # patch 0167: no sigma tail on the shrunk sigma
         }
+        su_tg <- NULL; su_prod <- list(products_own = NA_integer_, product_weight_p50 = NA_real_, product_sigma_p10 = NA_real_, product_sigma_p50 = NA_real_, product_sigma_p90 = NA_real_)
+        if (su_target != "cell" && nrow(ok)) {   # patch 0179
+          su_tg <- sigma_targets(prof, su_target, product_k = su_k); level_sigma <- su_tg$level; prof[, sigma_shrunk := su_tg$sigma]
+          cat(sprintf("  target: %s | level %.3f, the median over %s solved cells\n", if (su_target == "level") "one sigma for every cell" else "one sigma per good", level_sigma, format(nrow(ok), big.mark = ",")))
+          if (su_target == "product") {
+            q <- stats::quantile(su_tg$by_good$sigma, c(0.1, 0.5, 0.9), names = FALSE)
+            su_prod <- list(products_own = nrow(su_tg$by_good), product_weight_p50 = stats::median(su_tg$by_good$weight), product_sigma_p10 = q[1], product_sigma_p50 = q[2], product_sigma_p90 = q[3])
+            fwrite(su_tg$by_good, paste0(out_base_country, sprintf("_sigma_by_product_pass%d.csv", u)))
+            cat(sprintf("  %s of %s goods have a solved cell; median weight of their own sigma %.2f (n / (n + %g)); their sigma at the 10th, 50th and 90th percentile %.2f / %.2f / %.2f\n", format(su_prod$products_own, big.mark = ","),
+                        format(uniqueN(prof$good), big.mark = ","), su_prod$product_weight_p50, su_k, q[1], q[2], q[3]))
+          }
+          config_2b$sigma_fallback <- level_sigma; config_2b$sigma_V_default <- level_sigma
+          if (!identical(su_trim_tail, "on")) config_2b$stage2_trim_sigma <- FALSE
+        }
         fwrite(prof, paste0(out_base_country, sprintf("_sigma_update_pass%d.csv", u)))
         # (patch 0177) --stage2-sigma-only: a run made for its sigma ends here. The profile (one row per cell, the
         # shrunk sigma beside the unshrunk one) and its pass log are on disk; scripts/apply_sigma_track.R sets them
@@ -899,14 +921,19 @@ if (should_run("2b", opts, paths)) {
         if (isTRUE(opts$stage2_sigma_only) && u == su_passes) {
           fwrite(data.table(update_pass = u, cells_profiled = nrow(prof), cells_updated = nrow(ok), at_floor = sum(prof$status == "floor"), at_cap = sum(prof$status == "ceiling"),
                             sigma_median_before = median(prof$sigma_before), sigma_median_after = median(ok$sigma), shrink_b_half = su_b, shrink_b_full = b_full, level_sigma = level_sigma,
-                            moment_window = if (moment_window_on(config_2b)) 3L else 1L, gamma_v_passes = gv_passes),
+                            moment_window = if (moment_window_on(config_2b)) 3L else 1L, gamma_v_passes = gv_passes,
+                            sigma_target = su_target, sigma_product_k = su_k, as.data.table(su_prod)),   # patch 0179
                  paste0(out_base_country, "_sigma_update_passes.csv"))
           cat("\n========== SIGMA ONLY: PIPELINE EXITING ==========\n")
           cat(sprintf("  Sigma by cell: %s\n", paste0(out_base_country, sprintf("_sigma_update_pass%d.csv", u))))
           quit(save = "no", status = 0L)
         }
         if (nrow(ok)) {
-          upd <- if (is.finite(su_b)) prof[, .(importer = as.character(importer), good = as.character(good), sigma = sigma_shrunk,
+          upd <- if (!is.null(su_tg)) {   # patch 0179: every cell of the panel and every cell Stage 1 gave a sigma, by its good
+            ck <- function(d) if (is.null(d) || !nrow(d)) NULL else unique(data.table(importer = as.character(d$importer), good = as.character(d$good)))
+            ac <- unique(rbind(ck(dt_country), ck(prof), ck(config_2b$sigma_lookup))); v <- sigma_target_of(ac$good, su_tg)
+            data.table(ac, sigma = v$sigma, sigma_source_new = v$sigma_source)
+          } else if (is.finite(su_b)) prof[, .(importer = as.character(importer), good = as.character(good), sigma = sigma_shrunk,
                                                sigma_source_new = fifelse(status == "ok", "updated_import_shrunk", "updated_level"))]
                  else ok[, .(importer = as.character(importer), good = as.character(good), sigma, sigma_source_new = "updated_import")]
           upd_prof <- upd   # the profiled cells (Stage 2a's re-run under 2a2b takes its region medians from these)
@@ -954,14 +981,14 @@ if (should_run("2b", opts, paths)) {
           rmap_u <- build_region_map()
           upd_r <- data.table::copy(upd_prof)[, region := assign_regions(as.integer(importer), rmap_u)]   # patch 0167: the profiled cells
           regional_sigma_u <- upd_r[, .(sigma = median(sigma, na.rm = TRUE)), by = .(importer = region, good)]
-          level_u <- if (is.finite(su_b)) level_sigma else median(upd_prof$sigma)
+          level_u <- if (su_pulled) level_sigma else median(upd_prof$sigma)
           cfg_2a <- config_regional
           cfg_2a$shrinkage_lambda <- opts$stage2a_lambda %||% 0.05; cfg_2a$ridge_scale <- "none"; cfg_2a$shrinkage_priors <- feenstra_priors
           cfg_2a$sigma_lookup <- regional_sigma_u; cfg_2a$sigma_V_lookup <- regional_sigma_u
           cfg_2a$sigma_fallback <- level_u; cfg_2a$sigma_V_default <- level_u; cfg_2a$sigma_start <- level_u
           cfg_2a$gamma_V_default <- stage2a_gamma_v_default(sigma_clean, feenstra_gamma_clean, config$stage2a_gamma_v_default)
           cfg_2a$gamma_start <- cfg_2a$gamma_V_default; cfg_2a$gamma_V_lookup <- NULL
-          if (is.finite(su_b) && !identical(su_trim_tail, "on")) cfg_2a$stage2_trim_sigma <- FALSE   # patch 0167: region medians of the shrunk sigma
+          if (su_pulled && !identical(su_trim_tail, "on")) cfg_2a$stage2_trim_sigma <- FALSE   # patch 0167: region medians of the shrunk sigma
           rotate_pass_records(run_record_base(cfg_2a), u)
           regional_results_u <- estimate_all_fixed_sigma(cfg_2a, ncores = ncores, prepared_dt = dt_regional)
           saveRDS(finalize_saved_output(regional_results_u), paste0(out_base_regional, sprintf("_fixed_sigma_sigmaupd%d.rds", u)))
@@ -989,7 +1016,8 @@ if (should_run("2b", opts, paths)) {
                                                      scope = su_scope, prior_median_before = prior_med_before, prior_median_after = prior_med_after, stage2a_rows = n_reg_u,   # patch 0161
                                                      unprofiled = su_unprof, cells_unprofiled_level = n_unprof_level,   # patch 0167
                                                      trim_sigma_tail = !identical(config_2b$stage2_trim_sigma, FALSE),                                                 # patch 0167
-                                                     sigma_median_shrunk = if (is.finite(su_b)) median(prof[status == "ok", sigma_shrunk]) else NA_real_,
+                                                     sigma_median_shrunk = if (su_pulled) median(prof[status == "ok", sigma_shrunk]) else NA_real_,
+                                                     moment_window = if (moment_window_on(config_2b)) 3L else 1L, gamma_v_passes = gv_passes, sigma_target = su_target, sigma_product_k = su_k, as.data.table(su_prod),   # patch 0179
                                                      tier1_rows = step[["n"]], abs_dlng_p50 = step[["p50"]], abs_dlng_p90 = step[["p90"]], abs_dlng_max = step[["max"]])
         if (!is.null(cont)) refresh_continuation_passes(cont, su_log[[length(su_log)]])   # patch 0169
         rotate_pass_records(prefix_country, gv_passes + u)
@@ -1129,8 +1157,9 @@ if (should_run("2b", opts, paths)) {
                 format(ssc$estimated, big.mark = ","), format(ssc$fallback_no_estimate, big.mark = ","),
                 format(ssc$fallback_sigma_edge, big.mark = ","), format(ssc$fallback_sigma_pole, big.mark = ","),
                 if (!is.null(sigma_updated_cells) && nrow(sigma_updated_cells))
-                  sprintf(" | updated_import %s | updated_import_shrunk %s | updated_level %s", format(ssc$updated_import, big.mark = ","),
-                          format(ssc$updated_import_shrunk, big.mark = ","), format(ssc$updated_level, big.mark = ",")) else ""))
+                  sprintf(" | updated_import %s | updated_import_shrunk %s | updated_level %s%s", format(ssc$updated_import, big.mark = ","),
+                          format(ssc$updated_import_shrunk, big.mark = ","), format(ssc$updated_level, big.mark = ","),
+                          if (ssc$updated_product > 0L) sprintf(" | updated_product %s", format(ssc$updated_product, big.mark = ",")) else "") else ""))   # patch 0179
     saveRDS(finalize_saved_output(country_results), country_file)
     # (patch 0163) the config the FINAL Stage-2b pass ran under: after the sigma
     # update its sigma_V default is the level sigma and, under scope 2a2b, its

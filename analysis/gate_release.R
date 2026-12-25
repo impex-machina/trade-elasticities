@@ -38,7 +38,12 @@
 # 0167) and the update is shrunk, an unprofiled cell whose Stage-1 label is
 # 'estimated' carries the level and 'updated_level' instead; a log without the
 # column (v0.12.0-v0.12.1) is read under the old rule. A run with no sigma tail
-# in its trim has no 'sigma_lo' rows, which H7 accepts as it is.
+# in its trim has no 'sigma_lo' rows, which H7 accepts as it is. (patch 0179)
+# When the log's `sigma_target` says 'level' or 'product' (--stage2-sigma-target),
+# every row carries the level and 'updated_level', or its good's sigma and
+# 'updated_product', rebuilt from the profile with the log's K
+# (sigma_targets() in R/sigma_update.R). A table that scripts/apply_sigma_track.R
+# wrote is read the same way, with --update-log <out>_sigma_track.csv.
 # Report: headline medians, fallback sigma and share, |d ln gamma| by sigma
 # source on shared directly estimated rows, the pass log.
 #
@@ -114,6 +119,7 @@ if (!update_mode) {
     level <- if ("level_sigma" %in% names(ul)) ul$level_sigma else NA_real_
     kp <- paste(prof$importer, prof$good, sep = "\r"); kr <- paste(rec$importer, rec$good, sep = "\r")
     mp <- match(kr, kp); st <- prof$status[mp]; su <- prof$sigma[mp]
+    tgt <- if ("sigma_target" %in% names(ul)) as.character(ul$sigma_target) else "cell"   # patch 0179
     shrunk <- is.finite(b_full)
     Lv <- if (shrunk) log(level - 1) else NA_real_
     exp_sigma <- rep(NA_real_, nrow(rec)); exp_src <- rep(NA_character_, nrow(rec))
@@ -128,9 +134,13 @@ if (!update_mode) {
     exp_sigma[np] <- ifelse(s1_lab[np] == "estimated", s1_sig[np], if (shrunk) level else fb); exp_src[np] <- s1_lab[np]
     unprof_level <- shrunk && "unprofiled" %in% names(ul) && identical(as.character(ul$unprofiled), "level")   # patch 0167
     if (unprof_level) { npe <- np & s1_lab == "estimated"; exp_sigma[npe] <- level; exp_src[npe] <- "updated_level" }
+    if (tgt != "cell") {   # patch 0179: one sigma for every cell, or one per good
+      tg <- sigma_targets(prof, tgt, product_k = as.numeric(ul$sigma_product_k)); v <- sigma_target_of(rec$good, tg); exp_sigma <- v$sigma; exp_src <- v$sigma_source
+      if (!close(tg$level, level)) fail("H4", sprintf("the update log's level %.6f is not the median of the profile's solved cells, %.6f", level, tg$level))
+    }
     bad4 <- sum(!close(new$sigma, exp_sigma))
     if (bad4 > 0L) fail("H4", sprintf("%s rows carry a sigma the sigma update's rules do not imply (%s; level %.6f, b_full %s)", format(bad4, big.mark = ","),
-                                     if (shrunk) "shrunk profile on ok cells, the level elsewhere" else "the unshrunk profile on ok cells", level, format(b_full)))
+                                     if (tgt == "level") "the level in every cell" else if (tgt == "product") "one sigma per good" else if (shrunk) "shrunk profile on ok cells, the level elsewhere" else "the unshrunk profile on ok cells", level, format(b_full)))
     bad5 <- sum(exp_src != "estimated" & new$sigma_robust %in% TRUE)
     if (bad5 > 0L) fail("H5", sprintf("%s rows without a Stage-1 sigma publish sigma_robust TRUE", format(bad5, big.mark = ",")))
     bad6 <- sum(new$sigma_source != exp_src) + sum(new$sigma_source_stage1 != s1_lab)
@@ -139,8 +149,11 @@ if (!update_mode) {
   }
   srcp <- new[is.na(if ("trim_reason" %in% names(new)) new$trim_reason else rep(NA, nrow(new)))]
   L <- c(L, "", "## Sigma (the update, patch 0152-0155)", "",
-         if (!is.na(ulog_p) && file.exists(ulog_p)) sprintf("- update pass %d: %s cells profiled, %s updated, %d at the floor, %d at the cap; level sigma %s; B %s, b_full %s.", ul$update_pass,
-                 format(ul$cells_profiled, big.mark = ","), format(ul$cells_updated, big.mark = ","), ul$at_floor, ul$at_cap, format(ul$level_sigma, digits = 5), format(ul$shrink_b_half), format(ul$shrink_b_full)) else "- no update log given.",
+         if (!is.na(ulog_p) && file.exists(ulog_p)) sprintf("- update pass %d: %s cells profiled, %s updated, %d at the floor, %d at the cap; level sigma %s; %s.", ul$update_pass,
+                 format(ul$cells_profiled, big.mark = ","), format(ul$cells_updated, big.mark = ","), ul$at_floor, ul$at_cap, format(ul$level_sigma, digits = 5),
+                 if ("sigma_target" %in% names(ul) && identical(as.character(ul$sigma_target), "level")) "that level in every cell" else if ("sigma_target" %in% names(ul) && identical(as.character(ul$sigma_target), "product"))   # patch 0179
+                   sprintf("one sigma per good, n / (n + %g) of its own (%s goods; 10th, 50th and 90th percentile %.2f / %.2f / %.2f)", ul$sigma_product_k, format(ul$products_own, big.mark = ","), ul$product_sigma_p10, ul$product_sigma_p50, ul$product_sigma_p90)
+                 else sprintf("B %s, b_full %s", format(ul$shrink_b_half), format(ul$shrink_b_full))) else "- no update log given.",
          sprintf("- published rows by source: %s.", paste(sprintf("%s %s", names(table(srcp$sigma_source)), format(as.integer(table(srcp$sigma_source)), big.mark = ",")), collapse = ", ")),
          sprintf("- published rows by Stage-1 source: %s.", paste(sprintf("%s %s", names(table(srcp$sigma_source_stage1)), format(as.integer(table(srcp$sigma_source_stage1)), big.mark = ",")), collapse = ", ")),
          sprintf("- old table: fallback sigma %.4f on %.1f%% of published rows.", as.numeric(names(which.max(table(oldp$sigma)))), 100 * max(table(oldp$sigma)) / nrow(oldp)))
