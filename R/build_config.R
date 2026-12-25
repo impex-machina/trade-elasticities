@@ -107,6 +107,8 @@ build_config <- function(opts) {
     stage2_sigma_update_passes = opts$stage2_sigma_update_passes %||% 1L,   # patch 0152
     stage2_sigma_update_scope = opts$stage2_sigma_update_scope %||% "2b",   # patch 0152
     stage2_sigma_shrink_b = opts$stage2_sigma_shrink_b %||% NA_real_,         # patch 0154
+    stage2_sigma_target = opts$stage2_sigma_target %||% "cell",             # patch 0179: absent == every release
+    stage2_sigma_product_k = opts$stage2_sigma_product_k %||% NA_real_,     # patch 0179
     stage2_sigma_edge = opts$stage2_sigma_edge %||% "fallback",           # patch 0087: v0.9.0 default (publish = <= v0.8.3)
     stage2_reference_rule = opts$stage2_reference_rule %||% "periods_value",   # patch 0105: absent == every release
     stage2_moment_window = opts$stage2_moment_window %||% 1L,         # patch 0175: absent or 1 == every release (annual x annual)

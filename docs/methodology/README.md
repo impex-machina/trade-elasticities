@@ -170,6 +170,10 @@ Supporting scripts in `validation/`:
   products do not differ in σ: how large the product differences are that the
   σ update finds all the same (`stage2_country.md`, "One σ, one per product, or
   one per cell?"). The question on BACI: `analysis/sigma_product_census.R`.
+- `known_truth_sigma_target.R` (patch 0179) — three worlds whose products do
+  differ in σ: one number, one per product and one per cell, during the
+  estimation and set in the finished table (`stage2_country.md`, "One σ per
+  product: the options").
 - `routing_ab.R` (patch 0129) — that A/B, from the tables as they are: every
   cell routed past an inadmissible closed form carries its boundary optimum in
   the `*_hliml_bd` columns, so Step 2's σ and the boundary σ are compared at

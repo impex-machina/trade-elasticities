@@ -109,6 +109,9 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
 #'   (patch 0175; 0 = none, the default).
 #' @param lines (patch 0176) the goods and their HS6 lines, a data.table (hs4,
 #'   hs6, uv_rel), in place of the first n_goods of the built-in list.
+#' @param sigma_good_sd (patch 0179) s.d. of a good's effect on ln(sigma - 1),
+#'   shared by all of its importers (0 = none, the default: sigma differs by
+#'   cell around one level).
 #' @return invisibly, list(sigma = (importer, good, sigma_true),
 #'   gamma = (importer, exporter, good, gamma_true)).
 make_synthetic_baci_dir <- function(out_dir,
@@ -118,7 +121,7 @@ make_synthetic_baci_dir <- function(out_dir,
                                     years = 1995:2024, seed = 20261015L,
                                     shock_scale = 1, p_trade = 0.75,
                                     good_sd = 0, importer_sd = 0, within_sd = 0.7,
-                                    uv_noise = 0, lines = NULL) {
+                                    uv_noise = 0, lines = NULL, sigma_good_sd = 0) {
   if (!(length(uv_noise) == 1L && is.finite(uv_noise) && uv_noise >= 0)) stop("uv_noise must be one number >= 0")
   set.seed(seed)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -144,9 +147,16 @@ make_synthetic_baci_dir <- function(out_dir,
     if (importer_sd > 0) i_eff[] <- stats::rnorm(length(countries), 0, importer_sd)
     assign(".Random.seed", main_state, envir = .GlobalEnv)
   }
+  s_eff <- stats::setNames(rep(0, length(goods)), goods)
+  if (sigma_good_sd > 0) {                             # patch 0179; separate stream, as the structure's
+    main_state <- get(".Random.seed", envir = .GlobalEnv)
+    set.seed(seed + 23003L); s_eff[] <- stats::rnorm(length(goods), 0, sigma_good_sd)
+    assign(".Random.seed", main_state, envir = .GlobalEnv)
+  }
   for (g in goods) {
     for (I in countries) {
       sig <- 1.6 + rlnorm(1, log(1.2), 0.5)            # sigma_Ig > 1
+      if (sigma_good_sd > 0) sig <- 1 + (sig - 1) * exp(s_eff[[g]])
       EI  <- exp(rnorm(1, 8, 1))                        # expenditure on g in I
       ex  <- setdiff(countries, I)
       ex  <- ex[runif(length(ex)) < p_trade]
@@ -212,7 +222,7 @@ make_synthetic_baci_dir <- function(out_dir,
                 meta = list(seed = seed, shock_scale = shock_scale, n_goods = length(goods),
                             countries = countries, years = range(years), n_hs6_rows = nrow(d),
                             good_sd = good_sd, importer_sd = importer_sd, within_sd = within_sd, uv_noise = uv_noise,
-                            good_effects = g_eff, importer_effects = i_eff))
+                            good_effects = g_eff, importer_effects = i_eff, sigma_good_sd = sigma_good_sd, sigma_good_effects = s_eff))
   invisible(truth)
 }
 

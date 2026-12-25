@@ -152,7 +152,8 @@ attach_sigma_source <- function(dt, source, col = "sigma_source") {
 # --stage2-sigma-update import; the Stage-1 label of such a cell is kept in
 # sigma_source_stage1.
 .sigma_source_levels <- c("estimated", "fallback_no_estimate", "fallback_sigma_edge", "fallback_sigma_pole", "updated_import",
-                          "updated_import_shrunk", "updated_level")   # patch 0154: shrunk toward the level / set to the level
+                          "updated_import_shrunk", "updated_level",   # patch 0154: shrunk toward the level / set to the level
+                          "updated_product")                          # patch 0179: the product's sigma (--stage2-sigma-target product)
 
 
 #' The sigma-pole rule (patch 0099, experiment flag; default "none").

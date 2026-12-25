@@ -405,6 +405,7 @@ stage2b_summary$sigma_update <- list(
   n_shrunk       = sum(.su_src == "updated_import_shrunk"),
   n_unshrunk     = sum(.su_src == "updated_import"),
   n_level        = sum(.su_src == "updated_level"),
+  n_product      = sum(.su_src == "updated_product"),   # patch 0179: one sigma per good
   n_stage1       = sum(.su_src == "estimated"),
   n_fallback     = sum(startsWith(.su_src, "fallback_")),
   denominator    = nrow(stage2b_dt),
@@ -416,7 +417,10 @@ stage2b_summary$sigma_update <- list(
   # re-run, the unprofiled-cell rule and how many cells it set to the level, the sigma tail of the trim
   scope = .gs("scope"), prior_median_before = .g("prior_median_before"), prior_median_after = .g("prior_median_after"),
   stage2a_rows = .g("stage2a_rows"), unprofiled = .gs("unprofiled"), cells_unprofiled_level = .g("cells_unprofiled_level"),
-  trim_sigma_tail = .gs("trim_sigma_tail")
+  trim_sigma_tail = .gs("trim_sigma_tail"),
+  # (patch 0179) what the solved sigmas were pulled toward (NA in a log that predates it: one per cell)
+  target = .gs("sigma_target"), product_k = .g("sigma_product_k"), products_own = .g("products_own"),
+  product_sigma_p10 = .g("product_sigma_p10"), product_sigma_p50 = .g("product_sigma_p50"), product_sigma_p90 = .g("product_sigma_p90")
 )
 rm(.su_src, .su_log, .su, .g, .gs)
 

@@ -24,6 +24,13 @@
 #      product in the other window, its weight fitted in the same way.
 #   3. Importers, described: the median over an importer's cells of the
 #      deviations from their products.
+#   4. (patch 0179) K, for --stage2-sigma-target product. A product's own sigma
+#      enters with weight n / (n + K), n its solved cells; K is the number of
+#      cells at which it and the level count alike. The part of the medians'
+#      variance that does not carry over is put down to 1 / n, the part that
+#      does is their covariance: K for a window = (V_early + V_late - 2 C) /
+#      (mean 1/n_early + mean 1/n_late) / C, and half of that for the full
+#      period, which holds twice the years.
 #
 # RULE (fixed 2026-12-24, before it was run on any BACI window): sigma goes by
 # product if the product medians reproduce (Spearman at least 0.50, the bar of
@@ -67,6 +74,12 @@ spc_across_importers <- function(e, l, min_cells = 10L, halves = 200L, seed = 20
   mean(r, na.rm = TRUE)
 }
 
+#' (patch 0179) K of the weight n / (n + K), for one window and for the full period; NA where the medians do not carry over.
+spc_k <- function(m) {
+  cv <- if (nrow(m) < 5L) NA_real_ else cov(m$m_e, m$m_l); if (!isTRUE(cv > 0)) return(list(window = NA_real_, full = NA_real_))
+  k <- max(0, (var(m$m_e) + var(m$m_l) - 2 * cv) / (mean(1 / m$n_e) + mean(1 / m$n_l)) / cv); list(window = k, full = k / 2)
+}
+
 #' Absolute errors of the three predictors, every product left out of its own fit.
 spc_predict <- function(e, l, min_cells = 10L) {
   m <- spc_products(e, l, min_cells); if (nrow(m) < 5L) return(data.table()); cc <- merge(e, l, by = c("importer", "good"), suffixes = c("_e", "_l"))
@@ -97,7 +110,7 @@ spc_census <- function(e, l, min_cells = 10L, boot, B = 2000L) {
   pp <- unique(d[, .(good, direction, med_level, med_product)]); gp <- spc_boot_mean(pp$med_level, pp$med_product, pp$good, B)
   ga <- boot(d$level, d$product, d$good, B = B, seed = 20261015L); dc <- d[both == TRUE]; gc <- boot(dc$product, dc$cell, dc$good, B = B, seed = 20261015L)
   by_product <- isTRUE(r$spearman >= 0.5) && isTRUE(gp$gain > 0) && isTRUE(gp$lo > 0); by_cell <- by_product && isTRUE(gc$gain > 0) && isTRUE(gc$lo > 0)
-  list(reproduce = r, across_importers = spc_across_importers(e, l, min_cells), importers = spc_importers(e, l, min_cells), cells = list(early = nrow(e), late = nrow(l)), level = list(early = 1 + exp(median(e$y)), late = 1 + exp(median(l$y))),
+  list(reproduce = r, k = spc_k(m), across_importers = spc_across_importers(e, l, min_cells), importers = spc_importers(e, l, min_cells), cells = list(early = nrow(e), late = nrow(l)), level = list(early = 1 + exp(median(e$y)), late = 1 + exp(median(l$y))),
        errors = list(products_level = mean(pp$med_level), products_product = mean(pp$med_product), level = median(d$level), product = median(d$product), level_common = median(dc$level), product_common = median(dc$product), cell_common = median(dc$cell)), b = mean(d[, .(b = b[1]), by = .(good, direction)]$b), w = mean(d[, .(w = w[1]), by = .(good, direction)]$w),
        gain_product = gp, gain_product_over_cells = ga, gain_cell = gc, products = m[], reading = if (by_cell) "BY PRODUCT AND CELL" else if (by_product) "BY PRODUCT" else "ONE NUMBER")
 }
@@ -112,6 +125,7 @@ spc_md <- function(x, meta) {
     sprintf("| the product's and the cell's own (weight of its own %s) | -- | -- | %s |", f(x$w, 2), f(x$errors$cell_common)), "",
     sprintf("Gain of the product over one number, products resampled: %s for product medians, %s for single cells. Of the cell over its product: %s.", ci(x$gain_product), ci(x$gain_product_over_cells), ci(x$gain_cell)), "",
     sprintf("The products' sigma, mean of the two periods, at the 10th, 50th and 90th percentile: %s, %s and %s (unshrunk). Importers, deviations from the product median: Spearman %s over %d importers (described).", f(q[1], 2), f(q[2], 2), f(q[3], 2), f(x$importers$spearman, 2), x$importers$importers), "",
+    if (is.finite(x$k$full)) c(sprintf("K, for `--stage2-sigma-target product` (patch 0179): %s for one of these windows, **%s for the full period**. A product with n solved cells then takes n / (n + K) of its own sigma and the rest from the level: %s with 50 cells, %s with 150.", f(x$k$window, 1), f(x$k$full, 1), f(50 / (50 + x$k$full), 2), f(150 / (150 + x$k$full), 2)), ""),
     "What moves a product's estimate alike in both periods reproduces as well. In worlds whose products do not differ in sigma the update finds next to no difference under these moments, and a large one with products of annual changes (`docs/results/known_truth_sigma_by_product.md`).")
 }
 
@@ -127,6 +141,6 @@ if (sys.nframe() == 0L) {
   meta <- list(script = "analysis/sigma_product_census.R", early = de, late = dl, min_cells = k, git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"))
   for (p in c(json, md)) dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE)
   write_json(c(list(meta = meta), x), json, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null"); writeLines(enc2utf8(spc_md(x, meta)), md, useBytes = TRUE)
-  cat(sprintf("sigma by product: %s | product medians between periods %.2f [%.2f, %.2f] over %d products, across importers %.2f | product medians' error: one number %.3f, the product's %.3f, gain %.3f [%.3f, %.3f] | single cells: gain %.4f [%.4f, %.4f], the cell's own on top %.4f [%.4f, %.4f] -> %s\n", x$reading, x$reproduce$spearman, x$reproduce$lo, x$reproduce$hi, x$reproduce$products, x$across_importers,
-              x$errors$products_level, x$errors$products_product, x$gain_product$gain, x$gain_product$lo, x$gain_product$hi, x$gain_product_over_cells$gain, x$gain_product_over_cells$lo, x$gain_product_over_cells$hi, x$gain_cell$gain, x$gain_cell$lo, x$gain_cell$hi, md))
+  cat(sprintf("sigma by product: %s | product medians between periods %.2f [%.2f, %.2f] over %d products, across importers %.2f | product medians' error: one number %.3f, the product's %.3f, gain %.3f [%.3f, %.3f] | single cells: gain %.4f [%.4f, %.4f], the cell's own on top %.4f [%.4f, %.4f] | K for the full period %.1f -> %s\n", x$reading, x$reproduce$spearman, x$reproduce$lo, x$reproduce$hi, x$reproduce$products, x$across_importers,
+              x$errors$products_level, x$errors$products_product, x$gain_product$gain, x$gain_product$lo, x$gain_product$hi, x$gain_product_over_cells$gain, x$gain_product_over_cells$lo, x$gain_product_over_cells$hi, x$gain_cell$gain, x$gain_cell$lo, x$gain_cell$hi, x$k$full, md))
 }

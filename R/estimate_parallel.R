@@ -172,6 +172,7 @@ stage2_psock_provision <- function(cl, cpp_dir,
             "stage2_export_moment",                                   # patch 0110
             "stage2_sigma_update_mode", "stage2_sigma_update_passes", "stage2_sigma_update_scope",   # patch 0152
             "stage2_sigma_shrink_b",                                  # patch 0154
+            "stage2_sigma_target", "stage2_sigma_product_k",          # patch 0179
             "tier1_min_dests",                                        # patch 0159
             "stage2_moment_window",                                   # patch 0175
             "ridge_scale", "ridge_tau2",                              # patch 0134 (0132's flags)
