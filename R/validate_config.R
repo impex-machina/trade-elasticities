@@ -66,8 +66,8 @@ validate_config <- function(cfg) {
     stop("exporter_weight must be 'trade_value', 'uniform' or 'bw_sum', got: ", cfg$exporter_weight)
   }
   if (!is.null(cfg$stage2_gradient) &&
-      !cfg$stage2_gradient %in% c("numeric", "analytic")) {
-    stop("stage2_gradient must be 'numeric' or 'analytic', got: ", cfg$stage2_gradient)
+      !cfg$stage2_gradient %in% c("numeric", "analytic", "log")) {
+    stop("stage2_gradient must be 'numeric', 'analytic' or 'log', got: ", cfg$stage2_gradient)
   }
   if (!is.null(cfg$stage2_se) &&
       !cfg$stage2_se %in% c("legacy", "posterior", "sandwich")) {

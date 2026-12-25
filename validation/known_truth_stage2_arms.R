@@ -122,6 +122,7 @@ tr_gam <- data.table::copy(truth$gamma)[, `:=`(importer = as.character(importer)
 
 arm_cfg <- function(arm) {
   cfg <- config_2b
+  cfg$stage2_export_table <- FALSE   # patch 0180: some arms swap build_export_moments(); let every cell call it
   if (arm %in% c("H")) { cfg$tier1_min_dests <- .Machine$integer.max; cfg$stage2_ref_export_moment <- "on" }
   if (arm %in% c("B")) { cfg$tier1_min_dests <- .Machine$integer.max; cfg$stage2_ref_export_moment <- "off" }
   if (arm %in% c("D")) { cfg$tier1_min_dests <- .Machine$integer.max; cfg$stage2_ref_export_moment <- "on" }

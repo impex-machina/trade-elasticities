@@ -174,6 +174,10 @@ Supporting scripts in `validation/`:
   differ in σ: one number, one per product and one per cell, during the
   estimation and set in the finished table (`stage2_country.md`, "One σ per
   product: the options").
+- `known_truth_stage2_search.R` (patch 0180) — Stage 2's search in γ and in
+  ln γ: one pass on identical inputs, in cells of about 10 and about 40
+  exporters, and whole runs against the truth (`stage2_country.md`, "The search
+  in ln gamma"). The same comparison on BACI: `analysis/stage2_search_census.R`.
 - `routing_ab.R` (patch 0129) — that A/B, from the tables as they are: every
   cell routed past an inadmissible closed form carries its boundary optimum in
   the `*_hliml_bd` columns, so Step 2's σ and the boundary σ are compared at

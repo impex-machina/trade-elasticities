@@ -312,6 +312,70 @@ build_export_moments <- function(exporter_order, focal_importer, all_dt, cfg,
 }
 
 
+#' (patch 0180) build_export_moments() for every pair of a product at once.
+#'
+#' build_export_moments() reads one exporter's flows for one focal importer at a
+#' time, some 25 ms a row, and that was most of a Stage-2 pass. What a row needs
+#' is one of only two reference destinations per exporter -- its largest, or its
+#' second largest where the focal importer is the largest -- so the rows of a
+#' whole product come from one join. Same selections in the same order, same
+#' formulas, weighted.mean() on the same numbers: identical() to the function
+#' above on every pair (tests/testthat/test-stage2-speed-0180.R).
+#'
+#' @param dt_g one product's prepared panel; @param cfg as for build_export_moments().
+#' @return list(rows = row numbers by importer, exporter, Y, X, sig_V, gam_V, src), read by export_moments_of().
+export_moment_table <- function(dt_g, cfg) {
+  win <- moment_window_on(cfg); need <- c(if (win) c("lp_win", "ls_exp_win"), if (identical(cfg$bw_lag, "raw")) "cusval_lag")
+  if (!all(need %in% names(dt_g))) stop("export_moment_table() needs the column(s) ", paste(setdiff(need, names(dt_g)), collapse = ", "), " prepare_data() attaches")
+  panel_t <- (if (is.null(cfg$stage2_export_period_count)) "panel" else cfg$stage2_export_period_count) == "panel" && "period_count" %in% names(dt_g)
+  # an exporter's destinations by value, in the order they appear; which.max() takes the first of equals, as there
+  dest <- dt_g[, .(v = sum(cusval, na.rm = TRUE)), by = .(exporter, importer)]
+  top <- dest[, { k <- which.max(v); .(n_dest = .N, r1 = importer[k], r2 = if (.N > 1L) importer[-k][which.max(v[-k])] else importer[NA_integer_]) }, by = exporter]
+  pair <- top[dest, on = "exporter"][n_dest >= cfg$min_destinations, .(exporter, importer, ref_dest = data.table::fifelse(importer == r1, r2, r1))][!is.na(ref_dest)]
+  none <- list(rows = list(), exporter = dt_g$exporter[0L], Y = numeric(0), X = matrix(numeric(0), 0L, 9L), sig_V = numeric(0), gam_V = numeric(0), src = character(0))
+  if (!nrow(pair)) return(none)
+  x <- dt_g[, c("exporter", "importer", "t", "cusval", "lp_dif", "ls_exp_dif", need, if (panel_t) "period_count"), with = FALSE]; data.table::setkeyv(x, c("exporter", "importer", "t"))
+  if (identical(cfg$bw_lag, "calendar")) {                  # last calendar year's value within the pair, before any row is dropped
+    n <- nrow(x); p <- c(NA_integer_, seq_len(n - 1L)); x[, cusval_lag := ifelse(exporter == exporter[p] & importer == importer[p] & t - 1L == t[p], cusval[p], NA_real_)]
+  }
+  ref <- x[, .(exporter, ref_dest = importer, t, ref_lp_exp = lp_dif, ref_ls_exp = ls_exp_dif)]; if (win) ref[, `:=`(ref_lp_win = x$lp_win, ref_ls_win = x$ls_exp_win)]
+  x <- pair[x, on = c("exporter", "importer"), nomatch = NULL]; x <- ref[x, on = c("exporter", "ref_dest", "t")]
+  x <- x[!is.na(ref_lp_exp) & !is.na(ref_ls_exp) & !is.na(lp_dif) & !is.na(ls_exp_dif)]; if (!nrow(x)) return(none)
+  if (!win) x[, `:=`(exp_y = (lp_dif - ref_lp_exp)^2, exp_x1 = ls_exp_dif^2, exp_x2 = ls_exp_dif * lp_dif, exp_x3 = ref_ls_exp^2, exp_x4 = ref_ls_exp * lp_dif, exp_x5 = ref_ls_exp * ref_lp_exp,
+                     exp_x6 = ls_exp_dif * ref_lp_exp, exp_x7 = ls_exp_dif * ref_ls_exp, exp_x8 = ref_lp_exp^2, exp_x9 = ref_lp_exp * lp_dif)]
+  else {
+    x[, `:=`(exp_y  = moment_product(lp_dif - ref_lp_exp, lp_dif - ref_lp_exp, lp_win - ref_lp_win, lp_win - ref_lp_win), exp_x1 = moment_product(ls_exp_dif, ls_exp_dif, ls_exp_win, ls_exp_win),
+             exp_x2 = moment_product(ls_exp_dif, lp_dif, ls_exp_win, lp_win), exp_x3 = moment_product(ref_ls_exp, ref_ls_exp, ref_ls_win, ref_ls_win), exp_x4 = moment_product(ref_ls_exp, lp_dif, ref_ls_win, lp_win),
+             exp_x5 = moment_product(ref_ls_exp, ref_lp_exp, ref_ls_win, ref_lp_win), exp_x6 = moment_product(ls_exp_dif, ref_lp_exp, ls_exp_win, ref_lp_win), exp_x7 = moment_product(ls_exp_dif, ref_ls_exp, ls_exp_win, ref_ls_win),
+             exp_x8 = moment_product(ref_lp_exp, ref_lp_exp, ref_lp_win, ref_lp_win), exp_x9 = moment_product(ref_lp_exp, lp_dif, ref_lp_win, lp_win))]
+    x <- x[!is.na(exp_x1) & !is.na(exp_x3)]
+  }
+  x <- x[!is.na(exp_y)]; if (!nrow(x)) return(none)
+  if (!identical(cfg$bw_lag, "calendar") && !identical(cfg$bw_lag, "raw")) x[, cusval_lag := data.table::shift(cusval, 1L), by = .(exporter, importer)]
+  if (panel_t) x[, pd_e := period_count[1L], by = .(exporter, importer)] else x[, pd_e := .N, by = .(exporter, importer)]
+  x[, bw_w_e := bw_weight(cusval, cusval_lag, pd_e)]
+  # stats::weighted.mean() behind a name of its own: data.table would replace it by a grouped sum that differs in the last bit
+  wm <- function(v, w) stats::weighted.mean(v, w = w, na.rm = TRUE)
+  m <- x[, c(.(ref_dest = ref_dest[1L]), lapply(.SD, wm, w = bw_w_e)), by = .(exporter, importer), .SDcols = c("exp_y", paste0("exp_x", 1:9))]
+  # the reference destination's sigma and gamma: the tables' first match, else the default
+  g <- dt_g$good[1]; take <- function(tab, col, lower) { s <- tab[good == g]; v <- s[[col]][match(m$ref_dest, s$importer)]; ifelse(!is.na(v) & v > lower, v, NA_real_) }
+  sig <- if (is.null(cfg$sigma_V_lookup)) rep(NA_real_, nrow(m)) else take(cfg$sigma_V_lookup, "sigma", 1)
+  gx <- rep(NA_real_, nrow(m)); gr <- if (is.null(cfg$gamma_V_lookup)) gx else take(cfg$gamma_V_lookup, "gamma", 0)
+  if (!is.null(cfg$gamma_V_exporter_lookup)) { v <- cfg$gamma_V_exporter_lookup[.(as.character(m$ref_dest), as.character(m$exporter)), gamma, mult = "first", nomatch = NA]; gx <- ifelse(!is.na(v) & v > 0, v, NA_real_) }
+  X <- as.matrix(m[, paste0("exp_x", 1:9), with = FALSE]); dimnames(X) <- NULL
+  list(rows = split(seq_len(nrow(m)), as.character(m$importer)), exporter = m$exporter, Y = m$exp_y, X = X, sig_V = ifelse(is.na(sig), cfg$sigma_V_default, sig),
+       gam_V = ifelse(!is.na(gx), gx, ifelse(!is.na(gr), gr, cfg$gamma_V_default)), src = ifelse(!is.na(gx), "exporter", ifelse(!is.na(gr), "regional", "default")))
+}
+
+#' The list build_export_moments() returns for one focal importer, from export_moment_table().
+export_moments_of <- function(tab, exporter_order, focal_importer) {
+  r <- tab$rows[[as.character(focal_importer)]]; k <- if (is.null(r)) rep(NA_integer_, length(exporter_order)) else r[match(exporter_order, tab$exporter[r])]; j <- which(!is.na(k)); k <- k[j]; M <- length(k)
+  if (!M) return(list(exp_Y = numeric(0), exp_X = matrix(nrow = 0, ncol = 9), jmap = integer(0), sig_V = numeric(0), gam_V = numeric(0), wt_exp = numeric(0), M = 0L))
+  list(exp_Y = tab$Y[k], exp_X = tab$X[k, , drop = FALSE], jmap = j + 2L, sig_V = tab$sig_V[k], gam_V = tab$gam_V[k], wt_exp = rep(1, M), M = M,
+       gv_counts = c(exporter = sum(tab$src[k] == "exporter"), regional = sum(tab$src[k] == "regional"), default = sum(tab$src[k] == "default")))
+}
+
+
 #' Pre-split a product-level data.table by exporter.
 #'
 #' Constructs a named list of per-exporter data.table slices. Passing this

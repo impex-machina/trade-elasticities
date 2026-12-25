@@ -238,9 +238,15 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
       c("--stage2-gradient"),
       type = "character", default = "numeric",
       help = paste("Stage 2 L-BFGS-B gradient: 'numeric' (optim's finite",
-                   "differences; reproduces v0.5.x Stage 2b bit-for-bit) or",
-                   "'analytic' (exact gradient from the Rcpp Jacobian).",
-                   "Default: %default"),
+                   "differences; reproduces v0.5.x Stage 2b bit-for-bit),",
+                   "'analytic' (exact gradient from the Rcpp Jacobian) or",
+                   "'log' (patch 0180: the exact gradient, and the search in",
+                   "ln gamma, where all exporters have the same scale). At the",
+                   "released ridge 'numeric' and 'log' agree. Under a weaker",
+                   "one 'numeric' stops short of the optimum in large cells and",
+                   "takes some 100 times as long",
+                   "(docs/methodology/stage2_country.md, \"The search in ln",
+                   "gamma\"). Default: %default"),
       metavar = "MODE"
     ),
     optparse::make_option(
@@ -476,8 +482,8 @@ validate_cli_opts <- function(opts, parser = NULL) {
     fail(sprintf("--exporter-weight must be 'trade_value', 'uniform' or 'bw_sum', got: '%s'",
                  opts$exporter_weight))
   }
-  if (!opts$stage2_gradient %in% c("numeric", "analytic")) {
-    fail(sprintf("--stage2-gradient must be 'numeric' or 'analytic', got: '%s'",
+  if (!opts$stage2_gradient %in% c("numeric", "analytic", "log")) {
+    fail(sprintf("--stage2-gradient must be 'numeric', 'analytic' or 'log', got: '%s'",
                  opts$stage2_gradient))
   }
   if (!opts$stage2_se %in% c("legacy", "posterior", "sandwich")) {
