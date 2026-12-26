@@ -225,7 +225,7 @@ and switching would have moved the fallback σ only from 2.473 to 2.486.
 > on 2010–2024 (2% sample) correlate at 0.60 for γ and 0.50 for `opt_tariff` (reproduces;
 > `docs/results/product_window_census.md`). Release gate PASS (`docs/results/gate_v0160.md`); the run is
 > `rc/v0.16.0rc1/out_U/` on S3 (about 50 minutes on the box). `--defaults-of v0.15.0` gives the earlier
-> settings. Data revision: `<fill>`. **v0.15.0 remains available pinned at revision
+> settings. Data revision: `0486ccd87c49c9bc27b2448e1e14ab265396430d`. **v0.15.0 remains available pinned at revision
 > `f6989f1d15442b957a3d28e371854cf935dc6e08`.**
 >
 > **v0.15.0 (2026-12-22).** One Stage-2b session that continues the v0.13.0 run again from its second
