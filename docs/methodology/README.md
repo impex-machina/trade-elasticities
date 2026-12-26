@@ -178,6 +178,11 @@ Supporting scripts in `validation/`:
   ln γ: one pass on identical inputs, in cells of about 10 and about 40
   exporters, and whole runs against the truth (`stage2_country.md`, "The search
   in ln gamma"). The same comparison on BACI: `analysis/stage2_search_census.R`.
+- `known_truth_release.R` (patch 0182) — v0.16.0's settings from end to end in
+  the worlds of `known_truth_sigma_target.R`, with error of BACI's kind and
+  without it, beside v0.15.0's: the numbers of the README's *At known truth*
+  (`stage2_country.md`, "The defaults since v0.16.0"). The harnesses above it
+  run with `--defaults-of v0.15.0`, the configuration they were written for.
 - `../../analysis/sigma_cepii_check.R` (patch 0181) — products' σ against CEPII's
   tariff-based elasticities: whether what differs between products can be read as
   substitution (`../next_session_queue.md`, (e), step 13).

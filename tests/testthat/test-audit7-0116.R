@@ -165,7 +165,7 @@ test_that("A9: pin_manifest_revision.R rewrites only the URLs, in rehash_manifes
   expect_true(any(grepl("names v0.11.0 \\(", out)), info = paste(out, collapse = "\n"))
 })
 
-test_that("README phrases (0116): provenance shares, the headline sigma note, coverage, the convergence clause", {
+test_that("README phrases (0116): provenance shares, coverage, the convergence clause", {
   path <- file.path(.a7_root(), "scripts", "build_readme.R"); skip_if_not(file.exists(path))
   env <- new.env()
   for (e in parse(path, keep.source = FALSE)) {          # every top-level `name <- function(...)`, nothing else
@@ -179,10 +179,6 @@ test_that("README phrases (0116): provenance shares, the headline sigma note, co
   expect_match(lead, "2.0% of the full universe (20 cells)", fixed = TRUE)
   expect_match(tail, "the remaining 35.0% (350 cells) return no estimate", fixed = TRUE)
   expect_false(grepl("the rest fall", paste(lead, tail)))
-  s2 <- list(sigma_median = 2.4728, sigma_provenance = list(fallback_value = 2.4728, n_fallback = 41L, denominator = 100L))
-  expect_match(env$headline_sigma_note(s2), "41.0% of rows carry it", fixed = TRUE)
-  s2$sigma_median <- 2.6
-  expect_identical(env$headline_sigma_note(s2), "")
   p2 <- list(tier1a = list(
     list(sigma_true = 2, omega_true = 0.3, sigma_cov = 0.97, sigma_cov_hliml = 0.96),
     list(sigma_true = 5, omega_true = 3,   sigma_cov = 0.736, sigma_cov_hliml = 0.687),

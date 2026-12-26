@@ -15,8 +15,8 @@
 #   4. analysis/product_summary.R: a carry of a carry keeps the measurement's
 #      date and rev, and --carried-release names the configuration the rows
 #      were measured on and says they were not re-measured;
-#   5. scripts/build_readme.R's v0.13.0 phrases: the v0.13.0 wording on a
-#      summary with the new fields, the v0.12.x wording without them;
+#   5. scripts/build_readme.R: the scope of gamma_se_total and the threshold
+#      phrase (the other phrases of that release left with patch 0182);
 #   6. the card: v0.13.0 on top, <fill> before the upload and the hub oid after,
 #      v0.12.1 pinned; the manifest ships the refresh log; one tag.
 # ============================================================================
@@ -37,11 +37,11 @@
 }
 .r130_rd <- function(...) paste(readLines(file.path(.r130_root(), ...), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
 
-test_that("CLI: two gamma_V refreshes by default; the runner's absent defaults agree", {
+test_that("CLI: the refreshes' default and what the runner takes for an absent option", {
   src_dir <- locate_source_dir(); source(file.path(src_dir, "parse_cli.R"), local = TRUE)
   td <- tempfile("te_r130c_"); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   base <- c("--data", td, "--out-dir", td)
-  expect_identical(parse_cli(args = base)$stage2_gamma_v_refresh, 8L)   # patch 0169: a cap of 8 under the stop rule
+  expect_identical(parse_cli(args = base)$stage2_gamma_v_refresh, 12L)   # patch 0169: a cap under the stop rule, of 8; of 12 since 0182
   expect_identical(parse_cli(args = c(base, "--stage2-gamma-v-refresh", "1"))$stage2_gamma_v_refresh, 1L)
   expect_identical(parse_cli(args = c(base, "--stage2-gamma-v-refresh", "0"))$stage2_gamma_v_refresh, 0L)
   run <- .r130_rd("scripts", "run_estimation.R")
@@ -149,43 +149,11 @@ test_that("product table: a carry of a carry keeps the measurement; --carried-re
   expect_false(identical(.r130_run(c(base, "--carry-reproducibility", "--carried-release", "0.12"))$status, 0L))
 })
 
-test_that("README phrases: the v0.13.0 wording on a summary with the new fields, the v0.12.x wording without", {
+test_that("README phrases: no standard error for an updated sigma, and the threshold phrase", {
   skip_if_not_installed("jsonlite")
   e <- .r130_fns("scripts/build_readme.R")
-  prov <- list(fallback_value = 2.6779, n_fallback = 56071, n_cap = 0, denominator = 6841382)
-  su12 <- list(present = TRUE, n_shrunk = 6621807, n_unshrunk = 0, n_level = 147071, n_stage1 = 4646, n_fallback = 56071, denominator = 6829595,
-               cells_profiled = 211313, cells_updated = 199857, at_floor = 61, at_cap = 11395, level_sigma = 2.6779, shrink_b_half = 0.146, shrink_b_full = 0.2548)
-  su13 <- modifyList(su12, list(n_shrunk = 6630683, n_level = 154628, n_stage1 = 0, denominator = 6841382, cells_updated = 199888, at_floor = 42, at_cap = 11383,
-                                scope = "2a2b", unprofiled = "level", cells_unprofiled_level = 1545, trim_sigma_tail = "FALSE", prior_median_after = 0.770))
-  gvr <- list(present = TRUE, n_refresh = 2, steps = list(list(refresh = 1, share_rows_gt_1pct = 0.179, share_cells_tariff_gt_1pct = 0.403),
-                                                          list(refresh = 2, share_rows_gt_1pct = 0.058, share_cells_tariff_gt_1pct = 0.137)),
-              resid = list(n_filled = 4992802, denominator = 6841382, p50 = 8.56e-05, p90 = 0.00413, p99 = 0.0876, share_lt_1e2 = 0.942))
-  s12 <- list(sigma_provenance = prov, sigma_update = su12, sigma_robust = list(robust = 0))
-  s13 <- list(sigma_provenance = prov, sigma_update = su13, gamma_v_refresh = gvr, sigma_robust = list(robust = 0))
-  # v0.13.0
-  expect_match(e$overview_update_tail(s13), "since v0.13.0 Stage 2a is re-run at that σ and Stage 2b then runs at it three times, the last two", fixed = TRUE)
-  expect_match(e$overview_2a_tail(s13), "the published Stage 2a is re-estimated at the region medians of the updated σ", fixed = TRUE)
-  rows13 <- e$sigma_rows_sentence(s13)
-  expect_match(rows13, "the 1,545 cells with a Stage-1 σ and no fitted exporter", fixed = TRUE)
-  expect_match(rows13, "so no row keeps a Stage-1 σ.", fixed = TRUE)
-  expect_match(rows13, "(11,383 and 42 of 211,313 profiled cells)", fixed = TRUE)
-  g13 <- e$gvr_row_tail(s13)
-  expect_match(g13, "the last of two γ_V refreshes", fixed = TRUE)
-  expect_match(g13, "filled on 4,992,802 rows, median 8.6e-05, p90 0.0041, p99 0.088, below 0.01 on 94.2%", fixed = TRUE)
-  expect_match(g13, "the first moved 17.9% of directly estimated rows by more than 1% and the `opt_tariff` of 40.3% of cells, the second 5.8% and 13.7%", fixed = TRUE)
-  expect_match(e$trim_sigma_tail_sentence(s13, list(sigma_cap = 50)), "lies in [1.54, 4.96] by construction", fixed = TRUE)
-  expect_match(e$estimated_gloss(s13), "no row of this release is `estimated`", fixed = TRUE)
-  expect_match(e$updated_level_gloss(s13), "since v0.13.0", fixed = TRUE)
+  s13 <- list(sigma_update = list(present = TRUE, n_shrunk = 10, n_stage1 = 0, denominator = 11), sigma_robust = list(robust = 0))
   expect_match(e$se_total_scope(s13, "bullet"), "since v0.13.0 no row keeps a Stage-1 σ", fixed = TRUE)
-  expect_match(e$se_total_row_tail(s13), "since v0.13.0 no row keeps a Stage-1 σ", fixed = TRUE)
-  expect_match(e$level_sigma_sentence(s13), "since v0.13.0 also to the 1,545 cells", fixed = TRUE)
-  expect_match(e$sigma_row_pass_tail(s13), "followed by two γ_V refreshes; see `gamma_v_resid`", fixed = TRUE)
-  # v0.12.x: the earlier wording, nothing about v0.13.0
-  for (f in c("overview_update_tail", "overview_2a_tail", "sigma_rows_sentence", "gvr_row_tail", "estimated_gloss", "updated_level_gloss", "sigma_row_pass_tail"))
-    expect_false(grepl("v0.13.0", e[[f]](s12), fixed = TRUE), info = f)
-  expect_identical(e$trim_sigma_tail_sentence(s12, list(sigma_cap = 50)), "")
-  expect_match(e$sigma_rows_sentence(s12), "and 0.1% keep a Stage-1 σ (cells with a Stage-1 σ and no fitted exporter", fixed = TRUE)
-  expect_match(e$se_total_row_tail(s12), "the 0.1% of rows that keep a Stage-1 σ", fixed = TRUE)
   # the threshold phrase: the full-data census when there is one, the 2% one otherwise
   sub <- list(trim_grid = list(curve = list(list(threshold = "1.5", median_sigma = 3.2149), list(threshold = "2", median_sigma = 2.7479),
                                             list(threshold = "3", median_sigma = 2.4988), list(threshold = "off", median_sigma = 2.2860)),
@@ -202,12 +170,6 @@ test_that("README phrases: the v0.13.0 wording on a summary with the new fields,
   ph2 <- e$uv_threshold_phrase(NULL, sub)
   expect_match(ph2, "on the 2% subsample, with γ held at its final values, the median updated σ is 2.29 untrimmed, 2.50 at 3, 2.75 at the shipped 2 and 3.21 at 1.5", fixed = TRUE)
   expect_match(ph2, "(`docs/results/sigma_update_sensitivity_census.md`)", fixed = TRUE)
-  # the template calls the phrases
-  tpl <- .r130_rd("README.template.md")
-  for (s in c("{{overview_2a_tail(r$stage2b)}}", "{{overview_update_tail(r$stage2b)}}", "{{sigma_rows_sentence(r$stage2b)}}", "{{gvr_row_tail(r$stage2b, SUSC_FULL)}}",
-              "{{trim_sigma_tail_sentence(r$stage2b, r$stage1)}}", "{{updated_level_gloss(r$stage2b)}}", "{{estimated_gloss(r$stage2b)}}",
-              "{{profile_method_phrase(SUSC)}}", "{{uv_threshold_phrase(SUSC_TRIM, SUSC)}}"))   # patch 0169: the census each phrase reads
-    expect_true(grepl(s, tpl, fixed = TRUE), info = s)
   expect_true(grepl("{{uv_threshold_phrase(SUSC_TRIM, SUSC, detail = TRUE)}}", .r130_rd("docs", "known_limitations_record.template.md"), fixed = TRUE))
 })
 

@@ -373,6 +373,10 @@ sigma_cap_value <- if ("sigma_capped" %in% names(stage1) && any(stage1$sigma_cap
   max(stage1$sigma[stage1$sigma_capped %in% TRUE], na.rm = TRUE) else max(stage2b_dt$sigma, na.rm = TRUE)
 .sig_spikes <- stage2b_dt[sigma < sigma_cap_value - 1e-3, .N, by = sigma][order(-N)]
 sigma_fallback_value <- .sig_spikes$sigma[1]
+# (patch 0182) With one sigma per product (v0.16.0 on) the most common value is the product with the most rows. The one
+# level is then the sigma the passes ran at, in sigma_gamma, the same on every row.
+if (all(c("sigma_gamma", "sigma_source") %in% names(stage2b_dt)) && any(stage2b_dt$sigma_source %in% "updated_product") &&
+    data.table::uniqueN(stage2b_dt$sigma_gamma) == 1L) sigma_fallback_value <- stage2b_dt$sigma_gamma[1]
 stopifnot(sigma_fallback_value > 1, sigma_fallback_value < sigma_cap_value)
 # (patch 0121) n_fallback from the sigma_source column where the table has it
 # (v0.10.1+): the value spike also counts the rows of an ESTIMATED cell whose
@@ -398,6 +402,10 @@ rm(.sig_spikes, sigma_cap_value, sigma_fallback_value, .n_fb)
 .su_src <- if ("sigma_source" %in% names(stage2b_dt)) stage2b_dt$sigma_source else rep("estimated", nrow(stage2b_dt))
 .su_log <- file.path(DERIVED_S2B, "baci_hs92_v202601_elast_country_hs4_sigma_update_passes.csv")
 .su <- if (file.exists(.su_log)) { u <- data.table::fread(.su_log); as.list(u[which.max(u$update_pass), ]) } else list()
+.by_product <- "sigma_gamma" %in% names(stage2b_dt) && any(.su_src %in% "updated_product")   # patch 0182
+.tk_f <- file.path(DERIVED_S2B, "baci_hs92_v202601_elast_country_hs4_sigma_track.csv")        # the step that set the products' sigma
+.tk <- if (.by_product && file.exists(.tk_f)) { u <- data.table::fread(.tk_f); as.list(u[nrow(u), ]) } else list()
+if (.by_product && !length(.tk)) stop("the table carries one sigma per product: put the run's _sigma_track.csv beside it under data/derived/stage2b/")
 .g <- function(k) { v <- .su[[k]]; if (is.null(v) || length(v) != 1L || !is.finite(suppressWarnings(as.numeric(v)))) NA_real_ else as.numeric(v) }
 .gs <- function(k) { v <- .su[[k]]; if (is.null(v) || length(v) != 1L || is.na(v)) NA_character_ else as.character(v) }   # patch 0168
 stage2b_summary$sigma_update <- list(
@@ -420,9 +428,17 @@ stage2b_summary$sigma_update <- list(
   trim_sigma_tail = .gs("trim_sigma_tail"),
   # (patch 0179) what the solved sigmas were pulled toward (NA in a log that predates it: one per cell)
   target = .gs("sigma_target"), product_k = .g("sigma_product_k"), products_own = .g("products_own"),
-  product_sigma_p10 = .g("product_sigma_p10"), product_sigma_p50 = .g("product_sigma_p50"), product_sigma_p90 = .g("product_sigma_p90")
+  product_sigma_p10 = .g("product_sigma_p10"), product_sigma_p50 = .g("product_sigma_p50"), product_sigma_p90 = .g("product_sigma_p90"),
+  # (patch 0182) how the moments were built and how many passes came before the update
+  moment_window = .g("moment_window"), gamma_v_passes = .g("gamma_v_passes")
 )
-rm(.su_src, .su_log, .su, .g, .gs)
+# (patch 0182) the finished table's sigma where it is not the passes' own: one per product, from the run's _sigma_track.csv
+.t <- function(k) { v <- suppressWarnings(as.numeric(.tk[[k]])); if (length(v) != 1L || !is.finite(v)) NA_real_ else v }
+stage2b_summary$sigma_update$publish <- if (.by_product) "product" else "passes"
+if (.by_product) for (.k in c(product_k = "sigma_product_k", products_own = "products_own", product_weight_p50 = "product_weight_p50",
+                              product_sigma_p10 = "product_sigma_p10", product_sigma_p50 = "product_sigma_p50", product_sigma_p90 = "product_sigma_p90"))
+  stage2b_summary$sigma_update[[sub("^sigma_product_k$", "product_k", .k)]] <- .t(.k)
+rm(.su_src, .su_log, .su, .g, .gs, .tk_f, .tk, .t, .by_product); if (exists(".k")) rm(.k)
 
 # (patch 0168) the gamma_V refreshes after the update (patch 0165; one by default in patch 0167, two
 # in 0168, until a stop rule since 0169) and the published gamma's own distance from its gamma_V fixed point: the run's
@@ -480,6 +496,19 @@ if (nrow(.gr) && "sticky" %in% names(.gr)) {
   rm(.gs)
 }
 rm(.gr_log, .gr, .gr_num, .gr_steps, .gvr, .gq)
+
+# (patch 0182) the rows that are the product's prior rather than an estimate, by number and by trade: under the annual x
+# three-year moments an exporter needs four years in a row, so there are more of them, and most trade little
+.imp <- !is_estimated_row(stage2b_dt$tier, stage2b_dt$convergence)
+.tt <- if ("total_trade" %in% names(stage2b_dt)) stage2b_dt$total_trade else stage2b_dt$avg_trade
+stage2b_summary$imputed <- list(n_rows = sum(.imp), denominator = length(.imp), trade_share = sum(.tt[.imp], na.rm = TRUE) / sum(.tt, na.rm = TRUE))
+rm(.imp, .tt)
+# (patch 0182) the two optimal tariffs over cells
+if ("opt_tariff_total" %in% names(stage2b_dt)) {
+  .tc <- unique(stage2b_dt[is.finite(opt_tariff) & is.finite(opt_tariff_total), .(importer, good, opt_tariff, opt_tariff_total)])
+  stage2b_summary$tariff_cells <- list(cells = nrow(.tc), median = median(.tc$opt_tariff), median_total = median(.tc$opt_tariff_total))
+  rm(.tc)
+}
 
 # (b) published-gamma floor. Stage 2b floors gamma at 0 for both the J
 # exporters and the reference exporter (estimate_cell_fixed_sigma.R:

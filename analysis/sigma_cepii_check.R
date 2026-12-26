@@ -19,12 +19,15 @@
 # the products with CEPII's own estimate throughout.
 #
 # The file: the HS 4-digit data set of the authors' project page
-# (https://sites.google.com/view/product-level-trade-elasticity) or, if that is
-# not to be had as text, CEPII's ProTEE (HS6; the mean over an HS4 code's lines).
+# (https://sites.google.com/view/product-level-trade-elasticity; its "Dataset HS
+# 4-digit classification" is final_tariff_HS4.dta, a Stata file) or CEPII's ProTEE
+# (HS6; the mean over an HS4 code's lines).
 # Both are in HS 2007 and this data set is in HS 1992; codes are matched as they
 # are, and a heading whose content changed in between adds noise, not direction.
 # CEPII replaces an elasticity that is positive or not significant by the mean of
-# its HS4 code and flags it (columns zero, positive).
+# its HS4 code and flags it (columns zero, positive). The HS4 file has HS4,
+# epsilon_HS4 and the flags zero, positive and missing (read 2026-12-26); a line
+# with any flag set does not count as CEPII's own estimate.
 #
 # Usage (repo root; seconds):
 #   Rscript analysis/sigma_cepii_check.R --cepii FILE.csv --table FILE.rds [--published data/derived/stage2b]
@@ -37,9 +40,12 @@ suppressPackageStartupMessages({ library(data.table); library(jsonlite) })
 #' CEPII's file as one row per HS4 code: the elasticity in absolute value and the share of its lines that are CEPII's own estimates.
 scc_read <- function(path, code_col = NULL, elasticity_col = NULL) {
   d <- if (grepl("[.]dta$", path, ignore.case = TRUE)) as.data.table(haven::read_dta(path)) else fread(path, showProgress = FALSE); low <- tolower(gsub("[^A-Za-z0-9]", "", names(d)))
-  pick <- function(given, pattern, what) { i <- if (!is.null(given)) match(given, names(d)) else which(grepl(pattern, low)); if (length(i) != 1L || is.na(i)) stop("cannot tell the ", what, " among the columns ", paste(names(d), collapse = ", "), ": pass ", if (what == "code") "--code-col" else "--elasticity-col"); i }
-  ic <- pick(code_col, "^(hs|hs[46]|hs[46]?digits?|hs[0-9]*(code|2007|rev.*)?|code|product|productcode)$", "code"); ie <- pick(elasticity_col, "^(sigma|epsilon|elast.*|tradeelast.*|coef.*|beta)$", "elasticity")
-  code <- suppressWarnings(as.integer(as.character(d[[ic]]))); el <- abs(suppressWarnings(as.numeric(d[[ie]]))); fl <- rep(FALSE, nrow(d)); for (k in which(low %in% c("zero", "positive"))) fl <- fl | (d[[k]] %in% c(1, "1", TRUE))
+  first <- function(x) paste(utils::head(format(x), 3L), collapse = " ")
+  pick <- function(given, pattern, what) {
+    i <- if (!is.null(given)) match(given, names(d)) else which(grepl(pattern, low) & !grepl("(se|sd|std|err|pval|tstat|low|upp|lb|ub)$", low))   # patch 0182: not a standard error beside it
+    if (length(i) != 1L || is.na(i)) stop("cannot tell the ", what, " among the columns; pass ", if (what == "code") "--code-col" else "--elasticity-col", " NAME.\n", paste0("  ", names(d), ": ", vapply(d, first, ""), collapse = "\n"), call. = FALSE); i }
+  ic <- pick(code_col, "^(hs|hs[46]|hs[46]?digits?|hs[0-9]*(code|2007|rev.*)?|code|product|productcode)$", "code"); ie <- pick(elasticity_col, "^(sigma|epsilon|eps|elast.*|tradeelast.*|coef.*|beta|btariff|tariff)(hs[46])?$", "elasticity")
+  code <- suppressWarnings(as.integer(as.character(d[[ic]]))); el <- abs(suppressWarnings(as.numeric(d[[ie]]))); fl <- rep(FALSE, nrow(d)); for (k in which(low %in% c("zero", "positive", "missing"))) fl <- fl | (d[[k]] %in% c(1, "1", TRUE))
   ok <- is.finite(code) & is.finite(el) & el > 0; if (!any(ok)) stop("no elasticity read from ", path); six <- max(code[ok]) > 9999L
   list(digits = if (six) 6L else 4L, hs4 = data.table(good = if (six) code[ok] %/% 100L else code[ok], e = el[ok], own = !fl[ok])[, .(elasticity = mean(e), lines = .N, own = mean(own)), by = good])
 }

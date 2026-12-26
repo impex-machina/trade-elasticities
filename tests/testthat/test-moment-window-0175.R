@@ -26,9 +26,9 @@
   source(file.path(src_dir, "build_config.R"), local = FALSE)
   invisible(TRUE)
 }
-.mw_cfg <- function(...) {
-  sink(tempfile()); on.exit(sink(), add = TRUE)
-  cfg <- build_config(parse_cli(c("--data", tempdir(), ...))); cfg$use_regions <- FALSE; cfg
+.mw_cfg <- function(...) {                                  # annual products unless asked: the window is Stage 2's default since patch 0182
+  sink(tempfile()); on.exit(sink(), add = TRUE); a <- c(...); if (!"--stage2-moment-window" %in% a) a <- c("--stage2-moment-window", "1", a)
+  cfg <- build_config(parse_cli(c("--data", tempdir(), a))); cfg$use_regions <- FALSE; cfg
 }
 
 # A one-good raw panel (year, good, importer, exporter, cusval, quantity) whose demand residuals are
@@ -68,7 +68,7 @@ test_that("attach_three_year_changes() and moment_product()", {
   expect_true(all(moment_product(dz, dz, wz, wz)[!is.na(wz)] == 0))
 })
 
-test_that("prepare_data(): the window columns are the level of t + 1 less the level of t - 2; the default panel has none", {
+test_that("prepare_data(): the window columns are the level of t + 1 less the level of t - 2; the panel of annual products has none", {
   .mw_setup(); skip_if_not_installed("optparse")
   p <- .mw_exact_panel(); raw <- p$raw[!(importer == 842L & exporter == 276L & year == 2005L)]      # one gap
   raw[importer == 276L & exporter == 392L & year == 2006L, quantity := quantity * 20]              # one jump, trimmed
@@ -114,10 +114,9 @@ test_that("Eqs. (10) and (11) hold for every gamma when the demand residuals are
   expect_gt(max(abs(a$imp_Y / b$imp_Y - 1)), 0.01)                     # different data, the same equations
 })
 
-test_that("the default moments are the annual products; asking for 1 is the default", {
+test_that("--stage2-moment-window 1 is the annual products, and so is a config without the key", {
   .mw_setup(); skip_if_not_installed("optparse")
-  p <- .mw_exact_panel(); cfg0 <- .mw_cfg(); cfg1 <- .mw_cfg("--stage2-moment-window", "1")
-  expect_identical(cfg0, cfg1)
+  p <- .mw_exact_panel(); cfg0 <- .mw_cfg("--stage2-moment-window", "1")
   capture.output(dt <- prepare_data(cfg0, raw_cache = p$raw)$dt)
   mom <- function(cfg) { cfg$sigma_lookup <- p$sigma; cfg$sigma_V_lookup <- p$sigma; cfg$sigma_fallback <- 3
                          estimate_importer_product_fixed_sigma(dt, "842", dt, cfg, return_moments = TRUE) }
@@ -183,8 +182,9 @@ test_that("Stage 1: moment_window = 3 builds the same products on both branches;
 
 test_that("CLI, config, validation and the checkpoint stamp", {
   .mw_setup(); skip_if_not_installed("optparse")
-  cfg <- .mw_cfg()
-  expect_identical(c(cfg$stage1_moment_window, cfg$stage2_moment_window), c(1L, 1L)); expect_false(moment_window_on(cfg))
+  sink(tempfile()); d <- build_config(parse_cli(c("--data", tempdir()))); sink()
+  expect_identical(c(d$stage1_moment_window, d$stage2_moment_window), c(1L, 3L)); expect_true(moment_window_on(d))       # patch 0182: on in Stage 2, off in Stage 1
+  cfg <- .mw_cfg(); expect_identical(c(cfg$stage1_moment_window, cfg$stage2_moment_window), c(1L, 1L)); expect_false(moment_window_on(cfg))
   c3 <- .mw_cfg("--stage2-moment-window", "3"); expect_identical(c(c3$stage1_moment_window, c3$stage2_moment_window), c(1L, 3L)); expect_true(moment_window_on(c3))
   s3 <- .mw_cfg("--stage1-moment-window", "3"); expect_identical(c(s3$stage1_moment_window, s3$stage2_moment_window), c(3L, 1L)); expect_false(moment_window_on(s3))
   for (f in c("--stage1-moment-window", "--stage2-moment-window")) for (v in c("2", "5"))

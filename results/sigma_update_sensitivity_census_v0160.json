@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "run": "..\\te_release\\v0.16.0rc1",
+    "git_rev": "048147e",
+    "timestamp": "2026-12-26 14:16:54 EST"
+  },
+  "profile_methods": {},
+  "gamma_v_refresh": {
+    "refresh": 1,
+    "rows": 3580503,
+    "abs_dlng_p50": 0.00186121,
+    "abs_dlng_p90": 0.05729746,
+    "abs_dlng_p99": 0.51697996,
+    "share_rows_gt_1pct": 0.27900437,
+    "cells": 187082,
+    "share_cells_tariff_gt_1pct": 0.53666307,
+    "reading": "ADOPT",
+    "n_refresh": 7,
+    "steps": [
+      {
+        "refresh": 1,
+        "rows": 3580503,
+        "abs_dlng_p50": 0.00186121,
+        "abs_dlng_p90": 0.05729746,
+        "abs_dlng_p99": 0.51697996,
+        "abs_dlng_max": 5.59278847,
+        "share_rows_gt_1pct": 0.27900437,
+        "cells": 187082,
+        "share_cells_tariff_gt_1pct": 0.53666307
+      },
+      {
+        "refresh": 2,
+        "rows": 3583243,
+        "abs_dlng_p50": 0.00011313,
+        "abs_dlng_p90": 0.00638214,
+        "abs_dlng_p99": 0.11671324,
+        "abs_dlng_max": 5.25171283,
+        "share_rows_gt_1pct": 0.07589354,
+        "cells": 187097,
+        "share_cells_tariff_gt_1pct": 0.15533119
+      },
+      {
+        "refresh": 3,
+        "rows": 3583483,
+        "abs_dlng_p50": 0.00001341,
+        "abs_dlng_p90": 0.00123107,
+        "abs_dlng_p99": 0.03788306,
+        "abs_dlng_max": 4.57868775,
+        "share_rows_gt_1pct": 0.02808078,
+        "cells": 187098,
+        "share_cells_tariff_gt_1pct": 0.06101081
+      },
+      {
+        "refresh": 4,
+        "rows": 3583753,
+        "abs_dlng_p50": 2.78553142e-06,
+        "abs_dlng_p90": 0.00034817,
+        "abs_dlng_p99": 0.01459777,
+        "abs_dlng_max": 5.19511865,
+        "share_rows_gt_1pct": 0.01326821,
+        "cells": 187097,
+        "share_cells_tariff_gt_1pct": 0.02754186
+      },
+      {
+        "refresh": 5,
+        "rows": 3583728,
+        "abs_dlng_p50": 6.40997159e-07,
+        "abs_dlng_p90": 0.00011222,
+        "abs_dlng_p99": 0.00690378,
+        "abs_dlng_max": 4.43338028,
+        "share_rows_gt_1pct": 0.00773608,
+        "cells": 187097,
+        "share_cells_tariff_gt_1pct": 0.01722636
+      },
+      {
+        "refresh": 6,
+        "rows": 3583778,
+        "abs_dlng_p50": 1.91442333e-07,
+        "abs_dlng_p90": 0.00004612,
+        "abs_dlng_p99": 0.00363229,
+        "abs_dlng_max": 4.18188993,
+        "share_rows_gt_1pct": 0.00514764,
+        "cells": 187097,
+        "share_cells_tariff_gt_1pct": 0.0113524
+      },
+      {
+        "refresh": 7,
+        "rows": 3583833,
+        "abs_dlng_p50": 5.67307704e-08,
+        "abs_dlng_p90": 0.0000199,
+        "abs_dlng_p99": 0.00192035,
+        "abs_dlng_max": 4.19297425,
+        "share_rows_gt_1pct": 0.00349793,
+        "cells": 187097,
+        "share_cells_tariff_gt_1pct": 0.00810275
+      }
+    ],
+    "stop": {
+      "until": 0.01,
+      "cap": 12,
+      "refresh": 7,
+      "met": true,
+      "share_rows_gt_1pct": 0.00349793,
+      "share_cells_tariff_gt_1pct": 0.00810275,
+      "reading": "MET"
+    },
+    "sticky": {
+      "from": 3,
+      "n_sticky": 5,
+      "carried_last": 1099
+    }
+  },
+  "trim_grid": {},
+  "trim_reasons": [
+    {
+      "trim_reason": "published",
+      "rows": 6855804
+    },
+    {
+      "trim_reason": "gamma_lo",
+      "rows": 18102
+    },
+    {
+      "trim_reason": "gamma_hi",
+      "rows": 18102
+    }
+  ]
+}

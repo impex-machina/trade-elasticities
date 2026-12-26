@@ -177,12 +177,14 @@ kt_arm_stage1 <- function(s1, kind, truth_sigma) {
   stop("kt_arm_stage1(): unknown kind ", kind)
 }
 
-#' Run scripts/run_estimation.R; the log is kept in out_dir/run.log.
-kt_run <- function(root, baci_dir, out_dir, args = character(), ncores = 1L) {
+#' Run scripts/run_estimation.R; the log is kept in out_dir/run.log. The harnesses' records are of runs whose flags stand
+#' beside v0.15.0's defaults, so those come first (patch 0182); NULL runs under today's.
+kt_run <- function(root, baci_dir, out_dir, args = character(), ncores = 1L, defaults_of = "v0.15.0") {
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   rs <- file.path(R.home("bin"), "Rscript")
   out <- suppressWarnings(system2(rs, c(shQuote(file.path(root, "scripts", "run_estimation.R")), "--data", shQuote(baci_dir),
-                                        "--out-dir", shQuote(out_dir), "--ncores", as.character(ncores), args),
+                                        "--out-dir", shQuote(out_dir), "--ncores", as.character(ncores),
+                                        if (!is.null(defaults_of)) c("--defaults-of", defaults_of), args),
                                   stdout = TRUE, stderr = TRUE))
   writeLines(out, file.path(out_dir, "run.log"))
   st <- attr(out, "status"); if (is.null(st)) st <- 0L

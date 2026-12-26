@@ -10,7 +10,8 @@
 # --data, --out-dir and --ncores are set here.
 #
 # Upload: everything in OUT_DIR but the raw cache, also when the run failed (the
-# log says why); then every file's size on S3 is compared with the box's.
+# log says why); then every file's size on S3 is compared with the box's, and
+# the closing line goes to S3 as session.txt.
 # Switching off: `shutdown`, two minutes after the last line (`sudo shutdown -c`
 # keeps the box on). An on-demand instance launched with the default shutdown
 # behaviour, "Stop", keeps its disk, so it is switched off in any case; terminate
@@ -45,7 +46,8 @@ for try in 1 2 3; do
 done
 if [ -z "$LEFT" ]; then UP="complete"; echo "session: $(wc -l < /tmp/session_s3.txt) files at their size on $BUCKET/$DEST/"; else UP="INCOMPLETE"; echo "session: NOT on S3:"; echo "$LEFT"; fi
 MIN=$(( ($(date +%s) - T0) / 60 ))
-echo "session: run $RUN, upload $UP, $MIN minutes, about \$$(awk -v m="$MIN" -v h="$HOURLY" 'BEGIN{printf "%.2f", m / 60 * h}') on demand (without the set-up)"
+echo "session: run $RUN, upload $UP, $MIN minutes, about \$$(awk -v m="$MIN" -v h="$HOURLY" 'BEGIN{printf "%.2f", m / 60 * h}') on demand (without the set-up)" | tee /tmp/session.txt
+aws s3 cp /tmp/session.txt "$BUCKET/$DEST/session.txt" --only-show-errors   # patch 0182: read it before terminating the box; run.log alone does not say that every file arrived
 if [ "${KEEP_ON:-0}" = 1 ]; then echo "session: KEEP_ON=1, the box stays on and bills"; exit 0; fi
 TOK=$(curl -s -m 5 -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60" || true)
 LIFE=$(curl -s -m 5 -H "X-aws-ec2-metadata-token: $TOK" "http://169.254.169.254/latest/meta-data/instance-life-cycle" || true)

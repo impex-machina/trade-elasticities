@@ -115,7 +115,7 @@ test_that("runner and census end to end on a small noisy world", {
   rs <- function(script, ...) { old <- setwd(td); on.exit(setwd(old), add = TRUE)
     o <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(shQuote(file.path(root, script)), ...), stdout = TRUE, stderr = TRUE))
     list(out = paste(o, collapse = "\n"), status = if (is.null(attr(o, "status"))) 0L else attr(o, "status"), tail = paste(utils::tail(o, 20), collapse = "\n")) }
-  o <- file.path(td, "w"); run <- function(...) rs("scripts/run_estimation.R", "--data", shQuote(baci), "--out-dir", shQuote(o), "--ncores", "1", "--stage2-gamma-v-passes", "2", "--stage2-gamma-v-refresh", "1", ...)
+  o <- file.path(td, "w"); run <- function(...) rs("scripts/run_estimation.R", "--data", shQuote(baci), "--out-dir", shQuote(o), "--ncores", "1", "--defaults-of", "v0.15.0", "--stage2-gamma-v-passes", "2", "--stage2-gamma-v-refresh", "1", ...)
   r <- run("--stage2-moment-window", "3"); expect_equal(r$status, 0L, info = r$tail)
   expect_match(r$out, "Moment window:    Stage 1 1 | Stage 2 and the sigma update 3", fixed = TRUE)
   expect_match(r$out, "Stage-2 moment window 3: [0-9,]+ of [0-9,]+ differenced observations carry a three-year change")

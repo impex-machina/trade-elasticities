@@ -35,7 +35,8 @@
 #                          (exit 0); the new census files are the release's records
 #     --fallback-csv PATH  the <prefix>_stage2_fallbacks*.csv the shipped run wrote
 #                          beside its checkpoint; without it the restart census is
-#                          skipped and stays dated
+#                          skipped and stays dated. "none" (patch 0182): the run's last
+#                          pass wrote no such table, because no cell needed the restart
 #     --only a,b           run only these censuses (names as in census_plan())
 #     --dry-run            check the tables and print the plan; run nothing
 # Exit status: 0 every census ran and every `same` census reproduced its
@@ -256,7 +257,7 @@ main <- function(args = commandArgs(trailingOnly = TRUE)) {
   rows <- list(); failed <- FALSE; moved <- FALSE
   for (p in plan) {
     prev <- predecessor(p$name, sfx)
-    if (identical(p$needs, "fallback_csv") && (!nzchar(opt$fallback_csv) || !file.exists(opt$fallback_csv))) {
+    if (identical(p$needs, "fallback_csv") && (!nzchar(opt$fallback_csv) || !(file.exists(opt$fallback_csv) || identical(opt$fallback_csv, "none")))) {
       why <- if (nzchar(opt$fallback_csv)) paste("not found:", opt$fallback_csv) else "not given"
       cat(sprintf("SKIP %s (--fallback-csv %s); it stays dated\n\n", p$name, why))
       rows[[length(rows) + 1L]] <- c(p$name, "skipped", "-", "stays dated"); next

@@ -77,7 +77,7 @@ if (!opt$pool_only) for (sd in seeds) for (st in structures) {
   # 2. the pipeline
   if (!length(list.files(out, pattern = "_country_hs4_fixed_sigma\\.rds$"))) {
     run_step("run_estimation --stage all",
-             c(file.path(root, "scripts", "run_estimation.R"), "--data", baci, "--out-dir", out, "--ncores", as.character(opt$ncores), "--stage", "all"),
+             c(file.path(root, "scripts", "run_estimation.R"), "--data", baci, "--out-dir", out, "--ncores", as.character(opt$ncores), "--stage", "all", "--defaults-of", "v0.15.0"),
              log = file.path(world, "log_pipeline.txt"))
   } else cat("    pipeline outputs exist\n")
   # 3. the arms (only the missing ones)
@@ -85,7 +85,7 @@ if (!opt$pool_only) for (sd in seeds) for (st in structures) {
   want <- setdiff(strsplit(opt$arms, ",")[[1]], have)
   if (length(want) || !file.exists(file.path(out, "kt_arm_readings.rds"))) {
     run_step(sprintf("arms %s", paste(want, collapse = ",")),
-             c(file.path(root, "validation", "known_truth_stage2_arms.R"), "--data", baci, "--out-dir", out, "--ncores", "1", "--stage", "all"),
+             c(file.path(root, "validation", "known_truth_stage2_arms.R"), "--data", baci, "--out-dir", out, "--ncores", "1", "--stage", "all", "--defaults-of", "v0.15.0"),
              envlist = list(KT_SEED = as.character(sd), KT_WITHIN_SD = format(pars$within_sd), KT_GOODS = as.character(opt$goods),
                             KT_ARMS = paste(want, collapse = ",")),
              log = file.path(world, "log_arms.txt"))

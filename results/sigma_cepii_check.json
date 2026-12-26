@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "script": "analysis/sigma_cepii_check.R",
+    "cepii": "final_tariff_HS4.dta",
+    "digits": 4,
+    "table": "baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
+    "git_rev": "4b126e0",
+    "timestamp": "2026-12-26 15:02:08 EST"
+  },
+  "reading": "SUBSTITUTION",
+  "products": {
+    "products": 1190,
+    "spearman": 0.0843874,
+    "lo": 0.02529261,
+    "hi": 0.14190298
+  },
+  "own_estimates": {
+    "products": 827,
+    "spearman": 0.1293108,
+    "lo": 0.0607639,
+    "hi": 0.19810301
+  },
+  "published": {
+    "products": 1190,
+    "spearman": 0.25201503,
+    "lo": 0.19717606,
+    "hi": 0.30536338
+  }
+}

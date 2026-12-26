@@ -112,6 +112,9 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
 #' @param sigma_good_sd (patch 0179) s.d. of a good's effect on ln(sigma - 1),
 #'   shared by all of its importers (0 = none, the default: sigma differs by
 #'   cell around one level).
+#' @param shock_good_sd (patch 0182) s.d. of a good's effects on the logs of the
+#'   demand and of the supply shocks' s.d., drawn independently (0 = none, the
+#'   default: every good's shocks are drawn from one distribution).
 #' @return invisibly, list(sigma = (importer, good, sigma_true),
 #'   gamma = (importer, exporter, good, gamma_true)).
 make_synthetic_baci_dir <- function(out_dir,
@@ -121,7 +124,7 @@ make_synthetic_baci_dir <- function(out_dir,
                                     years = 1995:2024, seed = 20261015L,
                                     shock_scale = 1, p_trade = 0.75,
                                     good_sd = 0, importer_sd = 0, within_sd = 0.7,
-                                    uv_noise = 0, lines = NULL, sigma_good_sd = 0) {
+                                    uv_noise = 0, lines = NULL, sigma_good_sd = 0, shock_good_sd = 0) {
   if (!(length(uv_noise) == 1L && is.finite(uv_noise) && uv_noise >= 0)) stop("uv_noise must be one number >= 0")
   set.seed(seed)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -153,6 +156,12 @@ make_synthetic_baci_dir <- function(out_dir,
     set.seed(seed + 23003L); s_eff[] <- stats::rnorm(length(goods), 0, sigma_good_sd)
     assign(".Random.seed", main_state, envir = .GlobalEnv)
   }
+  b_eff <- e_eff <- stats::setNames(rep(0, length(goods)), goods)
+  if (shock_good_sd > 0) {                             # patch 0182; separate stream: products differ in how volatile demand and supply are
+    main_state <- get(".Random.seed", envir = .GlobalEnv)
+    set.seed(seed + 31013L); b_eff[] <- stats::rnorm(length(goods), 0, shock_good_sd); e_eff[] <- stats::rnorm(length(goods), 0, shock_good_sd)
+    assign(".Random.seed", main_state, envir = .GlobalEnv)
+  }
   for (g in goods) {
     for (I in countries) {
       sig <- 1.6 + rlnorm(1, log(1.2), 0.5)            # sigma_Ig > 1
@@ -166,7 +175,7 @@ make_synthetic_baci_dir <- function(out_dir,
              else rlnorm(J, log(0.7), within_sd)        # inverse supply elasticities
       truth_sig[[length(truth_sig) + 1L]] <- data.table(importer = I, good = g, sigma_true = sig)
       truth_gam[[length(truth_gam) + 1L]] <- data.table(importer = I, exporter = ex, good = g, gamma_true = gam)
-      sd_b <- shock_scale * runif(J, 0.05, 0.45); sd_e <- shock_scale * runif(J, 0.05, 0.45)
+      sd_b <- shock_scale * runif(J, 0.05, 0.45) * exp(b_eff[[g]]); sd_e <- shock_scale * runif(J, 0.05, 0.45) * exp(e_eff[[g]])
       lb <- matrix(rnorm(J, 0, 1), J, TT); le <- matrix(rnorm(J, 0, 0.5), J, TT)
       for (t in 2:TT) {
         lb[, t] <- lb[, t - 1] + rnorm(J, 0, sd_b)
@@ -222,7 +231,7 @@ make_synthetic_baci_dir <- function(out_dir,
                 meta = list(seed = seed, shock_scale = shock_scale, n_goods = length(goods),
                             countries = countries, years = range(years), n_hs6_rows = nrow(d),
                             good_sd = good_sd, importer_sd = importer_sd, within_sd = within_sd, uv_noise = uv_noise,
-                            good_effects = g_eff, importer_effects = i_eff, sigma_good_sd = sigma_good_sd, sigma_good_effects = s_eff))
+                            good_effects = g_eff, importer_effects = i_eff, sigma_good_sd = sigma_good_sd, sigma_good_effects = s_eff, shock_good_sd = shock_good_sd, demand_shock_effects = b_eff, supply_shock_effects = e_eff))
   invisible(truth)
 }
 

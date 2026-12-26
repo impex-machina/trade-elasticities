@@ -11,7 +11,6 @@
 #'   Rscript scripts/run_estimation.R --data /path/to/BACI_HS92_V202601 \
 #'                                    --out-dir results/2026-05 \
 #'                                    --ncores 8 \
-#'                                    --shrinkage-lambda 0.05 \
 #'                                    --stage all
 #'
 #'   Rscript scripts/run_estimation.R --help     # full option listing
@@ -99,8 +98,8 @@ cat(sprintf("  Years:            %d -- %s\n",
             if (is.na(opts$maxyear)) "max" else as.character(opts$maxyear)))
 cat(sprintf("  Aggregation:      %s\n", opts$agg_level))
 cat(sprintf("  Cores:            %d\n", opts$ncores))
-cat(sprintf("  Shrinkage lambda: %g%s\n", opts$shrinkage_lambda,
-            if (is.null(opts$stage2a_lambda) || opts$stage2a_lambda == 0.05) "" else sprintf(" (Stage 2a: %g)", opts$stage2a_lambda)))   # patch 0177
+if (!is.null(opts$defaults_of)) cat(sprintf("  Defaults of:      %s (--defaults-of, patch 0182)\n", opts$defaults_of))
+cat(sprintf("  Shrinkage lambda: %g (Stage 2a: %g)\n", opts$shrinkage_lambda, if (is.null(opts$stage2a_lambda)) 0.05 else opts$stage2a_lambda))   # patch 0177
 cat(sprintf("  Stage:            %s\n", opts[["stage"]]))
 cat(sprintf("  BW lag mode:      %s | exporter weight: %s | reference rule: %s | export total: %s\n", opts$bw_lag, opts$exporter_weight, opts$stage2_reference_rule, opts$stage2_export_total))   # patch 0091 / 0105 / 0107
 cat(sprintf("  Export moment:    %s | Stage-2a handoff rows: %s\n", opts$stage2_export_moment, opts$stage2a_handoff_rows))   # patch 0110

@@ -16,7 +16,7 @@
   put <- function(name, lines) { f <- file.path(td, "bin", name); writeLines(c("#!/usr/bin/env bash", lines), f); Sys.chmod(f, "755") }
   put("aws", c('case "$1 $2" in', '"sts get-caller-identity") echo "arn:aws:sts::1:assumed-role/x/y";;',
                '"s3 ls") P="${3#s3://trade-elast-baci-hs92-v202601-hs4/}"; if [ -n "$(find "$S3DIR/$P" -type f 2>/dev/null)" ]; then ( cd "$S3DIR" && find "${P%/}" -type f -printf "2026-12-25 03:00:00 %10s %p\\n" ); else exit 1; fi;;',
-               '"s3 cp") [ "$S3MODE" = ok ] || exit 1; P="${5#s3://trade-elast-baci-hs92-v202601-hs4/}"; mkdir -p "$S3DIR/$P"; ( cd "$4" && find . -type f ! -name "*raw_cache*" -exec cp --parents {} "$S3DIR/$P" \\; );;', "esac"))
+               '"s3 cp") [ "$S3MODE" = ok ] || exit 1; if [ "$3" != --recursive ]; then F="$S3DIR/${4#s3://trade-elast-baci-hs92-v202601-hs4/}"; mkdir -p "$(dirname "$F")"; cp "$3" "$F"; exit 0; fi; P="${5#s3://trade-elast-baci-hs92-v202601-hs4/}"; mkdir -p "$S3DIR/$P"; ( cd "$4" && find . -type f ! -name "*raw_cache*" -exec cp --parents {} "$S3DIR/$P" \\; );;', "esac"))
   put("sudo", 'echo "$*" >> "$BXLOG"'); put("curl", 'case "$*" in *life-cycle*) printf "%s" "$BXLIFE";; *) printf token;; esac'); put("sleep", "exit 0")
   put("Rscript", c('case "$1" in -e) exit 0;; esac', 'echo "Rscript $*" >> "$BXLOG"', 'while [ $# -gt 0 ]; do [ "$1" = --out-dir ] && OUT="$2"; shift; done', 'mkdir -p "$OUT/sub"; echo table > "$OUT/a table.rds"; echo more > "$OUT/sub/b.csv"; echo running', '[ "$BXRUN" = ok ] && { echo; echo "Done."; } || { echo "Error: no"; exit 1; }'))
   system2("truncate", c("-s", "917536992", q("out", "baci_hs92_v202601_elast_country_hs4_raw_cache.rds"))); if (used) { dir.create(file.path(td, "s3", "rc/t/out"), recursive = TRUE); writeLines("x", file.path(td, "s3", "rc/t/out/x")) }
@@ -28,8 +28,9 @@
 
 test_that("session.sh: a finished run is uploaded whole and the box goes off; so is a failed one's log", {
   .bx_skip(); a <- .bx_run(); on.exit(unlink(a$dir, recursive = TRUE), add = TRUE); all <- paste(a$out, collapse = "\n"); expect_identical(a$status, 0L)
-  expect_match(a$log[1], "--ncores [0-9]+ --stage2-moment-window 3$"); expect_match(a$log[1], "--data .*/BACI_HS92_V202601 --out-dir .*/out "); expect_setequal(a$s3, file.path("rc/t/out", c("a table.rds", "sub/b.csv", "run.log", "commit.txt", "flags.txt")))
-  expect_match(all, "the run finished after 0 minutes", fixed = TRUE); expect_match(all, "5 files at their size", fixed = TRUE); expect_match(all, "run finished, upload complete", fixed = TRUE); expect_identical(a$log[length(a$log)], "shutdown -h +2")
+  expect_match(a$log[1], "--ncores [0-9]+ --stage2-moment-window 3$"); expect_match(a$log[1], "--data .*/BACI_HS92_V202601 --out-dir .*/out "); expect_setequal(a$s3, file.path("rc/t/out", c("a table.rds", "sub/b.csv", "run.log", "commit.txt", "flags.txt", "session.txt")))   # patch 0182: the closing line, too
+  expect_match(all, "the run finished after 0 minutes", fixed = TRUE); expect_match(all, "5 files at their size", fixed = TRUE); expect_match(all, "run finished, upload complete", fixed = TRUE); expect_match(paste(readLines(file.path(a$dir, "s3", "rc/t/out", "session.txt")), collapse = " "), "run finished, upload complete", fixed = TRUE)
+  expect_identical(a$log[length(a$log)], "shutdown -h +2")
   b <- .bx_run(run = "no"); on.exit(unlink(b$dir, recursive = TRUE), add = TRUE); expect_match(paste(b$out, collapse = "\n"), "the run FAILED (exit code 1)", fixed = TRUE); expect_true("rc/t/out/run.log" %in% b$s3); expect_identical(b$log[length(b$log)], "shutdown -h +2")
 })
 

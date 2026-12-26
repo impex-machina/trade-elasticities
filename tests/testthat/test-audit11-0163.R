@@ -169,15 +169,14 @@ test_that("md_table_cell_mismatches: an unescaped bar in a cell is caught, and t
   readme <- readLines(file.path(root, "README.md"), warn = FALSE, encoding = "UTF-8")
   sig <- grep("^\\| `sigma` \\|", readme, value = TRUE)
   expect_length(sig, 1L)
-  expect_match(sig, "overstated by 5\u20139% on average", fixed = TRUE)     # the sentence GitHub did not show in v0.12.0's row (reworded by patch 0176)
-  expect_false(grepl("(median |", sig, fixed = TRUE))
+  expect_match(sig, "for want of a comparison|sigma_cepii_check|a loose guide to substitution, not a ranking", perl = TRUE)     # the row's last sentence, which GitHub did not show in v0.12.0's
   # the builder refuses to write such a row: the template with the sigma row's bars unescaped again -- as v0.12.0
   # had them -- stops the build with status 3 and writes nothing
   skip_if_not_installed("glue"); skip_if_not_installed("jsonlite")
   tpl <- paste(readLines(file.path(root, "README.template.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  esc <- "(median \\|\u0394 ln(\u03c3 \u2212 1)\\| 0.97, r 0.04)"
+  esc <- "the \\|\u0394 ln p\\| \u2265 2 unit-value trim removed"
   expect_true(grepl(esc, tpl, fixed = TRUE))
-  bad_tpl <- sub(esc, "(median |\u0394 ln(\u03c3 \u2212 1)| 0.97, r 0.04)", tpl, fixed = TRUE)
+  bad_tpl <- sub(esc, "the |\u0394 ln p| \u2265 2 unit-value trim removed", tpl, fixed = TRUE)
   td <- tempfile("te_0163_"); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   for (d in c("scripts", "results", "data", "docs")) dir.create(file.path(td, d))
   file.copy(file.path(root, "scripts", "build_readme.R"), file.path(td, "scripts"))
@@ -197,36 +196,21 @@ test_that("md_table_cell_mismatches: an unescaped bar in a cell is caught, and t
   expect_false(file.exists(out_md))
 })
 
-test_that("the generated documents say what the v0.12.0 table holds", {
+test_that("the generated documents say what the table holds", {
   root <- .a63_root()
   txt <- generated_docs_text(root)                                            # README.md + the long-form record
   readme <- paste(readLines(file.path(root, "README.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   s2b <- jsonlite::fromJSON(file.path(root, "results", "stage2b_summary.json"), simplifyVector = FALSE)
   if (isTRUE(s2b$sigma_update$present) && identical(as.numeric(s2b$sigma_robust$robust), 0)) {
     # gamma_se_total is written only where sigma_robust is TRUE: with no such row the column is NA throughout
-    expect_match(readme, "which no row of this release is", fixed = TRUE)
-    expect_match(readme, "so it is `NA` throughout", fixed = TRUE)
-    expect_match(readme, "No row of this release is `TRUE`, so the column cannot serve as a filter here", fixed = TRUE)
+    expect_match(readme, "So since v0.12.0 the three numbers are `NA` on every row", fixed = TRUE)
     expect_false(grepl("which leaves it populated only among", txt, fixed = TRUE))
-    expect_false(grepl("only on the rows that\n  keep a Stage-1", txt, fixed = TRUE))
     expect_match(txt, "since v0.12.0 on no row", fixed = TRUE)
-    # the level sigma: who carries it since the update
-    expect_match(readme, "every cell with import rows is profiled whatever its Stage-1 status", fixed = TRUE)
     expect_false(grepl("takes the global fallback \u03c3", readme, fixed = TRUE))
   }
   expect_match(readme, "| `gamma_exposure` | Number of moment rows that involve the row's \u03b3", fixed = TRUE)
   expect_false(grepl("Number of exporters in the estimating set for the cell", readme, fixed = TRUE))
-  expect_match(readme, "carried over from the \u03b3_V-final table", fixed = TRUE)
   expect_match(readme, "drops differenced observations with |Δ ln p| ≥ 2", fixed = TRUE)   # the trimmed-panel caveat (measured since patch 0166)
-  expect_match(readme, "sigma_update_window_census.md", fixed = TRUE)            # the shrinkage gain's record (product-clustered since patch 0166)
-  expect_false(grepl("small, robust margin", readme, fixed = TRUE))
-  # the product table's sigma: near the level, not on it, once the census shows a spread
-  ps <- jsonlite::fromJSON(file.path(root, "results", "product_summary_census.json"), simplifyVector = FALSE)
-  d <- ps$distribution$sigma_median; lvl <- as.numeric(s2b$sigma_provenance$fallback_value)
-  if (!is.null(d) && (abs(as.numeric(d$p10) - lvl) > 5e-4 || abs(as.numeric(d$p90) - lvl) > 5e-4)) {
-    expect_match(readme, "A product's median \u03c3 stays close to the level", fixed = TRUE)
-    expect_false(grepl("for nearly every product", readme, fixed = TRUE))
-  }
   # the card carries the corrections, and the legacy filter section of the methodology note is marked
   card <- paste(readLines(file.path(root, "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   expect_match(card, "**Corrections (2026-11-09, patch 0163; no estimate changes).**", fixed = TRUE)

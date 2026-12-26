@@ -20,12 +20,13 @@
 # the world, then the profile at the gamma_V-final gamma-hats. Env:
 #   KT_SEED (20261015)  KT_WITHIN_SD (0.7)  KT_GOODS (12)  KT_BOOT_CELLS (40)  KT_BOOT_B (60)
 # Usage (sandbox / Windows alike, a world directory W that holds BACI_HS92_V202601):
-#   Rscript validation/known_truth_sigma_se.R --data W/BACI_HS92_V202601 --out-dir W/out --ncores 1 --stage all
+#   Rscript validation/known_truth_sigma_se.R --data W/BACI_HS92_V202601 --out-dir W/out --ncores 1 --stage all --defaults-of v0.15.0
 # ===========================================================================
 suppressPackageStartupMessages(library(data.table))
 .root <- normalizePath(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])), ".."), mustWork = TRUE)
 kt_seed <- as.integer(Sys.getenv("KT_SEED", "20261015")); kt_wsd <- as.numeric(Sys.getenv("KT_WITHIN_SD", "0.7")); kt_goods <- as.integer(Sys.getenv("KT_GOODS", "12"))
 n_boot_cells <- as.integer(Sys.getenv("KT_BOOT_CELLS", "40")); n_boot <- as.integer(Sys.getenv("KT_BOOT_B", "60"))
+if (!any(grepl("^--defaults-of", commandArgs(trailingOnly = TRUE)))) stop("add --defaults-of v0.15.0: this record is of that release's settings (patch 0182)", call. = FALSE)
 source(file.path(.root, "scripts", "run_estimation.R"))   # the shipped pipeline on the world (loaded where its outputs exist)
 stopifnot(exists("dt_country"), exists("paths"))
 if (!exists("config_2b")) {   # the runner loaded Stage 2b: rebuild its config as the arms harness does (pass-3 lookups)

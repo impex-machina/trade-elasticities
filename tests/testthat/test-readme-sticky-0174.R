@@ -11,7 +11,8 @@
 # the reading of the release run's settling census -- UNSETTLED (v0.14.0's
 # words, unchanged), DRIFT, TWO-VALUE CYCLE or SETTLED. Locks:
 #   1. gvr_sticky() reads stage2b_summary.json's gamma_v_refresh$sticky;
-#   2. the sticky insertions, and nothing new without a sticky lookup;
+#   2. (the insertions into the overview, the `sigma` row and the
+#      `gamma_v_resid` row left with patch 0182's texts);
 #   3. the settling clause and section under each reading;
 #   4. the wiring: the record template passes the sticky census, the guard
 #      is gone.
@@ -50,31 +51,6 @@ test_that("gvr_sticky() reads the summary's sticky block; NULL without one", {
   expect_null(e$gvr_sticky(.r174_s2b(sticky = FALSE))); expect_null(e$gvr_sticky(NULL)); expect_null(e$gvr_sticky(list(gamma_v_refresh = list(sticky = list()))))
   expect_null(e$gvr_sticky(list(gamma_v_refresh = list(sticky = list(n_sticky = 6)))))             # no first refresh: not usable
   expect_true(is.na(e$gvr_sticky(list(gamma_v_refresh = list(sticky = list(from = 3, n_sticky = 6))))$kept))
-  expect_identical(e$gvr_sticky_clause(.r174_s2b(sticky = FALSE)), "")
-})
-
-test_that("the overview, the sigma row and the gamma_v_resid row say the sticky lookup; nothing new without it", {
-  e <- .r174_fns("scripts/build_readme.R")
-  s8 <- .r174_s2b(); u8 <- .r174_s2b(sticky = FALSE)
-  ov <- e$overview_update_tail(s8)
-  expect_match(ov, paste0("runs at it nine times, the last eight with the exporter γ_V lookup rebuilt from the table before each ",
-                          "(since v0.15.0 sticky from the third refresh on: a row that drops out of the lookup keeps its last value) — ",
-                          "the refreshes stop at the first that moves fewer than 1% of directly estimated rows and of cells' `opt_tariff` by more than 1%, or after eight; ",
-                          "in this release the eighth still did not meet that rule"), fixed = TRUE)
-  expect_identical(sub(" (since v0.15.0 sticky from the third refresh on: a row that drops out of the lookup keeps its last value)", "", ov, fixed = TRUE), e$overview_update_tail(u8))
-  sr <- e$sigma_row_pass_tail(s8)
-  expect_match(sr, "or eight at most, with the sticky lookup from the third since v0.15.0; in this release the eighth still did not meet that rule; see `gamma_v_resid`", fixed = TRUE)
-  expect_identical(sub(", with the sticky lookup from the third since v0.15.0", "", sr, fixed = TRUE), e$sigma_row_pass_tail(u8))
-  m5 <- .r174_s2b(met = TRUE, n = 5L)
-  expect_match(e$sigma_row_pass_tail(m5), "by more than 1%, with the sticky lookup from the third since v0.15.0, five in this release; see `gamma_v_resid`", fixed = TRUE)
-  g8 <- e$gvr_row_tail(s8, list(key = "sigma_update_sensitivity_census_v0150"))
-  cl <- paste0("; since v0.15.0 the lookup is sticky from the third refresh on: a row that drops out of it between refreshes — its estimate stops converging or crosses the γ trim cut — ",
-               "keeps its last value instead of falling back to the Stage-2a regional median (patches 0172–0173, adopted on the 2% runs by `docs/results/refresh_sticky_census.md`); ",
-               "the last refresh kept 11,165 such rows")
-  expect_match(g8, paste0("(the rule fixed in patch 0169, at most eight refreshes)", cl, "; here the eighth, the cap, still did not meet it"), fixed = TRUE)
-  expect_match(g8, "the eighth 0.8% and 1.5% (`docs/results/sigma_update_sensitivity_census_v0150.md`) — so the published γ is not at its γ_V fixed point", fixed = TRUE)
-  expect_identical(sub(cl, "", g8, fixed = TRUE), e$gvr_row_tail(u8, list(key = "sigma_update_sensitivity_census_v0150")))
-  expect_false(grepl("sticky", e$gvr_row_tail(u8, list(key = "x")), fixed = TRUE))
 })
 
 test_that("the settling clause follows the census reading; v0.14.0's words for UNSETTLED and for a census without a reading", {

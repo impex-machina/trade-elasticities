@@ -131,34 +131,10 @@ test_that("moment_window_census.R --by-trim: unit_value_error()'s numbers at its
   expect_true(file.exists(file.path(f, "t.md")), info = paste(tail(o, 5), collapse = "\n")); expect_length(grep("^\\| (1|1.5|2|3|none) \\|", readLines(file.path(f, "t.md"))), 5L); expect_equal(jsonlite::fromJSON(file.path(f, "t.json"))$by_trim$r1, b$r1, tolerance = 1e-6)
 })
 
-test_that("README and record: what error of BACI's kind leaves of the products' recovery, from the record's own numbers", {
-  skip_if_not_installed("jsonlite"); b <- readLines(file.path(.ue_root(), "scripts/build_readme.R"), warn = FALSE, encoding = "UTF-8"); e <- new.env()
-  e$req <- function(obj, key) { v <- obj[[key]]; if (is.null(v)) stop("missing ", key); v }; e$format_num <- function(x, digits = 3L) formatC(x, digits = digits, format = "f")
-  eval(parse(text = b[grep("^kt_row <- function", b):(grep("^# --- Stage-2 DGP harness line", b) - 1L)]), envir = e)
-  js <- function(f) jsonlite::fromJSON(file.path(.ue_root(), "results", f), simplifyVector = FALSE); kt <- js("known_truth_stage2.json"); kts <- js("known_truth_structured.json"); kte <- js("known_truth_product_ranking.json")
-  row <- function(er, a, g, t, l) list(arm = a, error = er, goods = 36L, gamma_r = g, tariff_r = t, tariff_level = l)
-  toy <- list(scores = list(row("none", "shipped", 0.9, 0.9, log(1.2)), row("baci", "shipped", 0.4, 0.6, log(1.5)), row("baci", "shipped", 0.6, 0.8, log(1.5)), row("baci", "window", 0, 0, 0)))
-  long <- e$known_truth_error_sentence(toy); expect_match(long, "are 0.50 for \u03b3 and 0.70 for `opt_tariff`, and `opt_tariff` is 1.5 times the truth at the median product, against 1.2 without them (means over 2 seeds, 36 products;", fixed = TRUE)
-  expect_match(e$known_truth_error_sentence(toy, short = TRUE), "correlations are 0.50 and 0.70, and their `opt_tariff` is 1.5 times the truth", fixed = TRUE)
-  expect_identical(e$known_truth_error_sentence(NULL), ""); expect_identical(e$known_truth_error_sentence(list(scores = toy$scores[1])), "")   # no record, no run with error
-  expect_identical(e$known_truth_overview(kt, kts, NULL), e$known_truth_overview(kt, kts)); expect_match(e$known_truth_overview(kt, kts, toy), "at the median product. See Known limitations.", fixed = TRUE)
-  expect_identical(e$known_truth_support_sentence(kt, kts, NULL), e$known_truth_support_sentence(kt, kts)); expect_match(e$known_truth_support_sentence(kt, kts, toy), "at the median product (`docs/results/known_truth_product_ranking.md`).", fixed = TRUE)
-  readme <- paste(readLines(file.path(.ue_root(), "README.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n"); record <- paste(readLines(file.path(.ue_root(), "docs/known_limitations_record.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  expect_match(readme, e$known_truth_error_sentence(kte, short = TRUE), fixed = TRUE); expect_match(readme, e$known_truth_support_sentence(kt, kts, kte), fixed = TRUE); expect_match(record, e$known_truth_error_sentence(kte), fixed = TRUE)
-  expect_match(readme, "at known truth, with unit values free of error, the pipeline recovers differences between products", fixed = TRUE)
-})
-
-test_that("README's sigma row and the card: the published level is more likely too low than too high, with the record's numbers", {
-  skip_if_not_installed("jsonlite"); b <- readLines(file.path(.ue_root(), "scripts/build_readme.R"), warn = FALSE, encoding = "UTF-8"); e <- new.env()
-  e$req <- function(obj, key) { v <- obj[[key]]; if (is.null(v)) stop("missing ", key); v }
-  eval(parse(text = b[grep("^sigma_level_reading <- function", b):(grep("^known_truth_overview <- function", b) - 1L)]), envir = e)
-  row <- function(er, a, s, t) list(arm = a, error = er, sigma_median = s, sigma_true = t)
-  toy <- list(scores = list(row("none", "shipped", 3.2, 3), row("baci", "shipped", 2.2, 3), row("baci", "shipped", 1.8, 3), row("baci", "window", 3.06, 3), row("baci", "window", 2.96, 3), row("baci", "window_both", 9, 3)))
-  x <- e$sigma_level_reading(toy); expect_match(x, "the published \u03c3 \u2212 1 is 40\u201360% too low at the median", fixed = TRUE); expect_match(x, "bring it within 3%", fixed = TRUE); expect_match(x, "more likely too low than too high.", fixed = TRUE)
-  expect_match(e$sigma_level_reading(NULL), "likely overstated by 5\u20139% on average", fixed = TRUE)                     # without the record, the old reading
-  up <- toy; up$scores[[2]]$sigma_median <- 3.4; expect_error(e$sigma_level_reading(up), "reword the sigma row's reading")   # the words assume the sign
-  rd <- function(...) paste(readLines(file.path(.ue_root(), ...), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  now <- e$sigma_level_reading(jsonlite::fromJSON(file.path(.ue_root(), "results/known_truth_product_ranking.json"), simplifyVector = FALSE)); expect_match(rd("README.md"), now, fixed = TRUE)
-  card <- gsub("\\s+", " ", rd("docs", "hf_dataset_card.md")); expect_match(card, "**Corrections (2026-12-23, patches 0175\u20130176; no estimate changes).**", fixed = TRUE); expect_match(card, "Read the published \u03c3 as more likely too low than too high.", fixed = TRUE)
-  pct <- regmatches(now, regexpr("[0-9]+\u2013[0-9]+% too low at the median", now)); expect_length(pct, 1L); expect_match(card, pct, fixed = TRUE)   # the card's numbers are the README's
+test_that("the card's correction of 2026-12-23: the level of v0.15.0's sigma is more likely too low than too high, with the record's numbers", {
+  skip_if_not_installed("jsonlite"); k <- jsonlite::fromJSON(file.path(.ue_root(), "results/known_truth_product_ranking.json"), simplifyVector = FALSE); z <- Filter(function(x) identical(x$error, "baci"), k$scores)
+  bias <- function(a) vapply(Filter(function(x) identical(x$arm, a), z), function(x) (x$sigma_median - 1) / (x$sigma_true - 1) - 1, 1); s <- bias("shipped"); expect_true(all(s < 0))
+  card <- gsub("\\s+", " ", paste(readLines(file.path(.ue_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n"))
+  expect_match(card, "**Corrections (2026-12-23, patches 0175\u20130176; no estimate changes).**", fixed = TRUE); expect_match(card, "Read the (published \u03c3|\u03c3 of v0[.]15[.]0 and earlier releases) as more likely too low than too high[.]")
+  expect_match(card, sprintf("%.0f\u2013%.0f%% too low at the median", 100 * min(abs(s)), 100 * max(abs(s))), fixed = TRUE)
 })

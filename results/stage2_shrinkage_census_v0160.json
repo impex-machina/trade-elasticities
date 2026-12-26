@@ -1,0 +1,248 @@
+{
+  "meta": {
+    "n_rows_2b": 6855804,
+    "n_estimated": 3584046,
+    "n_goods_with_prior": 1240,
+    "shrink_wt_def": "half",
+    "timestamp": "2026-12-26 14:14:26 EST",
+    "stage2b": "data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
+    "stage2a": "data/derived/stage2a/baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds",
+    "stage2b_sha256": "a0b87bdd502d5e8f57c33b52c0cb64aea674fa91f6147288b08e25f76ac69517",
+    "stage2a_sha256": "b9ea2f7fdb183cfea00259f66a9ffc0e85efdda4dc8c9fb99643de9d6befda0d",
+    "git_rev": "048147e"
+  },
+  "q1": {
+    "n_estimated_rows": 3584046,
+    "n_with_shrink_wt": 3574089,
+    "shrink_wt": {
+      "p10": 0.4478242,
+      "p25": 0.74418871,
+      "p50": 0.93249189,
+      "p75": 0.98980822,
+      "p90": 0.99865332
+    },
+    "shrink_wt_mean": 0.82193166,
+    "share_gt_0_9": 0.56745677,
+    "share_gt_0_95": 0.45241878,
+    "share_gt_0_99": 0.24805286,
+    "implied_data_share": {
+      "p10": 0.00134668,
+      "p25": 0.01019178,
+      "p50": 0.06750811,
+      "p75": 0.25581129,
+      "p90": 0.5521758
+    },
+    "implied_data_share_mean": 0.17806834,
+    "implied_data_share_trade_weighted": 0.26191506,
+    "one_minus_shrink_wt_trade_weighted": 0.26191506,
+    "by_tier": [
+      {
+        "tier": 0,
+        "n": 176337,
+        "shrink_wt_median": 0.64370713,
+        "data_share_median": 0.35629287,
+        "data_share_trade_weighted": 0.31835362
+      },
+      {
+        "tier": 1,
+        "n": 3393126,
+        "shrink_wt_median": 0.9406826,
+        "data_share_median": 0.0593174,
+        "data_share_trade_weighted": 0.23986497
+      },
+      {
+        "tier": 2,
+        "n": 4626,
+        "shrink_wt_median": 0.99523677,
+        "data_share_median": 0.00476323,
+        "data_share_trade_weighted": 0.17318053
+      }
+    ],
+    "by_trade_rank": [
+      {
+        "rank_bin": "1",
+        "n": 183150,
+        "shrink_wt_median": 0.65538197,
+        "data_share_median": 0.34461803,
+        "data_share_trade_weighted": 0.33351794
+      },
+      {
+        "rank_bin": "2-3",
+        "n": 348562,
+        "shrink_wt_median": 0.69476848,
+        "data_share_median": 0.30523152,
+        "data_share_trade_weighted": 0.27634111
+      },
+      {
+        "rank_bin": "4-10",
+        "n": 931575,
+        "shrink_wt_median": 0.83853391,
+        "data_share_median": 0.16146609,
+        "data_share_trade_weighted": 0.20875007
+      },
+      {
+        "rank_bin": ">10",
+        "n": 2110802,
+        "shrink_wt_median": 0.97610834,
+        "data_share_median": 0.02389166,
+        "data_share_trade_weighted": 0.13645439
+      }
+    ]
+  },
+  "q2": {
+    "unweighted": {
+      "n": 3584046,
+      "n_goods": 1240,
+      "n_cells": 187097,
+      "var_total": 0.53007716,
+      "share_good": 0.28576463,
+      "share_cell_within_good": 0.09323085,
+      "share_exporter_within_cell": 0.62100452
+    },
+    "trade_weighted": {
+      "n": 3584046,
+      "n_goods": 1240,
+      "n_cells": 187097,
+      "var_total": 0.94036143,
+      "share_good": 0.3746416,
+      "share_cell_within_good": 0.18413442,
+      "share_exporter_within_cell": 0.44122398
+    },
+    "tier1_only": {
+      "n": 3398911,
+      "n_goods": 1240,
+      "n_cells": 185428,
+      "var_total": 0.49523535,
+      "share_good": 0.30803969,
+      "share_cell_within_good": 0.10334234,
+      "share_exporter_within_cell": 0.58861798
+    },
+    "prior_only": {
+      "n": 3584046,
+      "n_goods": 1240,
+      "n_cells": 187097,
+      "var_total": 0.18738263,
+      "share_good": 1,
+      "share_cell_within_good": 7.42421807e-33,
+      "share_exporter_within_cell": 2.23129632e-33
+    }
+  },
+  "q3": {
+    "n_with_prior": 3584046,
+    "n_without_prior": 0,
+    "abs_dev": {
+      "p10": 0.00427348,
+      "p25": 0.02112109,
+      "p50": 0.11710978,
+      "p75": 0.47252797,
+      "p90": 1.09837561
+    },
+    "dev_signed": {
+      "p10": -0.86252523,
+      "p25": -0.26141388,
+      "p50": -0.02610846,
+      "p75": 0.01228906,
+      "p90": 0.30468498
+    },
+    "share_within_1pct": 0.16883991,
+    "share_within_5pct": 0.36560803,
+    "share_within_20pct": 0.59293798,
+    "abs_dev_trade_weighted_mean": 0.52089067,
+    "by_tier": [
+      {
+        "tier": 0,
+        "n": 180156,
+        "abs_dev_median": 0.56819564,
+        "abs_dev_p90": 1.69308956,
+        "share_within_5pct": 0.06780235
+      },
+      {
+        "tier": 1,
+        "n": 3398911,
+        "abs_dev_median": 0.1049512,
+        "abs_dev_p90": 1.04061245,
+        "share_within_5pct": 0.38108883
+      },
+      {
+        "tier": 2,
+        "n": 4979,
+        "abs_dev_median": 0.03299096,
+        "abs_dev_p90": 0.63313034,
+        "share_within_5pct": 0.57320747
+      }
+    ],
+    "reference_rows": {
+      "n": 180156,
+      "abs_dev": {
+        "p10": 0.07656801,
+        "p25": 0.22385675,
+        "p50": 0.56819564,
+        "p75": 1.11159591,
+        "p90": 1.69308956
+      },
+      "share_within_1pct": 0.01496481
+    }
+  },
+  "q4": {
+    "n_cells_ge2": 185011,
+    "within_cell_sd_log_gamma": {
+      "p10": 0.21800566,
+      "p25": 0.36784416,
+      "p50": 0.58747588,
+      "p75": 0.86412638,
+      "p90": 1.17212196
+    },
+    "across_good_sd_prior": 0.47923472,
+    "sd_log_gamma_all_estimated": 0.72806408,
+    "ratio_median_within_cell_sd_to_prior_sd": 1.22586252
+  },
+  "q5": {
+    "n_cells": 187097,
+    "abs_dev": {
+      "p10": 0.04486701,
+      "p25": 0.12558768,
+      "p50": 0.31821161,
+      "p75": 0.66709133,
+      "p90": 1.11661877
+    },
+    "share_within_5pct": 0.11087297,
+    "share_within_20pct": 0.36143818
+  },
+  "q6": [
+    {
+      "s_bin": "<0.5",
+      "n": 421167,
+      "abs_dev_median": 0.72952513,
+      "abs_dev_p90": 1.77341997,
+      "data_share_median": 0.70553903
+    },
+    {
+      "s_bin": "0.5-0.9",
+      "n": 1124781,
+      "abs_dev_median": 0.43323548,
+      "abs_dev_p90": 1.4811846,
+      "data_share_median": 0.22614639
+    },
+    {
+      "s_bin": "0.9-0.95",
+      "n": 411156,
+      "abs_dev_median": 0.15303838,
+      "abs_dev_p90": 0.64180127,
+      "data_share_median": 0.07169821
+    },
+    {
+      "s_bin": "0.95-0.99",
+      "n": 730422,
+      "abs_dev_median": 0.05533833,
+      "abs_dev_p90": 0.22498866,
+      "data_share_median": 0.02419623
+    },
+    {
+      "s_bin": ">=0.99",
+      "n": 886563,
+      "abs_dev_median": 0.00786106,
+      "abs_dev_p90": 0.04452727,
+      "data_share_median": 0.00210463
+    }
+  ]
+}

@@ -96,7 +96,7 @@ test_that("the README's opening counts estimated and Tier-3 rows from the record
   expect_equal(ss$total, j$n_cells)
   expect_true(grepl(sprintf("producing %s (importer, exporter, HS4) rows of γ:", fi(j$n_cells)), readme, fixed = TRUE))
   expect_true(grepl(sprintf("%s estimated cell by cell", fi(ss$total - ss$tier3_prior)), readme, fixed = TRUE))
-  expect_true(grepl(sprintf("%s (Tier 3) set to the good-level prior, with no standard error.", fi(ss$tier3_prior)), readme, fixed = TRUE))
+  expect_true(grepl(sprintf("%s set to the good-level prior, with no standard error (Tier 3, and the reference row of a cell", fi(ss$tier3_prior)), readme, fixed = TRUE))
   expect_false(grepl("cell-level γ estimates with standard errors", readme, fixed = TRUE))
 })
 

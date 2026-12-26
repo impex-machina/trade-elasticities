@@ -56,25 +56,19 @@ test_that("register_manifest_file(): appends with hash and URL, keeps the other 
 
 test_that("README: the product-table section and the routing bullet", {
   bf <- readLines(file.path(.a28_root(), "scripts", "build_readme.R"), warn = FALSE, encoding = "UTF-8")
-  i0 <- grep("^product_table_section <- function", bf); i1 <- grep("^# --- Stage-2 DGP harness line", bf) - 1L
+  i0 <- grep("^routing_bullet <- function", bf); i1 <- grep("^# --- Stage-2 DGP harness line", bf) - 1L
   env <- new.env()
   env$req <- function(obj, key) { v <- obj[[key]]; if (is.null(v)) stop("missing ", key); v }
   env$format_num <- function(x, digits = 3L) formatC(x, digits = digits, format = "f")
   env$format_int <- function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
   eval(parse(text = bf[i0:i1]), envir = env)
-  expect_identical(env$product_table_section(NULL, 2.47), "")
   expect_identical(env$routing_bullet(NULL), "")
-  ps <- jsonlite::fromJSON(file.path(.a28_root(), "results", "product_summary_census.json"), simplifyVector = FALSE)
-  expect_match(env$product_table_section(ps, 2.4728), "### The product-level table (since v0.11.1)", fixed = TRUE)
-  ps2 <- ps; ps2$odd_even$gamma_median$gap_median <- log(1.05); ps2$odd_even$gamma_median$gap_p90 <- log(1.2)
-  # (patch 0131) the shared-prior halves' gap is no longer quoted (it is no guide to the table's uncertainty)
-  expect_false(grepl("moves by a median 5.0%", env$product_table_section(ps2, 2.4728), fixed = TRUE))
   kr <- jsonlite::fromJSON(file.path(.a28_root(), "results", "known_truth_routing.json"), simplifyVector = FALSE)
   rb <- env$routing_bullet(kr)
   expect_match(rb, "Stage 1's Step-2 route overstates \u03c3 at known truth.", fixed = TRUE)
   expect_match(rb, "45,305 cells (24.8% of the cells with an estimate)", fixed = TRUE)
   readme <- generated_docs_text(.a28_root())   # patch 0143: README.md + the long-form record
-  expect_match(readme, "### The product-level table (since v0.11.1)", fixed = TRUE)
+  expect_match(readme, "### The product-level table\n", fixed = TRUE)
   expect_match(readme, "Stage 1's Step-2 route overstates \u03c3 at known truth.", fixed = TRUE)
 })
 

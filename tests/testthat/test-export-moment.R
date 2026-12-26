@@ -38,7 +38,7 @@
 test_that("prepare_data(): the default is 'value' (patch 0113); 'value' = log export value in ls_exp", {
   .em_setup(); skip_if_not_installed("optparse")
   dir <- .em_baci(); on.exit(unlink(dir, recursive = TRUE), add = TRUE)
-  base <- c("--data", dir, "--minyear", "2014")
+  base <- c("--data", dir, "--minyear", "2014", "--stage2-moment-window", "1")   # the window's columns follow ls_exp and are tested in test-moment-window-0175.R
   prep <- function(extra) {
     sink(tempfile()); on.exit(sink(), add = TRUE)
     cfg <- build_config(parse_cli(c(base, extra))); cfg$use_regions <- FALSE   # the runner sets this per stage

@@ -1,13 +1,14 @@
 # Product-level companion table (patches 0127-0128)
 
-Built from `data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` (1240 products); written to `data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv`; rev 1f9881e, 2026-12-22 16:10:28 EST.
+Built from `data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` (1240 products); written to `data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv`; rev 048147e, 2026-12-26 14:11:20 EST.
 
 ## Distribution across products (p10 / p25 / p50 / p75 / p90)
 
-- product median gamma: 0.417 / 0.546 / 0.753 / 1.057 / 1.369
-- product median opt_tariff: 0.420 / 0.541 / 0.750 / 1.052 / 1.360
-- product median sigma: 2.605 / 2.666 / 2.678 / 2.684 / 2.754
-- share of a product's cells with their own sigma (the update or a Stage-1 estimate, not the level / fallback): 0.658 / 0.766 / 0.871 / 0.933 / 0.961
+- product median gamma: 0.390 / 0.505 / 0.687 / 0.965 / 1.258
+- product median opt_tariff: 0.360 / 0.456 / 0.601 / 0.799 / 0.981
+- product median sigma: 2.845 / 3.111 / 3.449 / 3.919 / 4.552
+- importers with a solved sigma behind a product's sigma: 44 / 85 / 130 / 162 / 183
+- weight of the product's own value against the common level: 0.892 / 0.941 / 0.961 / 0.968 / 0.972
 
 ## Reproducibility across products
 
@@ -15,7 +16,7 @@ Spearman correlation across products (95% bootstrap interval over products), and
 
 | split | products | median gamma: Spearman | gap p50 / p90 | median opt_tariff: Spearman | gap p50 / p90 |
 |---|---|---|---|---|---|
-| odd vs even years (within a period) | 25 | 1.00 [0.98, 1.00] | 0.2% / 0.7% | 0.98 [0.90, 1.00] | 3.6% / 11.4% |
-| 1995-2009 vs 2010-2024 (across periods) | 25 | 0.63 [0.29, 0.81] | 27.0% / 94.8% | 0.73 [0.42, 0.89] | 18.4% / 58.8% |
+| odd vs even years (within a period) | 25 | 1.00 [0.98, 1.00] | 0.5% / 1.5% | 0.95 [0.85, 0.98] | 4.2% / 14.2% |
+| 1995-2009 vs 2010-2024 (across periods) | 25 | 0.60 [0.26, 0.78] | 27.1% / 98.1% | 0.50 [0.08, 0.77] | 16.8% / 62.5% |
 
 **Reading (fixed in patch 0127): publish.** Publish if both odd/even correlations are at least 0.50; do not publish if both are below 0.30; otherwise partial.

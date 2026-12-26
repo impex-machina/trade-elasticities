@@ -186,7 +186,7 @@ test_that("synthetic world: the sticky recursion on record; continued sticky run
   nm <- c("Au", "As", "B2", "Cs", "K3", "Ks", "M1")
   dirs <- file.path(td, nm); names(dirs) <- nm
   for (d in dirs) dir.create(d)
-  go <- function(d, ...) .r172_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(dirs[[d]]), "--ncores", "1", ...), wd = td)
+  go <- function(d, ...) .r172_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(dirs[[d]]), "--ncores", "1", "--defaults-of", "v0.15.0", ...), wd = td)
   ok <- function(r) expect_equal(r$status, 0L, info = substr(r$out, max(1L, nchar(r$out) - 3000L), nchar(r$out)))
   inputs <- function(from, to) file.copy(file.path(dirs[[from]], c(paste0(C, c("_feenstra_sigma.rds", "_raw_cache.rds")), paste0(R, "_fixed_sigma.rds"))), dirs[[to]])
   four <- c("--stage2-gamma-v-refresh", "4", "--stage2-gamma-v-refresh-until", "0")

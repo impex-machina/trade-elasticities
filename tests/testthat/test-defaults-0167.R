@@ -28,7 +28,7 @@ test_that("CLI: the new defaults, and the three new options validated", {
   td <- tempfile("te_d67c_"); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   base <- c("--data", td, "--out-dir", td)
   o <- parse_cli(args = base)
-  expect_identical(o$stage2_sigma_profile, "closed"); expect_identical(o$stage2_gamma_v_refresh, 8L)   # 1 in patch 0167, 2 in 0168, a cap of 8 since 0169
+  expect_identical(o$stage2_sigma_profile, "closed"); expect_identical(o$stage2_gamma_v_refresh, 12L)   # 1 in patch 0167, 2 in 0168, a cap of 8 in 0169 and of 12 since 0182
   expect_identical(o$stage2_sigma_update_scope, "2a2b"); expect_identical(o$stage2_trim_sigma_tail, "auto")
   expect_identical(o$stage2_sigma_update_unprofiled, "level"); expect_null(o$stage2b_resume_from)
   expect_error(parse_cli(args = c(base, "--stage2-trim-sigma-tail", "low")), "must be 'auto', 'on' or 'off'")
@@ -65,7 +65,7 @@ test_that("a run under the defaults has no sigma tail, no Stage-1 sigma left, th
   sb$make_synthetic_baci_dir(baci, n_goods = 3L, countries = c(842L, 276L, 392L, 156L, 251L, 826L, 124L, 410L, 528L, 724L), years = 1995:2014, seed = 20261015L)
   runner <- shQuote(file.path(root, "scripts", "run_estimation.R"))
   oa <- file.path(td, "full"); dir.create(oa)
-  r1 <- .d67_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(oa), "--ncores", "1"), wd = td)
+  r1 <- .d67_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(oa), "--ncores", "1", "--defaults-of", "v0.15.0"), wd = td)
   expect_equal(r1$status, 0L, info = paste(utils::tail(r1$out, 25), collapse = "\n"))
   log1 <- paste(r1$out, collapse = "\n")
   expect_match(log1, "Stage-2 sigma profile: closed | gamma_V refreshes: up to 8, stopping at the first that moves fewer than 1%", fixed = TRUE)   # patch 0169
@@ -91,7 +91,7 @@ test_that("a run under the defaults has no sigma tail, no Stage-1 sigma left, th
   ob <- file.path(td, "resumed"); dir.create(ob)
   for (f in c("_feenstra_sigma.rds", "_raw_cache.rds")) file.copy(paste0(pre, f), ob)
   file.copy(file.path(oa, "baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds"), ob)
-  r2 <- .d67_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(ob), "--ncores", "1",
+  r2 <- .d67_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(ob), "--ncores", "1", "--defaults-of", "v0.15.0",
                    "--stage2b-resume-from", shQuote(paste0(pre, "_fixed_sigma_pass3.rds"))), wd = td)
   expect_equal(r2$status, 0L, info = paste(utils::tail(r2$out, 25), collapse = "\n"))
   expect_match(paste(r2$out, collapse = "\n"), "Stage 2b resumed from", fixed = TRUE)

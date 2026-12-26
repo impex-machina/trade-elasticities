@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "stage2a": "data/derived/stage2a/baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds",
+    "stage2a_sha256": "b9ea2f7fdb183cfea00259f66a9ffc0e85efdda4dc8c9fb99643de9d6befda0d",
+    "n_rows": 428035,
+    "git_rev": "048147e",
+    "timestamp": "2026-12-26 14:16:28 EST"
+  },
+  "n_flagged": 3604,
+  "flagged_by_reason": {
+    "gamma_hi": 1802,
+    "gamma_lo": 1802
+  },
+  "n_rows_used": {
+    "all": 360316,
+    "published": 356712
+  },
+  "prior": {
+    "n_goods": 1240,
+    "n_moved": 666,
+    "n_missing": 0,
+    "abs_dln": {
+      "p50": 0.00003004,
+      "p90": 0.00931449,
+      "p99": 0.149102,
+      "max": 1.06302
+    }
+  },
+  "gamma_v_regional": {
+    "n_cells": 24664,
+    "n_moved": 2501,
+    "n_missing": 11,
+    "abs_dln": {
+      "p50": 0,
+      "p90": 0.00036817,
+      "p99": 0.542972,
+      "max": 6.07204
+    }
+  }
+}

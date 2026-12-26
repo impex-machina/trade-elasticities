@@ -159,7 +159,7 @@ test_that("CLI: the three flags are accepted and validated; the runner wires the
   td <- tempfile("te_s65c_"); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   base <- c("--data", td, "--out-dir", td)
   o <- parse_cli(args = base)
-  expect_identical(o$stage2_sigma_profile, "closed"); expect_identical(o$stage2_gamma_v_refresh, 8L); expect_null(o$stage2_sigma_update_trim_grid)   # defaults since patch 0167 (the refresh cap 8 since 0169)
+  expect_identical(o$stage2_sigma_profile, "closed"); expect_identical(o$stage2_gamma_v_refresh, 12L); expect_null(o$stage2_sigma_update_trim_grid)   # defaults since patch 0167 (the refresh cap 8 since 0169, 12 since 0182)
   o2 <- parse_cli(args = c(base, "--stage2-sigma-profile", "both", "--stage2-gamma-v-refresh", "1", "--stage2-sigma-update-trim-grid", "1.5,2,3,off"))
   expect_identical(o2$stage2_sigma_profile, "both"); expect_identical(o2$stage2_gamma_v_refresh, 1L)
   expect_equal(parse_trim_grid(o2$stage2_sigma_update_trim_grid), c(1.5, 2, 3, NA))

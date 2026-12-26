@@ -31,7 +31,7 @@ test_that("v0.9.0 CLI and config defaults, with the reproducers still accepted",
   base <- c("--data", fake)
   o <- parse_cli(base); cfg <- build_config(o)
   expect_equal(cfg$stage1_sigma_cap, 50); expect_identical(cfg$stage1_capped_omega, "drop")
-  expect_identical(cfg$stage2_trim, "v2"); expect_equal(cfg$stage2_gamma_v_passes, 3L)
+  expect_identical(cfg$stage2_trim, "v2"); expect_equal(cfg$stage2_gamma_v_passes, 1L)   # patch 0182 (3 through v0.15.0)
   expect_identical(cfg$stage2_export_period_count, "panel"); expect_identical(cfg$stage2_sigma_edge, "fallback")   # patch 0087
   expect_identical(cfg$stage2_fallback, "best"); expect_identical(cfg$stage2b_prior_source, "estimated")
   rep <- build_config(parse_cli(c(base, "--stage1-sigma-cap", "10", "--stage1-capped-omega", "keep", "--stage2-trim", "legacy",

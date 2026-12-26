@@ -101,20 +101,15 @@ test_that("reading R4, and R1-R3 read the unstructured worlds only", {
   expect_identical(e$kt_readings(s, data.table::data.table(), data.table::data.table())$R1_within_cell_gamma$verdict, "not recovered")
 })
 
-test_that("README clauses: known truth and sigma out of sample, with fallbacks", {
+test_that("README clause: sigma out of sample", {
   bf <- readLines(file.path(.k23_root(), "scripts", "build_readme.R"), warn = FALSE, encoding = "UTF-8")
-  i0 <- grep("^kt_row <- function", bf); i1 <- grep("^# --- Stage-2 DGP harness line", bf) - 1L
+  i0 <- grep("^sigma_eb_period_clause <- function", bf); i1 <- grep("^# --- Stage-2 DGP harness line", bf) - 1L
   env <- new.env()
   env$req <- function(obj, key) { v <- obj[[key]]; if (is.null(v)) stop("missing ", key); v }
   env$format_num <- function(x, digits = 3L) formatC(x, digits = digits, format = "f")
   eval(parse(text = bf[i0:i1]), envir = env)
-  expect_match(env$within_signal_phrase(NULL), "about half the within-cell heterogeneity is signal", fixed = TRUE)
-  expect_identical(env$known_truth_title_tail(NULL), "")
-  expect_identical(env$known_truth_within_clause(NULL), "")
   expect_identical(env$sigma_eb_period_clause(NULL, NULL), "")
   kt <- jsonlite::fromJSON(file.path(.k23_root(), "results", "known_truth_stage2.json"), simplifyVector = FALSE)
-  expect_match(env$known_truth_within_clause(kt), "Reproducible is not the same as recovered", fixed = TRUE)
-  expect_match(env$known_truth_title_tail(kt), "not recovered at known truth", fixed = TRUE)
   seb <- list(data = jsonlite::fromJSON(file.path(.k23_root(), "results", "sigma_eb_period_census_v0110.json"), simplifyVector = FALSE),
               key = "sigma_eb_period_census_v0110")
   cl <- env$sigma_eb_period_clause(seb, kt)
@@ -122,7 +117,6 @@ test_that("README clauses: known truth and sigma out of sample, with fallbacks",
   expect_match(cl, "Empirical-Bayes shrinkage of \u03c3 is not adopted", fixed = TRUE)
 
   readme <- generated_docs_text(.k23_root())   # patch 0143: README.md + the long-form record
-  expect_match(readme, "Reproducible is not the same as recovered (patch 0122)", fixed = TRUE)
   expect_match(readme, "cell-level differences in \u03c3 do not carry from one period to the other", fixed = TRUE)
   expect_false(grepl("about half the within-cell heterogeneity is signal", readme, fixed = TRUE))
   card <- paste(readLines(file.path(.k23_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")

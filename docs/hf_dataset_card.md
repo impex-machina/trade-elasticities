@@ -70,12 +70,13 @@ pull σ down. On known-truth panels that have them the published σ − 1 is 43�
 median, and moments that carry none of them bring it within 5%
 (`docs/results/known_truth_product_ranking.md`); on the 2% product subsample of BACI those
 moments raise the median σ from 2.68 to 4.01 (`docs/results/ship_config_census_0175.md`). Read
-the published σ as more likely too low than too high. The moments are in the pipeline behind a
-flag (`--stage2-moment-window 3`), off in every release so far and being tested. (2) That the
+the σ of v0.15.0 and earlier releases as more likely too low than too high. Since v0.16.0 the
+published σ comes from these moments. (2) That the
 pipeline recovers differences between products at known truth (correlations near 0.9) holds on
 panels without such errors. With them the correlation is 0.55 for the products' median γ and
 0.71 for their `opt_tariff`, and `opt_tariff` is 1.6 times the truth at the median product, on
-panels with far fewer importers per product than BACI has. (3) The note above said that a
+panels with far fewer importers per product than BACI has (v0.15.0's settings; for v0.16.0's see
+its entry). (3) The note above said that a
 unit-value trim in Stage 1 removes identifying price variance. What it removes is mostly such
 errors (`docs/methodology/sample_rule_decision.md`, addendum). No threshold is shipped all the
 same, because nothing says where to put one.
@@ -187,6 +188,46 @@ does not do better (patch 0129, `docs/results/routing_ab.md`): less biased but n
 known truth, and worse at predicting the other period's σ on real data; the route stays,
 and switching would have moved the fallback σ only from 2.473 to 2.486.
 
+> **v0.16.0 (2026-12-26).** Stage 2 estimated again on the v0.15.0 Stage-1 table, from moments that carry
+> no one-off error in the quantities, with one σ per product. (1) *Why.* BACI's quantities behave as if
+> they carried errors that last one year ("Corrections (2026-12-23)" above). Through v0.15.0 the second
+> moments behind σ and γ were products of annual changes, in which such an error is squared; that pulled
+> the published σ down and `opt_tariff` up. Since v0.16.0 every second moment of Stage 2 is an annual
+> change times the three-year change around it, which share no error (`--stage2-moment-window 3`; the
+> repo's `docs/methodology/stage2_country.md`, "Noise in unit values"). On known-truth panels with such
+> errors the products' σ now correlates with the true one at 0.87 (v0.15.0's settings: 0.66), their median
+> γ at 0.56 (0.59) and their median `opt_tariff` at 0.77 (0.74); the median product's `opt_tariff` is 39%
+> too high instead of 114% (`docs/results/known_truth_release.md`). (2) *One σ per product.* `sigma` is
+> the same for every importer of a product: the median of its importers' own solutions (`sigma_update`),
+> pulled toward the common level where they are few, with weight 5.3 / (n + 5.3). A product's σ comes back
+> in other years and with other importers; what an importer adds to it does not
+> (`docs/results/sigma_product_census_0180.md`). Every γ was estimated at the common level, 3.538, which
+> the new column `sigma_gamma` holds. σ is solved once, at the γ of the first pass: solved again at the
+> final γ its common level would be 4.06 instead of 3.62 on the 2% sample, and at known truth the first
+> solution is the closer one (`docs/results/known_truth_sigma_second_update.md`), so its level is
+> uncertain. The products' order goes only weakly with outside measures of substitution, at 0.08 with
+> CEPII's tariff-based elasticities and at 0.28 with Rauch's classes (v0.15.0's products, which hardly
+> differed: 0.25 and 0.37; `docs/results/sigma_order_census.md`): read a product's σ as a loose guide, not
+> as a ranking. `sigma_source` reads `updated_product`. Two files are new: `_sigma_by_product.csv` (each
+> product's own σ, its weight and the published one) and `_sigma_track.csv` (the record of that step); in
+> the product table `sigma_cells` and `sigma_weight` replace `share_cells_own_sigma`. (3) *The ridge* is
+> 0.017 (0.0085 in Stage 2a) instead of 0.1 and 0.05, which leaves the median row about the ridge share it
+> had, because the new moments weigh less; and the optimizer searches in ln γ with the exact gradient,
+> which finds lower objectives in large cells (`docs/results/stage2_search_census.md`). (4) *The refreshes
+> of γ_V*: seven refreshes, the seventh of which met the stop rule: they moved 27.9, 7.6, 2.8, 1.3, 0.77,
+> 0.51 and 0.35% of directly estimated rows by more than 1%, and the `opt_tariff` of 53.7, 15.5, 6.1, 2.8,
+> 1.7, 1.1 and 0.81% of cells. (5) *The price.* A usable change now needs four consecutive years of the
+> exporter and its reference: 47.1% of rows are Tier 3, set to the product's prior (v0.15.0: 26.4%), with
+> 0.9% of trade (0.2%). Numbers (v0.15.0 → v0.16.0): published rows 6,841,382 → 6,855,804; the median
+> product's σ 2.68 → 3.45 (10th to 90th percentile 2.85 to 4.55); its γ 0.95 times v0.15.0's and its
+> `opt_tariff` 0.82 times, with rank correlations of 0.97 and 0.96; over rows the median γ 0.8262 →
+> 0.7754, `opt_tariff` 0.8985 → 0.6953 and σ 2.6635 → 3.4642. Product medians estimated on 1995–2009 and
+> on 2010–2024 (2% sample) correlate at 0.60 for γ and 0.50 for `opt_tariff` (reproduces;
+> `docs/results/product_window_census.md`). Release gate PASS (`docs/results/gate_v0160.md`); the run is
+> `rc/v0.16.0rc1/out_U/` on S3 (about 50 minutes on the box). `--defaults-of v0.15.0` gives the earlier
+> settings. Data revision: `<fill>`. **v0.15.0 remains available pinned at revision
+> `f6989f1d15442b957a3d28e371854cf935dc6e08`.**
+>
 > **v0.15.0 (2026-12-22).** One Stage-2b session that continues the v0.13.0 run again from its second
 > refresh, now with the sticky exporter γ_V lookup (patches 0172–0173, the default since 0173): from the
 > third refresh on, a row that drops out of the lookup between refreshes — its estimate stops converging
@@ -1011,11 +1052,13 @@ repo; the table below mirrors its human-readable view.
 | Path | Pillar | Description |
 |---|---|---|
 | `stage1/baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds` | 1 | Stage 1 sigma estimates (HLIML primary, Step 2 fallback) |
-| `stage2a/baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds` | 1 | Stage 2a regional gamma with fixed sigma (since v0.13.0 at the region medians of the updated sigma) |
-| `stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` | 1 | Stage 2b country-level gamma with shrinkage + SE |
+| `stage2a/baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds` | 1 | Stage 2a regional gamma with fixed sigma (since v0.16.0 at the common level of the re-solved sigma) |
+| `stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` | 1 | Stage 2b country-level gamma with shrinkage + SE; since v0.16.0 one sigma per product (`sigma`) beside the common one the gammas were estimated at (`sigma_gamma`) |
 | `stage2b/..._summary.rds` / `.txt` | 1 | Country-pair summary table (binary + human-readable) |
 | `stage2b/..._sigma_update_passes.csv` | 1 | The sigma update's pass log: cells profiled / updated / at the floor / at the cap, the level, B and b_full, the rules the pass ran under (since v0.12.0) |
 | `stage2b/..._gamma_v_refresh.csv` | 1 | The gamma_V refreshes after the update: each refresh's step in gamma and opt_tariff (since v0.13.0) |
+| `stage2b/..._sigma_by_product.csv` | 1 | Per product: cells solved, the median of their own sigma, the weight n / (n + K), the published sigma (since v0.16.0) |
+| `stage2b/..._sigma_track.csv` | 1 | The step that set one sigma per product: the common level, K, the products with a value of their own (since v0.16.0) |
 | `product/baci_hs92_v202601_elast_hs4_product_summary.csv` | 1 | Product-level (HS4) companion table: median gamma and opt_tariff per product, sigma, counts (since v0.11.1) |
 | `stage1/`, `stage2a/`, `stage2b/`, `product/` `….parquet` | 1 | Parquet copies of the four tables above, checked value for value against them (since v0.11.2; the `.rds` / `.csv` are canonical) |
 | `validation/liml_validation_tier1a.csv` | 2 | Synthetic recovery: Tier 1a sigma grid |

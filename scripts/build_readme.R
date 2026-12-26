@@ -290,7 +290,6 @@ su_field <- function(s2b, key) {
   v <- suppressWarnings(as.numeric(v)); if (is.na(v) || !is.finite(v)) NA_real_ else v
 }
 su_num <- function(s2b, key, digits = 3L) { v <- su_field(s2b, key); if (is.na(v)) "n/a" else format_num(v, digits) }
-su_int <- function(s2b, key) { v <- su_field(s2b, key); if (is.na(v)) "n/a" else format_int(v) }
 su_pct <- function(s2b, key) { v <- su_field(s2b, key); d <- su_field(s2b, "denominator"); if (is.na(v) || is.na(d) || d == 0) "n/a" else format_pct(v, d) }
 
 # (patch 0163) Table rows that GitHub would truncate. GitHub-flavoured Markdown
@@ -321,33 +320,7 @@ md_table_cell_mismatches <- function(lines) {
   bad
 }
 
-# (patch 0163) What the table can say about the sigma-propagated standard error.
-# gamma_se_total is written only on a cell whose sigma_robust flag is TRUE
-# (estimate_importer_product_fixed_sigma()), so the count of TRUE rows bounds the
-# rows that carry it. Through patch 0162 the README, the record and the card said
-# that since v0.12.0 the column is "populated only among the rows that keep a
-# Stage-1 sigma" (4,646 rows): those rows belong to cells with no fitted exporter
-# -- the only cells the update's profile cannot reach -- and are imputed rows with
-# no standard error at all; sigma_robust is TRUE on no row of the v0.12.0 table
-# and gamma_se_total is NA throughout. The wording is now read from the count.
-su_present <- function(s2b) !is.na(su_field(s2b, "n_shrunk")) || !is.na(su_field(s2b, "n_unshrunk"))
 n_robust <- function(s2b) { rb <- s2b[["sigma_robust"]]; v <- if (is.null(rb)) NULL else rb[["robust"]]; if (is.null(v)) NA_real_ else suppressWarnings(as.numeric(v)) }
-# the gamma_se_total row of the column table: what follows "... (the profile carries no Stage-1-style SE to propagate)"
-se_total_row_tail <- function(s2b) {
-  n <- n_robust(s2b)
-  if (is.na(n)) return("")
-  if (n == 0 && no_stage1_rows(s2b))   # patch 0168: since v0.13.0 no row keeps a Stage-1 sigma
-    return(" \u2014 and on every other row as well: the column is filled only where `sigma_robust` is `TRUE`, which no row of this release is (since v0.13.0 no row keeps a Stage-1 \u03c3; through v0.12.1 the few that did belonged to cells with no fitted exporter and carried no standard error of any kind), so it is `NA` throughout")
-  if (n == 0) return(sprintf(" \u2014 and on every other row as well: the column is filled only where `sigma_robust` is `TRUE`, which no row of this release is (the %s of rows that keep a Stage-1 \u03c3 belong to cells with no fitted exporter and carry no standard error of any kind), so it is `NA` throughout", su_pct(s2b, "n_stage1")))
-  sprintf(", which leaves it possible only on the %s rows where `sigma_robust` is `TRUE`", format_int(n))
-}
-# the sigma_robust row: whether the column can be filtered on
-robust_filter_sentence <- function(s2b) {
-  n <- n_robust(s2b)
-  if (!is.na(n) && n == 0 && su_present(s2b))
-    return("No row of this release is `TRUE`, so the column cannot serve as a filter here; through v0.11.4 filtering on it kept the cells whose \u03b3 SE is stable once \u03c3 is treated as estimated rather than known (see Known limitations).")
-  "Filter on this to keep only cells whose \u03b3 SE is stable once \u03c3 is treated as estimated rather than known (see Known limitations)."
-}
 # the standard-error bullet (README) and section 9 (record): where gamma_se_total exists since the update
 se_total_scope <- function(s2b, form = c("bullet", "record")) {
   form <- match.arg(form); n <- n_robust(s2b)
@@ -361,29 +334,7 @@ se_total_scope <- function(s2b, form = c("bullet", "record")) {
   if (none) "since v0.12.0 on no row: the update's profile carries no SE, and the rows that\n  keep a Stage-1 \u03c3 are imputed rows without one"
   else "since v0.12.0 at most on the rows that\n  keep a Stage-1 \u03c3: the update's profile carries no SE"
 }
-# (patch 0163) Which cells carry the one level / fallback sigma. Through patch 0162 the Stage-1
-# bullet said a cell whose Stage-1 sigma is a box edge or within one SE of the pole "takes the
-# global fallback" and gave the fallback share of rows: the v0.11.4 mechanism. Since v0.12.0 every
-# cell with import rows is profiled whatever its Stage-1 status, and the level is carried by the
-# cells whose profile sat at the cap or floor and by the cells with no import rows.
-level_sigma_sentence <- function(s2b) {
-  sp <- req(s2b, "sigma_provenance"); fb <- format_num(req(sp, "fallback_value"))
-  if (!su_present(s2b))
-    return(sprintf("A cell whose \u03c3 is a box edge, or within one standard error of the pole, takes the global fallback \u03c3 (%s) like a cell with no estimate: %s of Stage-2b rows carry it (`sigma_source`).",
-                   fb, format_pct(req(sp, "n_fallback"), req(sp, "denominator"))))
-  sprintf("Through v0.11.4 a cell whose Stage-1 \u03c3 was a box edge, or within one standard error of the pole, took the global fallback \u03c3 like a cell with no estimate. Since v0.12.0 every cell with import rows is profiled whatever its Stage-1 status (kept in `sigma_source_stage1`), and one level \u03c3 (%s) goes to the cells whose profile sat at the cap or floor and to the cells with no import rows to profile%s: %s and %s of Stage-2b rows carry it (`sigma_source`).",
-          fb, if (unprof_level(s2b)) sprintf(" \u2014 since v0.13.0 also to the %s cells with a Stage-1 \u03c3 and no fitted exporter, which kept that \u03c3 through v0.12.1", su_int(s2b, "cells_unprofiled_level")) else "",   # patch 0168
-          su_pct(s2b, "n_level"), format_pct(req(sp, "n_fallback"), req(sp, "denominator")))
-}
 
-# A8: the headline sigma. On a table where the fallback sigma covers the row
-# median, the "median" is the fallback itself; say so.
-headline_sigma_note <- function(s2b) {
-  sp <- s2b[["sigma_provenance"]]
-  if (is.null(sp) || is.null(sp[["fallback_value"]]) || !isTRUE(abs(req(s2b, "sigma_median") - sp[["fallback_value"]]) < 1e-9)) return("")
-  sprintf(" \u2014 the fallback \u03c3 itself: %s of rows carry it, so the row-level median falls on that mass. The fallback is the median of the cell-specific estimates (one per importer \u00d7 HS4 cell in the clean set); filter `sigma_source == \"estimated\"` for the estimates' own distribution",
-          format_pct(req(sp, "n_fallback"), req(sp, "denominator")))
-}
 # A7: the optimizer's own non-convergence, from analysis/stage2b_convergence_census.R
 # (empty until a census is committed). (patch 0118) The Nelder-Mead restart runs
 # for EVERY cell whose L-BFGS-B fit did not converge, not only at the iteration
@@ -400,10 +351,11 @@ convergence_clause <- function(p) {
   codes <- cc[["codes_estimated"]]
   cnt <- function(k) if (is.null(codes[[k]])) 0 else as.numeric(codes[[k]])
   nn <- as.numeric(req(cc, "n_nonconverged"))
+  if (nn == 0) return(sprintf(" The cell optimizer converged on every one of the %s fitted cells%s (`docs/results/%s.md`).", format_int(req(cc, "n_cells_estimated")), stale_note(p), p$key))   # patch 0182
   split <- if (nn > 0 && cnt("52") + cnt("1") > 0)
     sprintf("; a failed L-BFGS-B line search on %s of those rows and an iteration cap on %s \u2014 L-BFGS-B's, or the Nelder\u2013Mead restart's where its point was published", format_pct(cnt("52"), nn), format_pct(cnt("1"), nn)) else ""
   sprintf(" The cell optimizer did not converge on %s of directly estimated rows (%s of %s fitted cells%s%s): those cells publish the better of the L-BFGS-B point and the Nelder\u2013Mead restart, with `gamma_se_status` `non_converged` and no SE (`docs/results/%s.md`).",
-          format_pct(nn, req(cc, "n_estimated")), format_int(req(cc, "n_cells_nonconverged")),
+          if (nn < 5e-4 * as.numeric(req(cc, "n_estimated"))) "fewer than 0.1%" else format_pct(nn, req(cc, "n_estimated")), format_int(req(cc, "n_cells_nonconverged")),
           format_int(req(cc, "n_cells_estimated")), split, stale_note(p, "; ", ""), p$key)
 }
 # (patch 0118) M1 recorded: the sigma-pole rule at known truth
@@ -419,15 +371,6 @@ pole_accuracy_clause <- function(pa) {
   sprintf(" At known truth the rule does not make the tariff its \u03c3 implies more accurate (patch 0117: Pillar 2's simulator at \u03c3 = %s): the median tariff error is higher with the rule at \u03c3 = %s and lower at \u03c3 = %s, and at \u03c3 \u2265 3 the rule drops %s\u2013%s of usable fits \u2014 cells far from the pole whose standard errors are large. Its measured benefit is the stability above (`docs/results/pole_rule_accuracy.md`).",
           fmt(s), fmt(s[e2 > e1]), fmt(s[e2 < e1]),
           if (any(hi)) format_prop_pct(min(dr[hi])) else "NA", if (any(hi)) format_prop_pct(max(dr[hi])) else "NA")
-}
-# (patch 0118) M2 recorded: a product-level sigma fallback, sized
-# (analysis/sigma_fallback_hierarchy_census.R). Empty until the census is committed.
-fallback_hierarchy_clause <- function(p) {
-  if (is.null(p)) return("")
-  cc <- req(p$data, "census"); lo <- req(cc, "loo")
-  sprintf(" One level is kept because the product does not predict \u03c3: across the cells with a Stage-1 estimate the good explains %s of the variance of ln(\u03c3 \u2212 1), and a fallback built from good and region \u00d7 good medians predicts held-out estimates no better than the global median (median error %s against %s%s; `docs/results/%s.md`).",
-          format_prop_pct(req(cc, "r2_good")), format_num(req(lo, "err_ladder")), format_num(req(lo, "err_global")),
-          stale_note(p, "; ", ""), p$key)
 }
 # M4: Pillar 2's sigma coverage, the grid points below 80% and the grid's floor.
 pillar2_coverage_clause <- function(p2) {
@@ -490,39 +433,6 @@ sigma_window_clause <- function(p) {
           format_prop_pct(req(req(el, "share_z"), "se_x1.5")), p$key)
 }
 
-# (patch 0123) Known truth (validation/known_truth_stage2.R, patch 0122's grid)
-# and the sigma EB period census. NULL-tolerant: without the JSONs the README
-# keeps the patch-0120 sentences.
-kt_row <- function(kt, arm, scale) {
-  rows <- Filter(function(x) identical(x$arm_name, arm) && isTRUE(all.equal(as.numeric(x$scale), scale)) &&
-                   (is.null(x$structure) || identical(x$structure, "none")), req(kt, "summary"))
-  if (!length(rows)) stop(sprintf("README needs the known-truth summary row (arm %s, shock scale %s) in results/known_truth_stage2.json", arm, format(scale)), call. = FALSE)
-  rows[[1]]
-}
-kt_not_recovered <- function(kt) !is.null(kt) && identical(kt$readings$R1_within_cell_gamma$verdict, "not recovered")
-known_truth_title_tail <- function(kt) if (kt_not_recovered(kt)) ", and it is not recovered at known truth" else ""
-within_signal_phrase <- function(kt) {
-  if (kt_not_recovered(kt)) "reproducible within a period and period-specific"
-  else "about half the within-cell heterogeneity is signal, and it is period-specific"
-}
-known_truth_order_sentence <- function(kt) {
-  if (!kt_not_recovered(kt))
-    return("Read the ordering of exporters within a cell as the data's; read the spread of their \u03b3's as conditional on the shipped \u03bb = 0.1, which sits in the middle of that plateau.")
-  sprintf("The ordering is stable across \u03bb, but at known truth it does not follow the true ordering (within-cell rank correlation %s at baseline shock volatility and %s at three times it, shipped configuration; next bullet): read neither the ordering nor the spread of exporters' \u03b3's within a cell as exporter-level information. The spread is in addition conditional on the shipped \u03bb = 0.1, which sits in the middle of that plateau.",
-          format_num(as.numeric(req(kt_row(kt, "shipped", 1), "within_rank_r")), 2L), format_num(as.numeric(req(kt_row(kt, "shipped", 3), "within_rank_r")), 2L))
-}
-known_truth_within_clause <- function(kt) {
-  if (is.null(kt)) return("")
-  meta <- req(kt, "meta"); yrs <- as.integer(strsplit(as.character(req(meta, "years")), ":", fixed = TRUE)[[1]])
-  n_years <- if (length(yrs) == 2L) yrs[2] - yrs[1] + 1L else NA_integer_
-  sh1 <- kt_row(kt, "shipped", 1); sh3 <- kt_row(kt, "shipped", 3); t1 <- kt_row(kt, "truesigma0", 1); t3 <- kt_row(kt, "truesigma0", 3)
-  verdict <- if (kt_not_recovered(kt)) " The within-cell spread of the published \u03b3 is not exporter-level supply information even when every assumption holds" else ""
-  sprintf(" Reproducible is not the same as recovered (patch 0122): on synthetic panels built to the estimator's own assumptions \u2014 Soderbery's model with known \u03c3 and \u03b3, %s years, no unit-value measurement error, %d seeds (`validation/known_truth_stage2.R`) \u2014 the shipped pipeline's within-cell deviations correlate with the true ones at r = %s at baseline shock volatility and %s at three times it, and only at %s and %s with the true \u03c3 and no shrinkage, while the ridge holds the published \u03b3 near the good-level prior (median shrink weight %s and %s).%s (`docs/results/known_truth_stage2.md`).",
-          if (is.na(n_years)) "multi-year" else as.character(n_years), length(req(meta, "seeds")),
-          format_num(as.numeric(req(sh1, "within_r")), 2L), format_num(as.numeric(req(sh3, "within_r")), 2L),
-          format_num(as.numeric(req(t1, "within_r")), 2L), format_num(as.numeric(req(t3, "within_r")), 2L),
-          format_num(as.numeric(req(sh1, "shrink_wt_median")), 3L), format_num(as.numeric(req(sh3, "shrink_wt_median")), 3L), verdict)
-}
 sigma_eb_period_clause <- function(p, kt) {
   if (is.null(p)) return("")
   el <- req(p$data, "early_to_late"); le <- req(p$data, "late_to_early")
@@ -541,166 +451,7 @@ sigma_eb_period_clause <- function(p, kt) {
   out
 }
 
-# (patch 0124) Reading R4: the structured known-truth grid of patch 0123
-# (results/known_truth_structured.json). NULL-tolerant.
-kts_row <- function(kts, structure, scale) {
-  rows <- Filter(function(x) identical(x$structure, structure) && identical(x$arm_name, "shipped") &&
-                   isTRUE(all.equal(as.numeric(x$scale), scale)), req(kts, "summary"))
-  if (!length(rows)) stop(sprintf("README needs the structured known-truth row (%s, shock scale %s) in results/known_truth_structured.json", structure, format(scale)), call. = FALSE)
-  rows[[1]]
-}
-.kt_pair <- function(x1, x3, f) { a <- f(as.numeric(x1)); b <- f(as.numeric(x3)); if (identical(a, b)) a else sprintf("%s and %s", a, b) }
-.kt_by_scale <- function(lst, f = function(v) format_num(v, 2L)) .kt_pair(req(lst, "x1"), req(lst, "x3"), f)
-.kt_pct <- function(v) sprintf("%.0f%%", 100 * v)
-# (patch 0176) The panels of the two sentences below have no error in their unit
-# values. results/known_truth_product_ranking.json holds the published
-# configuration on panels with one-off error of BACI's kind. NULL-tolerant.
-known_truth_error_sentence <- function(kte, short = FALSE) {
-  if (is.null(kte)) return("")
-  rows <- function(er) Filter(function(x) identical(x$arm, "shipped") && identical(x$error, er), req(kte, "scores"))
-  z <- rows("baci"); if (!length(z)) return("")
-  m <- function(l, k) mean(vapply(l, function(x) as.numeric(req(x, k)), 1)); z0 <- rows("none")
-  if (short) return(sprintf(" With one-off errors of the kind BACI's unit values show, on panels with far fewer importers per product than BACI has, the products' correlations are %s and %s, and their `opt_tariff` is %s times the truth at the median product.",
-                            format_num(m(z, "gamma_r"), 2L), format_num(m(z, "tariff_r"), 2L), format_num(exp(m(z, "tariff_level")), 1L)))
-  sprintf(" Those panels have no error in their unit values, while BACI's behave as if their quantities carried one-off errors (`docs/methodology/stage2_country.md`, \"Noise in unit values\"). With errors of that kind added, the products' correlations with the truth are %s for \u03b3 and %s for `opt_tariff`, and `opt_tariff` is %s times the truth at the median product%s (means over %d seeds, %d products; `docs/results/known_truth_product_ranking.md`). They have far fewer importers per product than BACI, so these are not BACI's own figures.",
-          format_num(m(z, "gamma_r"), 2L), format_num(m(z, "tariff_r"), 2L), format_num(exp(m(z, "tariff_level")), 1L),
-          if (length(z0)) sprintf(", against %s without them", format_num(exp(m(z0, "tariff_level")), 1L)) else "", length(z), as.integer(req(z[[1]], "goods")))
-}
-# (patch 0176) How to read the level of the published sigma. Through patch 0175 the
-# README said that sigma - 1 is likely overstated by 5-9%: the bias on panels
-# without error in the unit values. NULL-tolerant.
-sigma_level_reading <- function(kte) {
-  z <- if (is.null(kte)) list() else Filter(function(x) identical(x$error, "baci"), req(kte, "scores"))
-  bias <- function(a) vapply(Filter(function(x) identical(x$arm, a), z), function(x) (as.numeric(req(x, "sigma_median")) - 1) / (as.numeric(req(x, "sigma_true")) - 1) - 1, 1)
-  s <- bias("shipped"); w <- bias("window")
-  if (!length(s) || !length(w)) return(" Read the published \u03c3 \u2212 1 as likely overstated by 5\u20139% on average; the shrinkage toward the level cannot remove a bias the level shares.")
-  if (!all(s < 0)) stop("README: the published sigma - 1 is no longer below the truth in every known-truth world with error; reword the sigma row's reading (sigma_level_reading)", call. = FALSE)
-  sprintf(" With unit values free of error that leaves the published \u03c3 \u2212 1 overstated by 5\u20139%% on average, and the shrinkage toward the level cannot remove a bias the level shares. BACI's unit values behave as if their quantities carried one-off errors, which pull \u03c3 down, and by more: on known-truth panels with such errors the published \u03c3 \u2212 1 is %.0f\u2013%.0f%% too low at the median, and moments that carry none of them (`--stage2-moment-window 3`, off in this release) bring it within %.0f%% (`docs/results/known_truth_product_ranking.md`). On BACI's 2%% subsample those moments raise the median \u03c3 from 2.68 to 4.01 (`docs/results/ship_config_census_0175.md`). Read the published \u03c3 as more likely too low than too high.",
-          100 * min(abs(s)), 100 * max(abs(s)), ceiling(round(100 * max(abs(w)), 6)))
-}
-known_truth_overview <- function(kt, kts, kte = NULL) {
-  if (is.null(kt) || is.null(kts)) return("")
-  a <- req(req(kts, "readings"), "R4a_between_goods"); b <- req(req(kts, "readings"), "R4b_within_goods")
-  verb_a <- switch(a$verdict, recovered = "track true differences between products", partial = "track true differences between products only in part",
-                   "do not track true differences between products")
-  verb_b <- switch(b$verdict, recovered = "track differences between importers within a product", partial = "track differences between importers within a product only weakly",
-                   "do not track differences between importers within a product")
-  verb_c <- if (kt_not_recovered(kt)) "do not recover differences between exporters within a cell" else "recover differences between exporters within a cell only in part"
-  sprintf("\n\nChecked against known truth (`validation/known_truth_stage2.R`): on synthetic panels built to the estimator's own assumptions, the published \u03b3 and `opt_tariff` %s (correlation %s for the products' median \u03b3 and %s for their `opt_tariff`, at baseline and triple shock volatility), %s (%s, keeping %s of the true spread), and %s (%s).%s See Known limitations.",
-          verb_a, .kt_by_scale(req(a, "gamma_r_by_scale")), .kt_by_scale(req(a, "tariff_r_by_scale")), verb_b,
-          .kt_by_scale(req(b, "gamma_r_by_scale")), .kt_by_scale(req(b, "gamma_sd_ratio_by_scale"), .kt_pct), verb_c,
-          .kt_pair(req(kt_row(kt, "shipped", 1), "within_r"), req(kt_row(kt, "shipped", 3), "within_r"), function(v) format_num(v, 2L)),
-          known_truth_error_sentence(kte, short = TRUE))
-}
-# (patch 0143) the known-truth support sentence for the README's short Known
-# limitations: known_truth_overview() without its paragraph break and its "See
-# Known limitations" pointer. Same accessors, same NULL tolerance.
-known_truth_support_sentence <- function(kt, kts, kte = NULL) {
-  s <- known_truth_overview(kt, kts)
-  if (!nzchar(s)) return("")
-  s <- sub("^\\n\\n", " ", s)
-  paste0(sub(" See Known limitations\\.$", "", s), sub("\\.$", " (`docs/results/known_truth_product_ranking.md`).", known_truth_error_sentence(kte, short = TRUE)))   # patch 0176; the long form is in the record
-}
-known_truth_structured_bullet <- function(kts, kte = NULL) {
-  if (is.null(kts)) return("")
-  meta <- req(kts, "meta"); a <- req(req(kts, "readings"), "R4a_between_goods"); b <- req(req(kts, "readings"), "R4b_within_goods")
-  gi1 <- kts_row(kts, "good_importer", 1); gi3 <- kts_row(kts, "good_importer", 3)
-  two <- function(k, rows = list(gi1, gi3)) .kt_pair(req(rows[[1]], k), req(rows[[2]], k), function(v) format_num(v, 2L))
-  sprintf("\n- **What the published \u03b3 and `opt_tariff` track at known truth.** On synthetic panels whose ln \u03b3 differs by product (s.d. 0.7 between %s products, 0.35 within; `validation/known_truth_stage2.R --structures good,good_importer`, %d seeds), the products' median published \u03b3 correlates with the true one at %s and their mean ln `opt_tariff` at %s (baseline and triple shock volatility): product differences pass from the Stage-1 \u03c9 through the Stage-2a priors into Stage 2b. With an importer effect added (s.d. 0.5), the cell mean ln \u03b3 tracks the importer differences within a product at r = %s, keeping %s of their true spread, and the cell's `opt_tariff` at r = %s: the Stage-2b prior is one value per product, so with shrink weights near 1 importer differences survive only where the data outweigh it. Across all cells the `opt_tariff` correlates with the truth at %s and the composite \u03b3/((1+\u03b3)(\u03c3\u22121)) at %s. By reading R4 (fixed in patch 0123) that is \"%s\" between products and \"%s\" within them (`docs/results/known_truth_structured.md`).%s",
-          format(req(meta, "goods")), length(req(meta, "seeds")), .kt_by_scale(req(a, "gamma_r_by_scale")), .kt_by_scale(req(a, "tariff_r_by_scale")),
-          .kt_by_scale(req(b, "gamma_r_by_scale")), .kt_by_scale(req(b, "gamma_sd_ratio_by_scale"), .kt_pct), .kt_by_scale(req(b, "tariff_r_by_scale")),
-          two("opt_tariff_r"), two("composite_r"), req(a, "verdict"), req(b, "verdict"), known_truth_error_sentence(kte))
-}
 
-# (patch 0128) The product-level companion table (analysis/product_summary.R;
-# results/product_summary_census.json) and the Stage-1 routing check at known
-# truth (validation/known_truth_routing.R; results/known_truth_routing.json).
-# NULL-tolerant; the level-gap sentence appears once the census carries it.
-product_table_section <- function(ps, sigma_fallback, pw = NULL, update_present = FALSE) {
-  # (patch 0130) The odd/even and period halves of patch 0127's census re-ran
-  # Stage 2b only, with the full-panel Stage 1 and Stage-2a priors: they show
-  # that a product's median barely depends on which half of the Stage-2b data
-  # is used, given those priors -- not that product differences reproduce in
-  # independent data. Through 0129 this section called them "independent
-  # halves" and the gap "the table's error scale". The independent test is
-  # results/product_window_census.json (`pw`): Stage 1, 2a and 2b estimated
-  # separately on 1995-2009 and 2010-2024.
-  if (is.null(ps)) return("")
-  oe <- req(ps, "odd_even"); el <- ps$early_late
-  if (!is.null(el) && !length(el)) el <- NULL   # (patch 0158) a census run without --early/--late writes an empty object, not null
-  sp <- function(x, k) format_num(as.numeric(req(req(x, k), "spearman")), 2L)
-  # (patch 0131) the shared-prior halves' level gap (0.2%) is no longer quoted
-  # here: it measured how little the Stage-2b data move a product's median given
-  # the priors, which is no guide to the table's uncertainty. The independent
-  # periods' gap below is.
-  gap <- ""
-  # (patch 0169) since v0.12.0 the census's early/late rows are the two windows of the window census -- each
-  # period's own Stage 1, 2a and 2b -- not halves on the full-panel Stage 1, as this sentence said: when the
-  # runs are the same, their numbers are quoted once, in the window sentence below, and only the odd/even
-  # halves are said to share the full-panel inputs (under 2a2b their final priors are re-estimated, on the
-  # full panel's regional data, at each half's updated sigma)
-  .dir <- function(p) tolower(gsub("[\\\\/]+", "/", sub("[\\\\/]+$", "", p)))
-  same_windows <- !is.null(el) && !is.null(pw) && length(unlist(el$paths)) == 2L && !is.null(pw$meta$w0) && !is.null(pw$meta$w1) &&
-    identical(.dir(sub("[\\\\/][^\\\\/]*$", "", unlist(el$paths))), .dir(c(pw$meta$w0, pw$meta$w1)))
-  across <- if (is.null(el) || same_windows) "" else sprintf(" (%s and %s between 1995\u20132009 and 2010\u20132024)", sp(el, "gamma_median"), sp(el, "opt_tariff_median"))
-  # (patch 0168) rows carried across a re-estimation (analysis/product_summary.R --carried-release): say whose they are
-  cf <- ps$meta$reproducibility_carried_from
-  carried <- is.list(cf) && !is.null(cf$release) && nzchar(cf$release)
-  if (carried)
-    across <- paste0(across, sprintf("; measured on the 2%% runs of the %s configuration and carried, not re-measured, to this table", cf$release))
-  share <- if (is.null(el) || same_windows)
-    "but the two halves share the full-panel Stage 1 and draw their Stage-2a priors from the full panel's regional data"
-  else "but those halves share the full-panel Stage 1 (the odd/even halves also its Stage-2a priors)"
-  hash <- if (!is.null(pw) && length(pw$shared_inputs)) "; a hash check of the runs' inputs in `docs/results/product_window_census.md`" else ""   # patch 0169: only when the census checked them
-  indep <- " A test on independently estimated periods is pending."
-  if (!is.null(pw)) {
-    r <- req(pw, "reproducibility")
-    indep <- sprintf(" Estimated independently on 1995\u20132009 and on 2010\u20132024 -- each period's own Stage 1, Stage 2a and Stage 2b, on the same %d products%s -- product medians correlate at %s for \u03b3 and %s for `opt_tariff`; by the rule fixed in patch 0130 that is \"%s\" (`docs/results/product_window_census.md`).",
-                     as.integer(req(req(r, "gamma_median"), "products")), if (carried && same_windows) sprintf(", in the same %s runs", cf$release) else "",
-                     sp(r, "gamma_median"), sp(r, "opt_tariff_median"), req(pw, "reading"))
-    # (patch 0131) the independent periods' level gap: the scale of uncertainty for the table's values
-    gg <- r$gamma_median$gap_median; g9 <- r$gamma_median$gap_p90; og <- r$opt_tariff_median$gap_median; o9 <- r$opt_tariff_median$gap_p90
-    if (!is.null(gg) && !is.null(g9) && !is.null(og) && !is.null(o9)) {
-      pc <- function(v) sprintf("%.1f%%", 100 * (exp(as.numeric(v)) - 1))
-      indep <- paste0(indep, sprintf(" Between those periods a product's median \u03b3 differs by a median of %s (%s at the 90th percentile) and its median `opt_tariff` by %s (%s). Part of that is change over time, but it is the scale of uncertainty to read the table's values with: its ranking of products is better supported than its levels.",
-                                     pc(gg), pc(g9), pc(og), pc(o9)))
-    }
-  }
-  # (patch 0163) sigma across products, read from the census. Through v0.11.4 more than half of a
-  # product's cells carried the fallback, so the product median WAS the global value; since v0.12.0
-  # the cell sigmas are shrunk updates spread around the level and a product's median is near it,
-  # not on it. share_cells_own_sigma: the v0.12.0 file was built with the pre-update definition
-  # (cells labelled "estimated") and is ~0 for every product; say which definition the file carries.
-  dsm <- ps$distribution$sigma_median; own <- ps$distribution$share_cells_own_sigma
-  num1 <- function(v) suppressWarnings(as.numeric(v))
-  spread <- !is.null(dsm) && !is.null(dsm$p10) && !is.null(dsm$p90) &&
-    (abs(num1(dsm$p10) - sigma_fallback) > 5e-4 || abs(num1(dsm$p90) - sigma_fallback) > 5e-4)
-  sigma_sentence <- if (spread)
-    sprintf("A product's median \u03c3 stays close to the level (%s): %s at the 10th percentile of products and %s at the 90th.",
-            format_num(sigma_fallback, 3L), format_num(num1(dsm$p10), 3L), format_num(num1(dsm$p90), 3L))
-  else sprintf("\u03c3 is the global value (%s) for nearly every product.", format_num(sigma_fallback, 3L))
-  own_note <- if (is.null(own) || is.null(own$p50)) ""
-  else if (isTRUE(update_present) && num1(own$p50) < 0.5)
-    sprintf(" In this file `share_cells_own_sigma` (median %s) still counts only the cells that keep a Stage-1 \u03c3, the definition from before the \u03c3 update; since patch 0163 `analysis/product_summary.R` counts the cells whose \u03c3 is their own value rather than the level, and the column changes when the table is rebuilt.",
-            format_num(num1(own$p50), 3L))
-  else sprintf(" `share_cells_own_sigma` is the share of the product's cells whose \u03c3 is their own value (the Stage-2 update or a Stage-1 estimate) rather than the level (median %s across products).",
-               format_num(num1(own$p50), 3L))
-  sprintf(paste0("\n\n### The product-level table (since v0.11.1)\n\n",
-                 "`data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv` has one row per HS4 product (%s), built from the table above by ",
-                 "`analysis/product_summary.R`: `gamma_median` (the median \u03b3 over directly estimated rows), `opt_tariff_median` (the median over the ",
-                 "product's (importer, product) cells), `opt_tariff_total_median` (since v0.11.3, the same for `opt_tariff_total`), ",
-                 "`sigma_median`, `share_cells_own_sigma`, and the counts `n_cells`, `n_rows`, `n_rows_estimated` and ",
-                 "`trade` (the sum of `avg_trade`). It is the level the estimates support: at known truth, with unit values free of error, the pipeline recovers differences between products, ",
-                 "weakly those between importers within a product, and not those between exporters within a cell (Known limitations). ",
-                 "On a 2%% product subsample (%d products) the product medians hardly depend on which half of the Stage-2b data is used -- Spearman %s for ",
-                 "\u03b3 and %s for `opt_tariff` between odd and even years%s%s -- %s, ",
-                 "from which a product's median is mostly built, so they do not show that product differences reproduce in independent data ",
-                 "(`docs/results/product_summary_census.md`%s).%s ",
-                 "%s%s Read `good` as character; the table carries no interval columns, because ",
-                 "resampling importers leaves the product prior -- a product's main source of uncertainty -- untouched."),
-          format_int(as.integer(req(req(ps, "meta"), "products"))), as.integer(req(req(oe, "gamma_median"), "products")),
-          sp(oe, "gamma_median"), sp(oe, "opt_tariff_median"), across, gap, share, hash, indep, sigma_sentence, own_note)
-}
 routing_bullet <- function(kr, ab = NULL) {
   if (is.null(kr)) return("")
   bs <- req(kr, "by_scale"); ov <- req(kr, "overall"); real <- kr$real_routes
@@ -781,15 +532,6 @@ ridge_experiment_bullet <- function(kr5, keb, eb, ck, tc = NULL) {
   out
 }
 
-# (patch 0139) How much the weighting moves the cell tariff, from
-# results/tariff_weight_census.json (patch 0138). NULL-tolerant.
-tariff_weight_note <- function(tw) {
-  if (is.null(tw)) return("")
-  pc <- function(x) sprintf("%.1f%%", 100 * as.numeric(x))
-  sprintf(paste0(" The choice matters: against `opt_tariff`, the cell value moves by a median %s and by more than 10%% in %s of cells, ",
-                 "and product medians move by a median %s (`docs/results/tariff_weight_census.md`)."),
-          pc(req(req(tw, "cell_change"), "p50")), pc(req(tw, "share_cells_over_10pct")), pc(req(req(tw, "product_change"), "p50")))
-}
 
 # --- Stage-2 DGP harness line (G4, v0.4.1) ---------------------------------
 # One rendered sentence for the validation section, built from
@@ -908,11 +650,17 @@ fallback_clause <- function(p) {
   pc <- function(x) sprintf("%.0f%%", 100 * x)
   where <- if (isTRUE(p$fresh)) "On the shipped table" else
     sprintf("On the %s table (the census has not been re-run on the shipped table)", p$vintage)
+  if (fc[["n_cells"]] == 0) return(sprintf(" %s no cell needed the restart (`docs/results/%s.md`).", where, p$key))   # patch 0182: the search in ln gamma
   # (patch 0118) "reached that cap" -> "did not converge": the restart runs for every
   # cell whose L-BFGS-B fit did not converge, mostly a failed line search (code 52).
   codes <- fc[["lbfgsb_codes"]]
-  cs <- if (is.null(codes)) "" else sprintf(" (code 52, a failed line search, on %s; code 1, the iteration cap, on %s)",
-                                            format_int(.nz(codes[["52"]], 0) + 0L), format_int(.nz(codes[["1"]], 0) + 0L))
+  ne <- as.numeric(.nz(fc[["n_lbfgsb_error"]], 0)); nc <- as.numeric(.nz(fc[["n_comparable"]], fc[["n_cells"]]))
+  cs <- if (is.null(codes)) "" else sprintf(" (code 52, a failed line search, on %s; code 1, the iteration cap, on %s%s)",
+                                            format_int(.nz(codes[["52"]], 0) + 0L), format_int(.nz(codes[["1"]], 0) + 0L),
+                                            if (ne > 0) sprintf("; an error on %s", format_int(ne)) else "")
+  # (patch 0182) the restart is compared where both searches gave a point
+  if (ne > 0) return(sprintf(" %s the L-BFGS-B fit did not converge on %s cells%s and the restart ran; where both gave a point, its objective was higher than the discarded one on %s of %s cells (%s), and it had reported convergence on %s of the %s cells (`docs/results/%s.md`).",
+                             where, format_int(fc[["n_cells"]] + 0L), cs, format_int(fc[["n_nm_worse"]] + 0L), format_int(nc), pc(fc[["share_nm_worse"]]), format_int(fc[["n_nm_converged"]] + 0L), format_int(fc[["n_cells"]] + 0L), p$key))
   sprintf(" %s the L-BFGS-B fit did not converge on %s cells%s and the restart ran; its objective was higher than the discarded point on %s of them (%s), and it had reported convergence on %s, rows that v0.8.2 labelled `ok` at a stalled point (`docs/results/%s.md`).",
           where, format_int(fc[["n_cells"]] + 0L), cs, format_int(fc[["n_nm_worse"]] + 0L), pc(fc[["share_nm_worse"]]),
           format_int(fc[["n_nm_converged"]] + 0L), p$key)
@@ -979,7 +727,7 @@ gvr_resid <- function(s2b, key) {
   g <- s2b[["gamma_v_refresh"]]; v <- if (is.null(g) || is.null(g[["resid"]])) NULL else g[["resid"]][[key]]
   v <- suppressWarnings(as.numeric(v)); if (length(v) != 1L || !is.finite(v)) NA_real_ else v
 }
-num_word <- function(n) if (length(n) == 1L && n %in% 1:10) c("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")[n] else format(n)   # patch 0169: to ten (the cap is eight)
+num_word <- function(n) if (length(n) == 1L && n %in% 1:12) c("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")[n] else format(n)   # patch 0182: to twelve (the cap)
 .p1 <- function(v) if (is.na(v)) "n/a" else format_prop_pct(v)
 .g2 <- function(v) if (is.na(v)) "n/a" else formatC(v, digits = 2, format = "g")
 # (patch 0169) the stop rule the refreshes ran under (00_setup.R's gamma_v_refresh$rule; absent before 0169 or with no rule)
@@ -991,15 +739,7 @@ gvr_rule <- function(s2b) {
   list(until = u, cap = if (length(cp) == 1L && is.finite(cp)) as.integer(cp) else NA_integer_, met = isTRUE(as.logical(ru[["met"]])))
 }
 .tol_pct <- function(u) sprintf("%g%%", 100 * u)
-# (patch 0170) damped refreshes: stage2b_summary.json's gamma_v_refresh$damping (00_setup.R), NULL when undamped
-gvr_damping <- function(s2b) {
-  g <- s2b[["gamma_v_refresh"]]; d <- if (is.null(g)) NULL else g[["damping"]]
-  if (is.null(d) || !length(d)) return(NULL)
-  w <- suppressWarnings(as.numeric(d[["weight"]])); fr <- suppressWarnings(as.integer(d[["from"]]))
-  if (length(w) != 1L || !is.finite(w) || w >= 1 || length(fr) != 1L || is.na(fr)) return(NULL)
-  list(weight = w, from = fr)
-}
-.ord_word <- function(i) if (length(i) == 1L && i %in% 1:10) c("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")[i] else sprintf("%dth", i)
+.ord_word <- function(i) if (length(i) == 1L && i %in% 1:12) c("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth")[i] else sprintf("%dth", i)
 # (patch 0174) the sticky lookup (patches 0172-0173; the default since 0173, first shipped in v0.15.0):
 # stage2b_summary.json's gamma_v_refresh$sticky (00_setup.R), NULL when no refresh ran with it -- the
 # first sticky refresh, how many, and the rows the last one kept. Through patch 0173 a table refreshed
@@ -1012,118 +752,8 @@ gvr_sticky <- function(s2b) {
   n <- suppressWarnings(as.integer(sk[["n_sticky"]])); k <- suppressWarnings(as.numeric(sk[["carried_last"]]))
   list(from = fr, n = if (length(n) == 1L) n else NA_integer_, kept = if (length(k) == 1L && is.finite(k)) k else NA_real_)
 }
-gvr_sticky_clause <- function(s2b) {
-  sk <- gvr_sticky(s2b)
-  if (is.null(sk)) return("")
-  sprintf(paste0("; since v0.15.0 the lookup is sticky from the %s refresh on: a row that drops out of it between refreshes \u2014 its estimate stops converging or crosses the \u03b3 trim cut \u2014 ",
-                 "keeps its last value instead of falling back to the Stage-2a regional median (patches 0172\u20130173, adopted on the 2%% runs by `docs/results/refresh_sticky_census.md`)%s"),
-          .ord_word(sk$from), if (is.na(sk$kept)) "" else sprintf("; the last refresh kept %s such rows", format_int(sk$kept)))
-}
-gvr_damp_clause <- function(s2b) {
-  d <- gvr_damping(s2b)
-  if (is.null(d)) return("")
-  sprintf("; from the %s on they were damped: each ran with the exporter \u03b3_V lookup moved, in logs, %s of the way from the previous refresh's lookup toward the table before it, which leaves the fixed point unchanged and shortens the path to it \u2014 undamped, the late refreshes oscillated on the 2%% runs (patch 0170, adopted by `docs/results/refresh_damp_census.md`)",
-          .ord_word(d$from), if (abs(d$weight - 0.5) < 1e-12) "half" else sprintf("a fraction %g", d$weight))
-}
-scope_2a2b <- function(s2b) identical(su_str(s2b, "scope"), "2a2b")
-unprof_level <- function(s2b) identical(su_str(s2b, "unprofiled"), "level") && !is.na(su_field(s2b, "cells_unprofiled_level"))
 no_stage1_rows <- function(s2b) isTRUE(su_field(s2b, "n_stage1") == 0)
 
-# the Overview: which sigma the published Stage 2a is at, and what runs after the update
-overview_2a_tail <- function(s2b) if (scope_2a2b(s2b))
-  "; since v0.13.0 the published Stage 2a is re-estimated at the region medians of the updated \u03c3 (below), and it is the source of the priors the final Stage-2b passes shrink toward" else ""
-overview_update_tail <- function(s2b) {
-  n <- gvr_n(s2b)
-  if (n == 0L) return(if (scope_2a2b(s2b)) ", Stage 2a re-run at that \u03c3, and a final Stage-2b pass at it" else ", and a final Stage-2b pass at that \u03c3")
-  runs <- sprintf("%s times, the last %s with the exporter \u03b3_V lookup rebuilt from the table before each", num_word(n + 1L), num_word(n))
-  sk <- gvr_sticky(s2b)   # patch 0174
-  if (!is.null(sk)) runs <- sprintf("%s (since v0.15.0 sticky from the %s refresh on: a row that drops out of the lookup keeps its last value)", runs, .ord_word(sk$from))
-  ru <- gvr_rule(s2b)   # patch 0169
-  if (!is.null(ru) && ru$met) runs <- sprintf("%s, until one moves fewer than %s of directly estimated rows and of cells' `opt_tariff` by more than 1%%", runs, .tol_pct(ru$until))
-  else if (!is.null(ru))   # (patch 0171) the cap reached without the rule met: say so, not "until"
-    runs <- sprintf("%s \u2014 the refreshes stop at the first that moves fewer than %s of directly estimated rows and of cells' `opt_tariff` by more than 1%%, or after %s; in this release the %s still did not meet that rule",
-                    runs, .tol_pct(ru$until), if (is.na(ru$cap)) "the cap" else num_word(ru$cap), .ord_word(n))
-  dm <- gvr_damping(s2b)   # patch 0170
-  if (!is.null(dm)) runs <- sprintf("%s (damped from the %s refresh on)", runs, .ord_word(dm$from))
-  if (scope_2a2b(s2b)) return(sprintf("; since v0.13.0 Stage 2a is re-run at that \u03c3 and Stage 2b then runs at it %s", runs))
-  sprintf(", and Stage 2b at that \u03c3 %s", runs)
-}
-# the `sigma` row: what follows "and Stage 2b runs once more at that sigma"
-sigma_row_pass_tail <- function(s2b) {
-  n <- gvr_n(s2b)
-  if (!scope_2a2b(s2b) && n == 0L) return("")
-  ru <- gvr_rule(s2b)   # patch 0169
-  sk <- gvr_sticky(s2b); skt <- if (is.null(sk)) "" else sprintf(", with the sticky lookup from the %s since v0.15.0", .ord_word(sk$from))   # patch 0174
-  parts <- c(if (scope_2a2b(s2b)) "after Stage 2a has been re-run at the region medians of the updated \u03c3 and the priors rebuilt from it",
-             if (n > 0L && is.null(ru)) sprintf("followed by %s \u03b3_V refresh%s%s", num_word(n), if (n > 1L) "es" else "", skt),
-             if (n > 0L && !is.null(ru) && ru$met) sprintf("followed by \u03b3_V refreshes \u2014 since v0.14.0 until one moves fewer than %s of rows and of cells' `opt_tariff` by more than 1%%%s, %s in this release",
-                                                  .tol_pct(ru$until), skt, num_word(n)),
-             if (n > 0L && !is.null(ru) && !ru$met)   # (patch 0171) the cap reached without the rule met
-               sprintf("followed by \u03b3_V refreshes \u2014 since v0.14.0 until one moves fewer than %s of rows and of cells' `opt_tariff` by more than 1%%, or %s at most%s; in this release the %s still did not meet that rule",
-                       .tol_pct(ru$until), if (is.na(ru$cap)) "the cap" else num_word(ru$cap), skt, .ord_word(n)))
-  sprintf(" (since v0.13.0 %s%s)", paste(parts, collapse = ", "), if (n > 0L) "; see `gamma_v_resid`" else "")
-}
-# the `sigma` row: who carries which sigma
-sigma_rows_sentence <- function(s2b) {
-  sp <- req(s2b, "sigma_provenance"); fb <- format_num(req(sp, "fallback_value"))
-  fbp <- format_pct(req(sp, "n_fallback"), req(sp, "denominator"))
-  capfloor <- sprintf("(%s and %s of %s profiled cells)", su_int(s2b, "at_cap"), su_int(s2b, "at_floor"), su_int(s2b, "cells_profiled"))
-  if (unprof_level(s2b))
-    return(sprintf("%s of rows carry it; %s carry the level \u03c3 \u2248 %s: the cells whose profile sat at the \u03c3 cap or floor %s and, since v0.13.0, the %s cells with a Stage-1 \u03c3 and no fitted exporter, which the profile cannot reach (every row of them is an imputed one; through v0.12.1 they kept their Stage-1 \u03c3); %s carry the same level as the fallback because the cell has no import rows to profile%s.",
-                   su_pct(s2b, "n_shrunk"), su_pct(s2b, "n_level"), fb, capfloor, su_int(s2b, "cells_unprofiled_level"), fbp,
-                   if (no_stage1_rows(s2b)) ", so no row keeps a Stage-1 \u03c3" else sprintf(", and %s keep a Stage-1 \u03c3", su_pct(s2b, "n_stage1"))))
-  sprintf("%s of rows carry it; %s carry the level \u03c3 \u2248 %s because the cell's profile sat at the \u03c3 cap or floor %s; %s carry the same level as the fallback because the cell has no import rows to profile, and %s keep a Stage-1 \u03c3 (cells with a Stage-1 \u03c3 and no fitted exporter, so every such row is an imputed one).",
-          su_pct(s2b, "n_shrunk"), su_pct(s2b, "n_level"), fb, capfloor, fbp, su_pct(s2b, "n_stage1"))
-}
-# the `sigma_source` row: the two glosses that changed in v0.13.0
-updated_level_gloss <- function(s2b) if (unprof_level(s2b))
-  "(the cell's profile sat at the \u03c3 cap or floor, or \u2014 since v0.13.0 \u2014 the cell has a Stage-1 \u03c3 but no fitted exporter, so there is no estimated \u03b3 to profile at; the level \u03c3)" else
-  "(the cell was profiled but its profile sat at the \u03c3 cap or floor; the level \u03c3)"
-estimated_gloss <- function(s2b) if (unprof_level(s2b) && no_stage1_rows(s2b))
-  "(the cell's own Stage-1 \u03c3; through v0.12.1 the cells that could not be profiled kept it, and since v0.13.0 they carry the level, so no row of this release is `estimated`)" else
-  "(the cell's own Stage-1 \u03c3; cells that could not be profiled)"
-# the `sigma_update` row: how the profile is solved (the measurement is the 2% census of patch 0165)
-profile_method_phrase <- function(p) {
-  pm <- if (is.null(p)) NULL else p[["profile_methods"]]
-  if (is.null(pm)) return("240-point log grid from 1.02 to the cap, then `optimize()`")
-  n <- as.numeric(req(pm, "cells")); agree <- round(n * as.numeric(req(pm, "share_status_agree")))
-  sprintf("since v0.13.0 in closed form: at fixed \u03b3 the import residual is linear in 1/(\u03c3 \u2212 1), so the minimiser is a one-regressor weighted least squares, with the grid search kept as the fallback where the objective is not of that form; on the 2%% subsample the two give the same status on %s of %s cells and agree to %s in ln(\u03c3 \u2212 1) (`docs/results/sigma_update_sensitivity_census.md`); through v0.12.1 a 240-point log grid from 1.02 to the cap, then `optimize()`",
-          format_int(agree), format_int(n), formatC(as.numeric(req(pm, "max_abs_dln")), digits = 1, format = "e"))
-}
-# the `gamma_v_resid` row since v0.12.0; (patch 0169) `census` is the full-data sensitivity census the
-# refresh steps are recorded in (SUSC_FULL; through 0168 the path was the v0.13.0 one, typed)
-gvr_row_tail <- function(s2b, census = NULL) {
-  n <- gvr_n(s2b)
-  if (n == 0L)
-    return(" Since v0.12.0 the column is carried over from the \u03b3_V-final table (pass 3 against pass 2, at the \u03c3 before the update): the published \u03b3 comes from one more pass at the updated \u03c3, run with the same \u03b3_V inputs as pass 3, so the column describes the iteration the published \u03b3 started from, not the published \u03b3's own distance from a fixed point.")
-  ord <- c("the first", "the second", "the third", "the fourth", "the fifth", "the sixth", "the seventh", "the eighth", "the ninth", "the tenth")
-  steps <- vapply(seq_len(n), function(i) {
-    if (i == 1L) sprintf("%s moved %s of directly estimated rows by more than 1%% and the `opt_tariff` of %s of cells", if (n == 1L) "it" else ord[1L],
-                         .p1(gvr_step(s2b, 1L, "share_rows_gt_1pct")), .p1(gvr_step(s2b, 1L, "share_cells_tariff_gt_1pct")))
-    else sprintf("%s %s and %s", if (i <= length(ord)) ord[i] else sprintf("refresh %d", i), .p1(gvr_step(s2b, i, "share_rows_gt_1pct")), .p1(gvr_step(s2b, i, "share_cells_tariff_gt_1pct")))
-  }, "")
-  doc <- sprintf("`docs/results/%s.md`", if (!is.null(census) && !is.null(census$key)) census$key else "sigma_update_sensitivity_census_v0130")
-  ru <- gvr_rule(s2b)
-  head <- sprintf(paste0(" In v0.12.0\u2013v0.12.1 the column was carried over from the \u03b3_V-final table (pass 3 against pass 2, at the \u03c3 before the update), so it did not describe the published \u03b3, which came from one more pass at the updated \u03c3 with pass 3's \u03b3_V inputs. ",
-                         "Since v0.13.0 it is the step of %s at the updated \u03c3 \u2014 a Stage-2b pass with the exporter \u03b3_V lookup rebuilt from the table before it \u2014 ",
-                         "so it measures the published \u03b3 against the table one refresh earlier: filled on %s rows, median %s, p90 %s, p99 %s, below 0.01 on %s. "),
-                  if (!is.null(ru)) "the last \u03b3_V refresh" else if (n == 1L) "the \u03b3_V refresh" else sprintf("the last of %s \u03b3_V refreshes", num_word(n)),
-                  format_int(gvr_resid(s2b, "n_filled")), .g2(gvr_resid(s2b, "p50")), .g2(gvr_resid(s2b, "p90")), .g2(gvr_resid(s2b, "p99")),
-                  .p1(gvr_resid(s2b, "share_lt_1e2")))
-  if (is.null(ru))   # the v0.13.0 wording: a fixed number of refreshes (patches 0167-0168)
-    return(paste0(head, sprintf("%s (%s)%s: read a large value as unsettled, as above.",   # patch 0168
-                                if (n == 1L) paste0("The refresh: ", steps) else paste0("The refreshes contract \u2014 ", paste(steps, collapse = ", ")), doc,
-                                if (n == 1L) ", and the published \u03b3 is not at its fixed point" else " \u2014 but the published \u03b3 is not at its fixed point")))
-  # (patch 0169) refreshes until a stop rule fixed before the run
-  where <- if (ru$met && n == 1L) "here the first already met it"
-           else if (ru$met) sprintf("here they stopped at %s", if (n <= length(ord)) ord[n] else sprintf("refresh %d", n))
-           else sprintf("here %s, the cap, still did not meet it", if (n <= length(ord)) ord[n] else sprintf("refresh %d", n))
-  paste0(head, sprintf(paste0("Since v0.14.0 the refreshes run until one moves fewer than %s of directly estimated rows and the `opt_tariff` of fewer than %s of cells by more than 1%% ",
-                              "(the rule fixed in patch 0169, at most %s refreshes)%s%s; %s \u2014 %s (%s) \u2014 so %s: read a large value as unsettled, as above."),
-                       .tol_pct(ru$until), .tol_pct(ru$until), if (is.na(ru$cap)) "n/a" else num_word(ru$cap), gvr_damp_clause(s2b), gvr_sticky_clause(s2b), where,
-                       if (n == 1L) steps else paste(steps, collapse = ", "), doc,
-                       if (ru$met) "by the rule's measure the published \u03b3 is close to its \u03b3_V fixed point, though not at it" else "the published \u03b3 is not at its \u03b3_V fixed point"))
-}
 # (patch 0171) when the refreshes reach the cap without meeting the stop rule, what the rows still moving
 # do: results/refresh_settling_census_<release>.json (SETTLE, analysis/refresh_settling_census.R). Empty
 # when the rule was met, there is no rule, or no census.
@@ -1204,20 +834,6 @@ gvr_settle_section <- function(s2b, settle, damp = NULL, sticky = NULL) {
           gvr_sticky_record(s2b, sticky),
           f$movers, f$refresh, f$tier1, f$goods, f$goods_total, what, dtxt)
 }
-# the `trim_reason` row: the trim's sigma tail
-shrunk_sigma_range <- function(s2b, s1) {
-  L <- su_field(s2b, "level_sigma"); b <- su_field(s2b, "shrink_b_full")
-  cap <- suppressWarnings(as.numeric(.nz(s1[["sigma_cap"]], 50)))
-  if (is.na(L) || is.na(b) || !is.finite(cap) || L <= 1) return(NULL)
-  f <- function(s) 1 + exp(log(L - 1) + b * (log(s - 1) - log(L - 1)))
-  c(lo = f(1.02), hi = f(cap))
-}
-trim_sigma_tail_sentence <- function(s2b, s1) {
-  if (!identical(su_str(s2b, "trim_sigma_tail"), "FALSE")) return("")
-  rg <- shrunk_sigma_range(s2b, s1)
-  sprintf(" Since v0.13.0 no row is `sigma_lo`: once \u03c3 is the shrunk update it lies in [%s, %s] by construction (the profile's range from the floor 1.02 to the cap, pulled toward the level by b_full), so no \u03c3 tail can hold a pole or an explosive cell and the trim cuts the \u03b3 tails only (`--stage2-trim-sigma-tail auto`); through v0.12.1 it also flagged the cells in the lowest 0.5%% of \u03c3 (12,123 `sigma_lo` rows in v0.12.0).",
-          if (is.null(rg)) "n/a" else format_num(rg[["lo"]], 2L), if (is.null(rg)) "n/a" else format_num(rg[["hi"]], 2L))
-}
 # Known limitations, "Data and sample" (and record section 11): the update's sensitivity to the
 # unit-value threshold, from the full-data census when there is one (patch 0168), else the 2% one
 uv_curve_val <- function(p, thr, key) {
@@ -1249,6 +865,197 @@ uv_threshold_detail <- function(full, sub) {
           format_num(as.numeric(req(b, "level_gap")), 2L), format_num(as.numeric(req(b, "spearman")), 2L))
 }
 # --- end patch 0168 phrases ---------------------------------------------------
+
+# --- patch 0182 phrases (release v0.16.0) -------------------------------------
+# One sigma per product, set at the end of a run whose passes ran at one sigma for every cell. The phrases below replace
+# the ones written for a sigma per cell (v0.12.0 to v0.15.0); they stop on a table of that kind, so the text and the
+# table cannot part. What the older releases did is in the card's changelog.
+one_sigma_per_product <- function(s2b) {
+  if (!identical(su_str(s2b, "publish"), "product")) stop("README: this template describes a table with one sigma per product (stage2b_summary.json sigma_update$publish)", call. = FALSE)
+  invisible(TRUE)
+}
+.pc0 <- function(v) sprintf("%.0f%%", 100 * as.numeric(v))
+.steps_text <- function(s2b) {                       # "22.3, 4.8 and 1.5%" of rows and of cells, refresh by refresh
+  j <- function(k) { v <- vapply(seq_len(gvr_n(s2b)), function(i) sprintf("%.1f", 100 * gvr_step(s2b, i, k)), ""); if (length(v) > 1L) paste(paste(v[-length(v)], collapse = ", "), "and", v[length(v)]) else v }
+  sprintf("%s%% of rows and %s%% of cells", j("share_rows_gt_1pct"), j("share_cells_tariff_gt_1pct"))
+}
+# the Overview's bullet on sigma and the passes that follow it
+overview_sigma_text <- function(s2b) {
+  one_sigma_per_product(s2b); n <- gvr_n(s2b); ru <- gvr_rule(s2b); if (n < 1L || is.null(ru)) stop("README: the overview needs the refreshes and their stop rule (_gamma_v_refresh.csv)", call. = FALSE)
+  sprintf(paste0("Stage 1's \u03c3 rests on the assumption that all exporters\n  of a cell share one \u03b3. After a first pass of Stage 2b, \u03c3 is solved again for every cell from\n  the import block of the Stage-2 objective at the estimated \u03b3, and Stages 2a and 2b run once\n  more at the median of these \u03c3, one number for every cell (%s). Stage 2b then repeats with\n",
+                 "  each exporter's \u03b3_V read from the pass before, %s. In the finished\n  table every product carries one \u03c3, the same for all importers: the median over its cells'\n  solutions, pulled toward the common number where they are few."),
+          su_num(s2b, "level_sigma"),
+          if (ru$met) sprintf("until a pass moves fewer than %s of\n  directly estimated rows and of cells' `opt_tariff` by more than 1%% (%s passes in this release)", .tol_pct(ru$until), num_word(n))
+          else sprintf("until a pass moves fewer than %s of\n  directly estimated rows and of cells' `opt_tariff` by more than 1%%, or %s times (in this release the\n  %s still did not meet that rule)", .tol_pct(ru$until), num_word(ru$cap), .ord_word(n)))
+}
+# What the released configuration recovers at known truth: means over the panels of validation/known_truth_release.R
+ktr_mean <- function(ktr, k, error = "baci", arm = "release") {
+  x <- Filter(function(z) identical(z$error, error) && identical(z$arm, arm), req(ktr, "runs")); if (!length(x)) return(NA_real_)
+  mean(vapply(x, function(z) as.numeric(req(z, k)), 1))
+}
+.r2 <- function(v) if (is.na(v)) "n/a" else format_num(v, 2L)
+.ktr_core <- function(ktr) sprintf("the published \u03c3, median \u03b3 and median `opt_tariff` of a product correlate with the true ones at %s, %s and %s; between the importers of a product \u03b3 and `opt_tariff` do so at %s and %s, and between the exporters of a cell \u03b3 at %s",
+                                   .r2(ktr_mean(ktr, "products_sigma_r")), .r2(ktr_mean(ktr, "products_gamma_r")), .r2(ktr_mean(ktr, "products_tariff_r")), .r2(ktr_mean(ktr, "within_good_gamma_r")), .r2(ktr_mean(ktr, "within_good_tariff_r")), .r2(ktr_mean(ktr, "within_r")))
+release_truth_overview <- function(ktr) {
+  if (is.null(ktr)) return("")
+  sprintf("\n\nChecked against known truth (`validation/known_truth_release.R`): on synthetic panels built to the estimator's own assumptions, with one-off errors in the quantities as BACI's show them, %s. Read the table at the product level; see Known limitations.", .ktr_core(ktr))
+}
+release_truth_support <- function(ktr) {
+  if (is.null(ktr)) return("")
+  lv <- exp(ktr_mean(ktr, "products_tariff_level")) - 1; cl <- !is.na(ktr_mean(ktr, "products_sigma_r", "none"))
+  sprintf(" On synthetic panels built to the estimator's own assumptions, with one-off errors in the quantities as BACI's show them (%d panels, %d products, %d importers), %s. At the median product `opt_tariff` comes out %s%% too %s%s (`docs/results/known_truth_release.md`). BACI has five times as many importers per product and a better Stage-1 prior than these panels, so the figures are not its own.",
+          length(req(req(ktr, "meta"), "seeds")), as.integer(req(ktr$meta, "products")), as.integer(req(ktr$meta, "importers")), .ktr_core(ktr), sprintf("%.0f", 100 * abs(lv)), if (lv >= 0) "high" else "low",
+          if (cl) sprintf("; without those errors the products' three correlations are %s, %s and %s", .r2(ktr_mean(ktr, "products_sigma_r", "none")), .r2(ktr_mean(ktr, "products_gamma_r", "none")), .r2(ktr_mean(ktr, "products_tariff_r", "none"))) else "")
+}
+# What a product's sigma may be read as: the check against CEPII's tariff-based elasticities (analysis/sigma_cepii_check.R)
+sigma_meaning_sentence <- function(ce) {
+  if (is.null(ce) || identical(ce[["reading"]], "NOT READ")) return("That products differ in it is established here; that they differ in how easily buyers switch between origins is not, for want of a comparison with an independent source.")
+  p <- req(ce, "products"); z <- sprintf("%s (95%% interval %s to %s, %s products; `docs/results/sigma_cepii_check.md`)", .r2(as.numeric(p$spearman)), .r2(as.numeric(p$lo)), .r2(as.numeric(p$hi)), format_int(p$products))
+  if (identical(req(ce, "reading"), "SUBSTITUTION") && as.numeric(p$spearman) < 0.3)   # with ~1,200 products an interval above zero is no sign of size (wording fixed 2026-12-26, before the numbers)
+    return(sprintf("Across products it goes only weakly with CEPII's trade elasticities, which are identified from tariffs: Spearman correlation %s. So a higher \u03c3 is at most a loose sign of easier substitution between origins.", z))
+  if (identical(req(ce, "reading"), "SUBSTITUTION")) sprintf("Across products it goes with CEPII's trade elasticities, which are identified from tariffs: Spearman correlation %s. So a higher \u03c3 can be read as easier substitution between origins.", z)
+  else sprintf("Across products it does not go with CEPII's trade elasticities, which are identified from tariffs: Spearman correlation %s. Read it as a product's own number that comes back in other years, not as its ease of substitution.", z)
+}
+# the products' order of sigma against outside measures of substitution (analysis/sigma_order_census.R, validation/known_truth_shock_variances.R)
+sigma_outside_text <- function(ce, so, sv) {
+  if (is.null(so) || is.null(sv)) return(sigma_meaning_sentence(ce))
+  if (!identical(req(so, "reading"), "MIXED") || !identical(req(sv, "reading")$spread, "PARTLY")) stop("README: the records on the products' order of sigma no longer read MIXED and PARTLY; the sentence on what it means has to be written again", call. = FALSE)
+  o <- req(so, "orders"); d <- req(so, "described"); .g <- function(x, w = "") sprintf("%s (%s%s to %s)", .r2(as.numeric(x$new$est)), w, .r2(as.numeric(x$new$lo)), .r2(as.numeric(x$new$hi)))
+  sprintf(paste0("The products' order comes back in other years and with other importers (the `sigma` row), but it goes only weakly with outside measures of how easily buyers switch between origins: at %s with CEPII's tariff-based elasticities and at %s with Rauch's classes, against %s and %s for v0.15.0's products, which hardly differed in \u03c3 (`docs/results/sigma_order_census.md`). ",
+                 "Some of the spread need not be \u03c3: simulated products that share one \u03c3 but differ in how volatile their demand and supply are spread by %s in ln(\u03c3 \u2212 1), BACI's by %s (`docs/results/known_truth_shock_variances.md`). Read a product's \u03c3 as a loose guide to substitution, not as a ranking."),
+          .g(req(o, "cepii"), "95% interval "), .g(req(o, "rauch")), .r2(as.numeric(o$cepii$old$est)), .r2(as.numeric(o$rauch$old$est)), .r2(as.numeric(sv$reading$flat_sd)), .r2(as.numeric(d$spread_new)))
+}
+sigma_order_record <- function(so, sv) {
+  if (is.null(so) || is.null(sv)) return("")
+  o <- req(so, "orders"); d <- req(so, "described"); e <- function(x) .r2(as.numeric(x$est)); p <- Filter(function(z) identical(z$panel, "prop"), sv$runs); m <- function(a) .r2(mean(vapply(Filter(function(z) identical(z$arm, a), p), function(z) as.numeric(z$rank_r), numeric(1)))); f <- d$face$skill_new; k <- stats::setNames(lapply(d$cls, function(z) format_num(as.numeric(z$new), 1L)), vapply(d$cls, function(z) z$cls, ""))
+  sprintf(paste0(" The products' order against outside measures (rule fixed before any product's error share was looked at: %s): with CEPII's elasticities %s, v0.15.0's products %s; given the share of error in the product's unit values %s and %s. With the share of a product's lines that Rauch classes as exchange-traded or reference-priced %s and %s; given it %s and %s, so the error accounts for the gap against Rauch and for part of the one against CEPII. The median \u03c3 is %s for exchange-traded, %s for reference-priced and %s for differentiated products. The two outside measures go with each other at %s. At face value the products' differences bring \u03c3 no closer to CEPII's elasticities than one number for all would (share of the variance explained %+.2f, 95%% interval %+.2f to %+.2f). ",
+                 "At known truth v0.16.0's order is the better one in every panel, also where products differ in how volatile their shocks are (%s against %s) and where the error grows with that volatility (rank correlation %s against %s), so why v0.15.0's follows CEPII's more closely is open (`docs/results/sigma_order_census.md`, `docs/results/known_truth_shock_variances.md`)."),
+          req(so, "reading"), e(o$cepii$new), e(o$cepii$old), e(o$cepii$new_given), e(o$cepii$old_given), e(o$rauch$new), e(o$rauch$old), e(o$rauch$new_given), e(o$rauch$old_given), k[["exchange-traded"]], k[["reference price"]], k[["differentiated"]], .r2(as.numeric(d$cepii_rauch)), as.numeric(f$est), as.numeric(f$lo), as.numeric(f$hi),
+          .r2(as.numeric(sv$reading$diff_r_new)), .r2(as.numeric(sv$reading$diff_r_old)), m("new"), m("old"))
+}
+# sigma is solved once, at the first pass's gammas: what a second solution would give, on BACI and at known truth (validation/known_truth_sigma_second_update.R)
+second_update_sentence <- function(d) {
+  if (is.null(d)) return("")
+  z <- req(d, "rule"); b <- req(d, "baci_2pct"); if (!req(z, "reading") %in% c("HARMFUL", "NO DIFFERENCE")) stop("README: the record on a second sigma update reads ", z$reading, "; the pipeline solves sigma once", call. = FALSE)
+  sprintf(" \u03c3 is solved once, at the \u03b3 of the first pass. Solved again at the final \u03b3 the common \u03c3 would be %s instead of %s on the 2%% subsample, and at known truth the first solution is the closer one (`docs/results/known_truth_sigma_second_update.md`), so its level is uncertain, too.",
+          .r2(as.numeric(req(b, "level_again"))), .r2(as.numeric(req(b, "level_first"))))
+}
+# the unit-value rule of the panel sigma is solved on: the 2% census of the release's settings
+uv_threshold_text <- function(d) {
+  if (is.null(d) || is.null(d[["trim_grid"]])) return("how \u03c3 moves with that threshold has not been measured for this release's moments")
+  v <- function(t) .r2(uv_curve_val(d, t, "median_sigma"))
+  once <- r[["known_truth_sigma_second_update"]][["baci_2pct"]][["level_first"]]
+  sprintf("with \u03b3 held at its final values the common \u03c3 is %s with no such rule, %s with a threshold of 3, %s with 2 and %s with 1.5 (2%% subsample, `docs/results/sigma_update_sensitivity_census_0181.md`%s)", v("off"), v("3"), v("2"), v("1.5"),
+          if (is.null(once)) "" else sprintf("; solved at the first pass's \u03b3 with 2, as released, it is %s there", .r2(as.numeric(once))))
+}
+sigma_row_text <- function(s2b, spc, ktr, ce, uv) {
+  one_sigma_per_product(s2b); L <- su_num(s2b, "level_sigma")
+  rp <- if (is.null(spc)) "" else sprintf(" One value per product is what reproduces: solved separately on 1995\u20132009 and on 2010\u20132024 the products' \u03c3 correlate at %s (95%% interval %s to %s, %d products), and between two halves of the importers at %s, while what a cell adds to its product does not carry over to the other period (`docs/results/%s.md`).",
+                                          .r2(as.numeric(spc$data$reproduce$spearman)), .r2(as.numeric(spc$data$reproduce$lo)), .r2(as.numeric(spc$data$reproduce$hi)), as.integer(spc$data$reproduce$products), .r2(as.numeric(spc$data$across_importers)), spc$key)
+  kt <- if (is.null(ktr)) "" else sprintf(" At known truth, with errors of BACI's kind, the products' \u03c3 correlates with the true one at %s and is off by %s in ln(\u03c3 \u2212 1) at the median product (`docs/results/known_truth_release.md`).", .r2(ktr_mean(ktr, "products_sigma_r")), .r2(ktr_mean(ktr, "products_sigma_error")))
+  sprintf(paste0("Import-demand (substitution) elasticity of the product, **the same for every importer** since v0.16.0 (through v0.15.0 each importer \u00d7 product cell had its own, shrunk toward one number). Each cell's \u03c3 is solved from the import block (Eq. (10)) of the Stage-2 objective at the estimated \u03b3 (`sigma_update`); the product's is the median of its n solutions in ln(\u03c3 \u2212 1), ",
+                 "moved toward the common level %s by the weight K / (n + K) with K = %s, which leaves the median product %s of its own value. Across products \u03c3 runs from %s at the 10th percentile to %s at the median and %s at the 90th.%s%s Its level depends on the unit-value rule of the panel it is solved on, which drops changes with \\|\u0394 ln p\\| \u2265 2: %s. %s"),
+          L, su_num(s2b, "product_k", 1L), .pc0(su_field(s2b, "product_weight_p50")), su_num(s2b, "product_sigma_p10", 2L), su_num(s2b, "product_sigma_p50", 2L), su_num(s2b, "product_sigma_p90", 2L), rp, kt, uv_threshold_text(uv),
+          if (is.null(r[["sigma_order_census"]])) sigma_meaning_sentence(ce) else "It goes only weakly with outside measures of how easily buyers switch between origins: a loose guide to substitution, not a ranking (Known limitations).")
+}
+cells_at_cap_phrase <- function(s2b) {
+  n <- su_field(s2b, "cells_profiled")
+  sprintf("of the %s cells solved, %s end at the upper limit of 50 and %s at the lower, and are left out: with errors of BACI's kind counting them as high values makes the products' \u03c3 worse (`docs/results/known_truth_sigma_target.md`)",
+          format_int(n), format_pct(su_field(s2b, "at_cap"), n), format_pct(su_field(s2b, "at_floor"), n))
+}
+sigma_se_columns_text <- function(s2b) {
+  if (!isTRUE(n_robust(s2b) == 0)) stop("README: some row has sigma_robust TRUE; the row on gamma_se_total says that none has", call. = FALSE)
+  "They need a standard error of \u03c3, which Stage 1 gives and Stage 2's own solution does not. So since v0.12.0 the three numbers are `NA` on every row, and `sigma_robust` is `FALSE` on the estimated cells and `NA` on those imputed throughout. `gamma_se` is the standard error to read."
+}
+sigma_source_text <- function(s2b) {
+  one_sigma_per_product(s2b); n <- su_field(s2b, "n_product"); d <- su_field(s2b, "denominator"); l <- su_field(s2b, "n_level")
+  if (n + l != d) stop("README: sigma_source holds labels other than updated_product and updated_level", call. = FALSE)
+  if (l == 0) "`updated_product` on every row: the product's own \u03c3 (the `sigma` row). A product without a solved cell would carry the common level and read `updated_level`; this release has none."
+  else sprintf("`updated_product` on %s of rows: the product's own \u03c3 (the `sigma` row); `updated_level` on the rest, products without a solved cell, which carry the common level.", format_pct(n, d))
+}
+imputed_sentence <- function(s2b) {
+  z <- req(s2b, "imputed")
+  sprintf("The rows set to the prior are %s of the published ones and %s of their trade.", format_pct(req(z, "n_rows"), req(z, "denominator")), format_prop_pct(as.numeric(req(z, "trade_share"))))
+}
+tariff_total_sentence <- function(s2b) {
+  z <- s2b[["tariff_cells"]]; if (is.null(z)) return("")
+  a <- as.numeric(req(z, "median")); b <- as.numeric(req(z, "median_total"))
+  sprintf(" Over cells its median is %s, against %s for `opt_tariff`%s.", format_num(b, 3L), format_num(a, 3L), if (b > a) ": long-standing exporters tend to supply less elastically than brief ones" else "")
+}
+# the `gamma_v_resid` row
+gamma_v_resid_text <- function(s2b, census = NULL, settle = NULL) {
+  n <- gvr_n(s2b); ru <- gvr_rule(s2b); if (n < 1L || is.null(ru)) stop("README: the gamma_v_resid row needs the refreshes and their stop rule", call. = FALSE)
+  sk <- gvr_sticky(s2b)
+  sprintf(paste0("How far the row's \u03b3 moved in the last pass of Stage 2b, \\|ln \u03b3 \u2212 ln \u03b3_prev\\|. Each pass reads \u03b3_V, the exporter's \u03b3 at its reference destination, from the table before it, and they run until one moves fewer than %s of directly estimated rows and the `opt_tariff` of fewer than %s of cells by more than 1%%, at most %s times%s. Here the %s %s: %s moved by more than 1%%, pass by pass%s. ",
+                 "The column is filled on the %s directly estimated, converged, published rows: median %s, 99th percentile %s, below 0.01 on %s. A large value marks a row that was still moving.%s"),
+          .tol_pct(ru$until), .tol_pct(ru$until), if (is.na(ru$cap)) "n/a" else num_word(ru$cap),
+          if (is.null(sk)) "" else sprintf("; from the %s on, a row that drops out of that lookup keeps its last value", .ord_word(sk$from)), .ord_word(n), if (ru$met) "met that rule" else "still did not meet that rule",
+          .steps_text(s2b), if (is.null(census) || is.null(census$key)) "" else sprintf(" (`docs/results/%s.md`)", census$key),
+          format_int(gvr_resid(s2b, "n_filled")), .g2(gvr_resid(s2b, "p50")), .g2(gvr_resid(s2b, "p99")), .p1(gvr_resid(s2b, "share_lt_1e2")), gvr_settle_clause(s2b, settle))
+}
+product_table_text <- function(ps, pw, spc, s2b) {
+  if (is.null(ps)) return("")
+  if (is.null(ps$distribution$sigma_weight)) stop("README: the product table's census has no sigma_weight; rebuild it with analysis/product_summary.R on this release's table", call. = FALSE)
+  sp <- function(x, k) .r2(as.numeric(req(req(x, k), "spearman"))); pc <- function(v) sprintf("%.0f%%", 100 * (exp(as.numeric(v)) - 1)); ind <- ""
+  if (!is.null(pw)) {
+    r <- req(pw, "reproducibility"); g <- req(r, "gamma_median"); o <- req(r, "opt_tariff_median")
+    ind <- sprintf(" Estimated independently on 1995\u20132009 and on 2010\u20132024 (each period's own Stages 1, 2a and 2b, the same %d products) product medians correlate at %s for \u03b3 and %s for `opt_tariff`%s: \"%s\" by the rule fixed in patch 0130 (`docs/results/product_window_census.md`). Between those periods a product's median \u03b3 differs by a median of %s (%s at the 90th percentile) and its median `opt_tariff` by %s (%s). Part of that is change over time, but it is the scale of uncertainty to read the table's values with: its ranking of products is better supported than its levels (for \u03c3 see Known limitations).",
+                   as.integer(req(g, "products")), sp(r, "gamma_median"), sp(r, "opt_tariff_median"), if (is.null(spc)) "" else sprintf(", and the products' \u03c3 at %s", .r2(as.numeric(spc$data$reproduce$spearman))), req(pw, "reading"),
+                   pc(g$gap_median), pc(g$gap_p90), pc(o$gap_median), pc(o$gap_p90))
+  }
+  sprintf(paste0("\n\n### The product-level table\n\n",
+                 "`data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv` has one row per HS4 product (%s), built from the table above by `analysis/product_summary.R`: `sigma_median` (the product's \u03c3), `sigma_cells` and `sigma_weight` (how many importers it rests on, and the weight of their value against the common level), ",
+                 "`gamma_median` (the median \u03b3 over directly estimated rows), `opt_tariff_median` and `opt_tariff_total_median` (the medians over the product's cells), and the counts `n_cells`, `n_rows`, `n_rows_estimated` and `trade` (the sum of `avg_trade`). It is the level the estimates support (Known limitations).%s ",
+                 "Read `good` as character. The table carries no intervals: resampling its importers would leave the product prior, a product's main source of uncertainty, untouched and give far too narrow ones."),
+          format_int(as.integer(req(req(ps, "meta"), "products"))), ind)
+}
+# the long record: section 3's order, section 4's reliability and recovery, section 13
+truth_order_sentence <- function(ktr) {
+  if (is.null(ktr)) return("Read the ordering of exporters within a cell, like their spread, as conditional on the settings.")
+  sprintf("The ordering is stable across \u03bb, but at known truth it does not follow the true one (mean rank correlation within cells %s under this release's settings, `docs/results/known_truth_release.md`): read neither the ordering nor the spread of exporters' \u03b3 within a cell as exporter-level information.", .r2(ktr_mean(ktr, "within_rank_r")))
+}
+# (patch 0182) what two correlations of within-cell gammas amount to, in words: r in the same period, r between the periods
+within_reading <- function(same, between) {
+  w <- function(r) if (r >= 0.5) "well" else if (r >= 0.3) "moderately" else if (r >= 0.1) "weakly" else "not"
+  sprintf("the pattern of exporters within a cell reproduces %s within a period and %s between periods", w(same), w(between))
+}
+within_short <- function(rel) {   # the README's short form of the same
+  p <- function(k) { x <- Filter(function(z) identical(z$config, k), rel$split); if (!length(x)) stop("README: no configuration ", k, " in stage2_reliability_v0160_cfg.json", call. = FALSE); as.numeric(req(x[[1]], "r_within")) }
+  a <- p("v0160_cfg"); b <- p("v0160_period"); z <- within_reading(a, b); sprintf("%s (r = %s between odd and even years, %s between 1995\u20132009 and 2010\u20132024, 2%% subsample)", sub("^the pattern", "The pattern", z), .r2(a), .r2(b))
+}
+within_reliability_sentence <- function(rel) {
+  if (is.null(rel)) stop("README: section 4 of the record needs results/stage2_reliability_v0160_cfg.json (analysis/stage2_reliability.R on the odd / even and the two period runs)", call. = FALSE)
+  pick <- function(k) { x <- Filter(function(z) identical(z$config, k), rel$split); if (!length(x)) stop("README: no configuration ", k, " in stage2_reliability_v0160_cfg.json", call. = FALSE); x[[1]] }
+  a <- pick("v0160_cfg"); b <- pick("v0160_period"); r1 <- as.numeric(req(a, "r_within"))
+  sprintf("On the 2%% product subsample, an exporter's deviation from its cell mean correlates between odd- and even-year observations of the same period, under this release's settings, at r = %s (rank \u03c1 %s; \u2248 %s at full panel length by Spearman\u2013Brown), and between 1995\u20132009 and 2010\u20132024 at r = %s (`docs/results/stage2_reliability_v0160_cfg.md`). With the annual moments of v0.12.0 the first was 0.38, but there a year's error entered the changes on both sides of it, and so both halves (`docs/results/stage2_reliability_ship.md`). The new moments reach into the neighbouring years as well, so %s is still an upper bound: %s.",
+          format_num(r1), format_num(as.numeric(req(a, "rho_rank"))), format_num(spearman_brown(r1), 2L), format_num(as.numeric(req(b, "r_within"))), .r2(r1), within_reading(r1, as.numeric(req(b, "r_within"))))
+}
+truth_within_sentence <- function(ktr) {
+  if (is.null(ktr)) return("")
+  sprintf(" Reproducible is not the same as recovered: on known-truth panels the within-cell deviations of the published \u03b3 correlate with the true ones at %s (`docs/results/known_truth_release.md`; the settings through v0.15.0 without error in the data: `docs/results/known_truth_stage2.md`). The within-cell spread of the published \u03b3 is not exporter-level supply information even when every assumption holds.", .r2(ktr_mean(ktr, "within_r")))
+}
+moments_record_text <- function(mw, s2b) {
+  z <- req(s2b, "imputed"); e <- req(mw, "error")
+  sprintf("BACI's annual unit-value changes reverse the next year (first autocorrelation %s) and trade does not move with them: the trace of errors in the quantities that last one year (`docs/results/moment_window_census.md`). In the square of an annual change such an error counts twice, and the model reads it as price variation that trade did not respond to, so \u03c3 comes out too low: on known-truth panels with such errors the \u03c3 \u2212 1 of v0.15.0's settings is 43\u201350%% too low at the median (`docs/results/known_truth_product_ranking.md`). The product of an annual change and the three-year change around it has no expected term in them. It takes four consecutive years of trade by the exporter and by its reference, so more rows are set to the product's prior: %s of them, against 26.7%% in v0.15.0; they carry %s of trade.",
+          .r2(as.numeric(req(e, "r1"))), format_pct(req(z, "n_rows"), req(z, "denominator")), format_prop_pct(as.numeric(req(z, "trade_share"))))
+}
+ridge_record_text <- function(s2b, shrink, old = r[["stage2_shrinkage_census_v0150"]]) {
+  sprintf("These products are smaller than the squares and \u03c3 is higher, and either makes the same ridge pull harder. \u03bb = 0.017 in Stage 2b and 0.0085 in Stage 2a, for 0.1 and 0.05, leave it the share it had: the median `gamma_shrink_wt` is %s, against %s in v0.15.0. The optimizer searches in ln \u03b3 since then, because under the weaker ridge the old search stopped short of the optimum in large cells (`docs/results/stage2_search_census.md`).",
+          format_num(as.numeric(req(shrink$data$q1$shrink_wt, "p50"))), format_num(as.numeric(req(req(req(old, "q1"), "shrink_wt"), "p50"))))
+}
+sigma_product_record_text <- function(spc, s2b) {
+  if (is.null(spc)) return("")
+  d <- spc$data; f3 <- function(v) format_num(as.numeric(v), 3L)
+  sprintf("On the two periods of the 2%% subsample a product's median \u03c3 predicts its median in the other period with an error of %s in ln(\u03c3 \u2212 1), one number for all products with %s (gain %s, 95%% interval %s to %s with the products resampled); what a cell adds to its product is worth %s (%s to %s), so none is published (`docs/results/%s.md`). K = %s is the number of solved importers at which a product's own value and the common level count alike. \u03b3 is estimated at the common level and the products' \u03c3 set afterwards, because at known truth the products' \u03b3 and tariffs rank worse when the passes run at the products' own \u03c3 (`docs/results/known_truth_sigma_target.md`). %s.",
+          f3(d$errors$products_product), f3(d$errors$products_level), f3(d$gain_product$gain), f3(d$gain_product$lo), f3(d$gain_product$hi), f3(d$gain_cell$gain), f3(d$gain_cell$lo), f3(d$gain_cell$hi), spc$key, su_num(s2b, "product_k", 1L), sub("^of", "Of", cells_at_cap_phrase(s2b)))
+}
+release_truth_record <- function(ktr) {
+  if (is.null(ktr)) return("")
+  two <- function(k, f = .r2) sprintf("%s (%s)", f(ktr_mean(ktr, k)), f(ktr_mean(ktr, k, arm = "published"))); lv <- function(v) sprintf("%+.0f%%", 100 * (exp(v) - 1))
+  sprintf("At known truth with errors of BACI's kind, this release's settings beside v0.15.0's in parentheses (`validation/known_truth_release.R`, means over %d panels): correlation of the products' \u03c3 with the true one %s, of their median \u03b3 %s, of their median `opt_tariff` %s; level of the median product's `opt_tariff` %s; importers within a product, \u03b3 %s and `opt_tariff` %s; exporters within a cell, \u03b3 %s; median error of a cell's ln(\u03c3 \u2212 1) %s and of its ln `opt_tariff` %s (`docs/results/known_truth_release.md`).",
+          length(req(req(ktr, "meta"), "seeds")), two("products_sigma_r"), two("products_gamma_r"), two("products_tariff_r"), two("products_tariff_level", lv), two("within_good_gamma_r"), two("within_good_tariff_r"), two("within_r"), two("sigma_err"), two("opt_tariff_err"))
+}
+# --- end patch 0182 phrases ---------------------------------------------------
 
 # --- Render ----------------------------------------------------------------
 
@@ -1289,14 +1096,22 @@ render_env$pillar2_cap_note <- pillar2_cap_note
 render_env$pillar3_constant_clause <- pillar3_constant_clause   # patch 0113
 render_env$provenance_lead <- provenance_lead                   # patch 0116
 render_env$provenance_tail <- provenance_tail                   # patch 0116
-render_env$headline_sigma_note <- headline_sigma_note           # patch 0116
-render_env$su_num <- su_num; render_env$su_int <- su_int; render_env$su_pct <- su_pct   # patch 0158: the sigma update
-render_env$su_present <- su_present; render_env$se_total_row_tail <- se_total_row_tail; render_env$robust_filter_sentence <- robust_filter_sentence   # patch 0163
-render_env$se_total_scope <- se_total_scope; render_env$level_sigma_sentence <- level_sigma_sentence                                               # patch 0163
-for (.f in c("overview_2a_tail", "overview_update_tail", "sigma_row_pass_tail", "sigma_rows_sentence", "updated_level_gloss", "estimated_gloss",
-             "profile_method_phrase", "gvr_row_tail", "trim_sigma_tail_sentence", "uv_threshold_phrase", "uv_threshold_detail",
-             "gvr_settle_clause", "gvr_settle_section"))   # patch 0168; 0171: the settling clause and the record's section
+render_env$su_num <- su_num; render_env$su_pct <- su_pct   # patch 0158: the sigma update
+render_env$se_total_scope <- se_total_scope   # patch 0163
+for (.f in c("uv_threshold_phrase", "uv_threshold_detail", "gvr_settle_clause", "gvr_settle_section"))   # patch 0168; 0171: the settling clause and the record's section
   assign(.f, get(.f), envir = render_env)
+for (.f in c("overview_sigma_text", "release_truth_overview", "release_truth_support", "sigma_meaning_sentence", "sigma_outside_text", "sigma_order_record", "second_update_sentence", "uv_threshold_text", "sigma_row_text", "cells_at_cap_phrase",
+             "sigma_se_columns_text", "sigma_source_text", "imputed_sentence", "tariff_total_sentence", "gamma_v_resid_text", "product_table_text",
+             "truth_order_sentence", "within_reliability_sentence", "within_short", "truth_within_sentence", "moments_record_text", "ridge_record_text", "sigma_product_record_text", "release_truth_record"))   # patch 0182
+  assign(.f, get(.f), envir = render_env)
+render_env$KTU <- r[["known_truth_sigma_second_update"]]                # patch 0182: sigma solved once or twice
+render_env$SORD <- r[["sigma_order_census"]]; render_env$SSHK <- r[["known_truth_shock_variances"]]   # patch 0182: the products' order against outside measures
+render_env$KTR <- r[["known_truth_release"]]                            # patch 0182: the released configuration at known truth
+render_env$REL <- r[["stage2_reliability_v0160_cfg"]]                    # patch 0182: the split halves of the release's settings (2% subsample)
+render_env$MWC <- r[["moment_window_census"]]                           # patch 0182: what BACI's unit values show
+render_env$CEPII <- r[["sigma_cepii_check"]]                            # patch 0182: NULL until the comparison is committed
+render_env$UVT <- r[["sigma_update_sensitivity_census_0181"]]          # patch 0182: the threshold curve under the release's moments (2% subsample)
+.spc <- intersect(c("sigma_product_census_0180", "sigma_product_census_0178"), names(r)); render_env$SPC <- if (length(.spc)) list(data = r[[.spc[1]]], key = .spc[1]) else NULL   # patch 0182
 render_env$STICKY <- r[["refresh_sticky_census"]]                       # patch 0174: the 2% rehearsal of the sticky lookup (patch 0173), NULL until committed
 render_env$SETTLE <- pick_latest("refresh_settling_census")             # patch 0171: the release run's settling census (_v0140), NULL until committed
 render_env$DAMP <- r[["refresh_damp_census"]]                           # patch 0171: the damping rehearsal of patch 0170, NULL until committed
@@ -1307,33 +1122,19 @@ render_env$convergence_clause <- convergence_clause             # patch 0116
 render_env$pillar2_coverage_clause <- pillar2_coverage_clause   # patch 0116
 render_env$CONV <- pick_census_opt("stage2b_convergence_census")   # patch 0116: NULL until committed
 render_env$pole_accuracy_clause <- pole_accuracy_clause           # patch 0118
-render_env$fallback_hierarchy_clause <- fallback_hierarchy_clause # patch 0118
-render_env$HIER <- pick_census_opt("sigma_fallback_hierarchy_census")   # patch 0118: NULL until committed
 render_env$window_drift_clause <- window_drift_clause   # patch 0120
 render_env$sigma_window_clause <- sigma_window_clause   # patch 0120
 render_env$WDRIFT <- pick_latest("window_drift_census")  # patch 0120: the 2% subsample census of patch 0119
 render_env$SWIN <- pick_latest("sigma_window_census")    # patch 0120
-render_env$known_truth_title_tail <- known_truth_title_tail           # patch 0123
-render_env$within_signal_phrase <- within_signal_phrase               # patch 0123
-render_env$known_truth_order_sentence <- known_truth_order_sentence   # patch 0123
-render_env$known_truth_within_clause <- known_truth_within_clause     # patch 0123
 render_env$sigma_eb_period_clause <- sigma_eb_period_clause           # patch 0123
-render_env$KT <- r[["known_truth_stage2"]]                             # patch 0123: NULL until committed
 render_env$SEB <- pick_latest("sigma_eb_period_census")                # patch 0123
-render_env$known_truth_overview <- known_truth_overview                 # patch 0124
-render_env$known_truth_support_sentence <- known_truth_support_sentence   # patch 0143
-render_env$known_truth_structured_bullet <- known_truth_structured_bullet   # patch 0124
-render_env$KTS <- r[["known_truth_structured"]]                         # patch 0124: NULL until committed
-render_env$KTE <- r[["known_truth_product_ranking"]]                    # patch 0176: NULL until committed
-render_env$sigma_level_reading <- sigma_level_reading                   # patch 0176
-render_env$product_table_section <- product_table_section             # patch 0128
+render_env$KT <- r[["known_truth_stage2"]]                             # patch 0123: its reading of the EB sigma
 render_env$routing_bullet <- routing_bullet                           # patch 0128
 render_env$PS <- r[["product_summary_census"]]                          # patch 0128
 render_env$KR <- r[["known_truth_routing"]]                             # patch 0128
 render_env$AB <- r[["routing_ab"]]                                      # patch 0130
 render_env$PW <- r[["product_window_census"]]                           # patch 0130: NULL until committed
 render_env$ridge_experiment_bullet <- ridge_experiment_bullet           # patch 0135
-render_env$tariff_weight_note <- tariff_weight_note; render_env$TW <- r[["tariff_weight_census"]]   # patch 0139
 render_env$KR5 <- r[["known_truth_ridge"]]; render_env$KEB <- r[["known_truth_eb"]]     # patch 0135
 render_env$EB <- r[["ridge_tau2_eb"]]; render_env$CK <- r[["ridge_tau2_check"]]; render_env$TC <- r[["ridge_tariff_check"]]
 

@@ -112,7 +112,7 @@ if (sys.nframe() == 0L) {
       if (!file.exists(f1) && "--run-sigma" %in% args) {
         cat(sprintf("[%s] %s: the sigma run\n", format(Sys.time(), "%H:%M:%S"), basename(w))); dir.create(d, showWarnings = FALSE)
         file.copy(file.path(w, "shipped", paste0(P, c("_raw_cache.rds", "_feenstra_sigma.rds"))), d, overwrite = TRUE)
-        log <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(shQuote(file.path(root, "scripts/run_estimation.R")), "--data", shQuote(file.path(w, "BACI_HS92_V202601")), "--out-dir", shQuote(d), "--ncores", ncores, "--stage2-moment-window", "3", "--stage2-sigma-only", "--stage2-gamma-v-passes", "1"), stdout = TRUE, stderr = TRUE))
+        log <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(shQuote(file.path(root, "scripts/run_estimation.R")), "--data", shQuote(file.path(w, "BACI_HS92_V202601")), "--out-dir", shQuote(d), "--ncores", ncores, "--defaults-of", "v0.15.0", "--stage2-moment-window", "3", "--stage2-sigma-only", "--stage2-gamma-v-passes", "1"), stdout = TRUE, stderr = TRUE))
         if (!file.exists(f1)) stop("the sigma run failed:\n", paste(utils::tail(log, 20), collapse = "\n"))
       }
       if (file.exists(f1)) {

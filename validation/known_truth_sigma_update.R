@@ -23,7 +23,7 @@
 # which runs or loads Stage 2b and leaves its session behind):
 #   KT_SEED=20261015 KT_WITHIN_SD=0.7 KT_GOODS=12 [KT_SIDE=both|import|export] [KT_ORACLE_V=1] \
 #   Rscript validation/known_truth_sigma_update.R --data <world>/BACI_HS92_V202601 \
-#           --out-dir <world>/out --ncores 1 --stage all
+#           --out-dir <world>/out --ncores 1 --stage all --defaults-of v0.15.0
 # (PowerShell: $env:KT_SEED = "20261015" etc. before the call.)
 # <world> is a directory validation/synthetic_baci.R (or the heterogeneity
 # harness) generated with that seed / within_sd / goods. The truth is
@@ -47,6 +47,7 @@ if (!kt_side %in% c("both", "import", "export")) stop("KT_SIDE must be both, imp
 .root <- normalizePath(file.path(.this_dir(), ".."))
 
 # ---- 1. Stage 2b through the runner (its globals stay in this session) -----
+if (!any(grepl("^--defaults-of", commandArgs(trailingOnly = TRUE)))) stop("add --defaults-of v0.15.0: this record is of that release's settings (patch 0182)", call. = FALSE)
 source(file.path(.root, "scripts", "run_estimation.R"))
 stopifnot(exists("dt_country"), exists("paths"))
 # Under --stage all with the Stage-2b table already on disk the runner loads it
