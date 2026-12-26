@@ -934,6 +934,22 @@ sigma_order_record <- function(so, sv) {
           .r2(as.numeric(sv$reading$diff_r_new)), .r2(as.numeric(sv$reading$diff_r_old)), m("new"), m("old"))
 }
 # sigma is solved once, at the first pass's gammas: what a second solution would give, on BACI and at known truth (validation/known_truth_sigma_second_update.R)
+# (patch 0183) what the tail trim does to a cell, and how far from the prior a ridge weight near 1 can be: analysis/tail_trim_census.R
+.pct1 <- function(v) sprintf("%.1f%%", 100 * as.numeric(v))
+trim_cells_text <- function(p) {
+  if (is.null(p)) return("")
+  z <- req(p$data, "trim")
+  sprintf(paste0(" The rule looks at \u03b3 alone, not at trade. It reaches %s of the cells with an estimate, takes out the largest supplier in %s and moves `opt_tariff` by more than 10%% in %s; the median over all cells is %s with it and %s without (`docs/results/%s.md`). ",
+                 "The tariff columns of a flagged row hold its cell's value from before the trim, up to %.0f, where the published ones end at %.1f."),
+          .pct1(req(z, "share_touched")), .pct1(req(z, "share_largest_out")), .pct1(req(z, "share_moved")), format_num(as.numeric(req(z, "tariff_median_with")), 3L), format_num(as.numeric(req(z, "tariff_median_without")), 3L), p$key,
+          as.numeric(req(z, "tariff_max_flagged")), as.numeric(req(z, "tariff_max_published")))
+}
+shrink_wt_text <- function(p) {
+  if (is.null(p)) return("")
+  z <- req(p$data, "ridge"); up <- function(v) .pct1(exp(as.numeric(v)) - 1)
+  sprintf(" It is measured at the estimate: where the data are flat there, it is near 1 even if they pull \u03b3 away from the prior. That is rare on published rows: of those with a weight of %.1f or more, half lie within %s of the prior and %s are more than a factor of two away. Among the rows the tail trim took out (`trim_reason`) it is common.",
+          as.numeric(req(z, "high")), up(req(z, "dist_p50")), .pct1(req(z, "share_beyond_2x")))
+}
 second_update_sentence <- function(d) {
   if (is.null(d)) return("")
   z <- req(d, "rule"); b <- req(d, "baci_2pct"); if (!req(z, "reading") %in% c("HARMFUL", "NO DIFFERENCE")) stop("README: the record on a second sigma update reads ", z$reading, "; the pipeline solves sigma once", call. = FALSE)
@@ -1104,6 +1120,8 @@ for (.f in c("overview_sigma_text", "release_truth_overview", "release_truth_sup
              "sigma_se_columns_text", "sigma_source_text", "imputed_sentence", "tariff_total_sentence", "gamma_v_resid_text", "product_table_text",
              "truth_order_sentence", "within_reliability_sentence", "within_short", "truth_within_sentence", "moments_record_text", "ridge_record_text", "sigma_product_record_text", "release_truth_record"))   # patch 0182
   assign(.f, get(.f), envir = render_env)
+render_env$trim_cells_text <- trim_cells_text; render_env$shrink_wt_text <- shrink_wt_text   # patch 0183
+render_env$TRIMC <- pick_census_opt("tail_trim_census")                 # patch 0183: what the tail trim does to a cell; NULL until committed
 render_env$KTU <- r[["known_truth_sigma_second_update"]]                # patch 0182: sigma solved once or twice
 render_env$SORD <- r[["sigma_order_census"]]; render_env$SSHK <- r[["known_truth_shock_variances"]]   # patch 0182: the products' order against outside measures
 render_env$KTR <- r[["known_truth_release"]]                            # patch 0182: the released configuration at known truth

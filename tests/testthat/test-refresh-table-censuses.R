@@ -113,7 +113,7 @@ test_that("the plan covers every census the README picks, and passes only flags 
   tabs <- list(stage1 = list(path = "S1.rds"), stage2a = list(path = "S2A.rds"), stage2b = list(path = "S2B.rds"))
   plan <- e$census_plan("v0113", tabs, "F.csv")
   names_ <- vapply(plan, `[[`, "", "name")
-  expect_length(plan, 6L)
+  expect_length(plan, 7L)   # six until patch 0183: the tail trim
   br <- paste(readLines(file.path(root, "scripts", "build_readme.R"), warn = FALSE), collapse = "\n")
   picked <- unique(regmatches(br, gregexpr("pick_census(_opt)?\\(\"[a-z0-9_]+\"", br))[[1]])
   picked <- sub("^pick_census(_opt)?\\(\"", "", sub("\"$", "", picked))

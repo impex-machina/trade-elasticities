@@ -1,0 +1,49 @@
+{
+  "meta": {
+    "stage2b": "data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
+    "stage2b_sha256": "a0b87bdd502d5e8f57c33b52c0cb64aea674fa91f6147288b08e25f76ac69517",
+    "label": "v0160",
+    "git_rev": "506a65e",
+    "timestamp": "2026-12-26 17:36:21 EST"
+  },
+  "trim": {
+    "rows_flagged": 36204,
+    "rows_high": 18102,
+    "rows_low": 18102,
+    "cells": 187310,
+    "cells_touched": 28793,
+    "share_touched": 0.15371843,
+    "cells_largest_out": 8418,
+    "share_largest_out": 0.04494154,
+    "cells_moved": 21273,
+    "share_moved": 0.11357109,
+    "trade_share_moved": 0.09646036,
+    "cells_left_without": 213,
+    "abs_dln_p50": 0.26258536,
+    "abs_dln_p90": 1.25311823,
+    "tariff_median_with": 0.60575135,
+    "tariff_median_without": 0.60252548,
+    "trade_share_high": 0.02115753,
+    "trade_share_low": 0.00641666,
+    "rebuilt_max_diff": 3.13259097e-16,
+    "tariff_max_published": 11.77629066,
+    "tariff_max_flagged": 490.35187113
+  },
+  "ridge": {
+    "high": 0.9,
+    "low": 0.5,
+    "rows": 3574089,
+    "rows_high": 2028141,
+    "share_high": 0.56745677,
+    "dist_p50": 0.02677669,
+    "dist_p90": 0.2350677,
+    "dist_p99": 1.27911019,
+    "share_beyond_2x": 0.024235,
+    "dist_low_p50": 0.72239225,
+    "flagged": 35701,
+    "flagged_high": 11952,
+    "flagged_high_dist_p50": 3.33916217,
+    "goods_without_prior": 0,
+    "goods_without_weight": 2
+  }
+}

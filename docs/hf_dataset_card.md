@@ -19,18 +19,6 @@ configs:
     data_files: "stage1/baci_hs92_v202601_elast_country_hs4_feenstra_sigma.parquet"
   - config_name: stage2a_regional
     data_files: "stage2a/baci_hs92_v202601_elast_regional_hs4_fixed_sigma.parquet"
-  - config_name: bootstrap_se_cells
-    data_files: "validation/bootstrap_se_cells.csv"
-  - config_name: bootstrap_se_summary
-    data_files: "validation/bootstrap_se_summary.csv"
-  - config_name: liml_validation_tier1a
-    data_files: "validation/liml_validation_tier1a.csv"
-  - config_name: liml_validation_tier1b
-    data_files: "validation/liml_validation_tier1b.csv"
-  - config_name: se_calibration_mc_summary
-    data_files: "validation/se_calibration_mc_summary.csv"
-  - config_name: se_calibration_mc_per_param
-    data_files: "validation/se_calibration_mc_per_param.csv"
 ---
 
 <!--
@@ -1067,6 +1055,13 @@ repo; the table below mirrors its human-readable view.
 | `validation/se_calibration_mc_per_param.csv` | 3 | Per-parameter calibration detail |
 | `validation/bootstrap_se_summary.csv` | 3 | Exporter-cluster bootstrap SE benchmark: ratio-by-stratum summary (2026-07-10 run) |
 | `validation/bootstrap_se_cells.csv` | 3 | Bootstrap SE benchmark: per-cell detail (736 reporting cells) |
+
+The viewer and `datasets.load_dataset()` read the four Parquet tables. The
+six files under `validation/` are read directly, for example with
+`pandas.read_csv("hf://datasets/impex-machina/trade-elasticities/validation/bootstrap_se_summary.csv")`.
+Until 2026-12-26 this card listed them as configurations too; those did not
+load, because `datasets` reads every configuration of a repository in one
+format, here Parquet.
 
 The three pillars: (1) the BACI HS4 empirical core, (2) synthetic
 recovery of the estimator, (3) standard-error calibration. See the
