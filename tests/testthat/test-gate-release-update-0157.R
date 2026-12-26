@@ -28,10 +28,10 @@ test_that("the release gate reads the sigma update's rules", {
                              years = 1995:2014, seed = 20261015L)
   runner <- shQuote(file.path(root, "scripts", "run_estimation.R"))
   out0 <- file.path(td, "out0"); dir.create(out0)      # the predecessor: the update off (v0.11.4's rules)
-  r0 <- .gr_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(out0), "--ncores", "1", "--stage2-sigma-update", "off"), wd = td)
+  r0 <- .gr_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(out0), "--ncores", "1", "--defaults-of", "v0.15.0", "--stage2-sigma-update", "off"), wd = td)
   expect_equal(r0$status, 0L, info = paste(utils::tail(r0$out, 20), collapse = "\n"))
   out1 <- file.path(td, "out1"); dir.create(out1)      # the defaults: the shrunk update
-  r1 <- .gr_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(out1), "--ncores", "1"), wd = td)
+  r1 <- .gr_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(out1), "--ncores", "1", "--defaults-of", "v0.15.0"), wd = td)
   expect_equal(r1$status, 0L, info = paste(utils::tail(r1$out, 20), collapse = "\n"))
   pre0 <- file.path(out0, "baci_hs92_v202601_elast_country_hs4"); pre1 <- file.path(out1, "baci_hs92_v202601_elast_country_hs4")
   old <- paste0(pre0, "_fixed_sigma.rds"); new <- paste0(pre1, "_fixed_sigma.rds"); s1 <- paste0(pre1, "_feenstra_sigma.rds")

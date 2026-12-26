@@ -44,7 +44,7 @@ test_that("under Inf the runner publishes no Tier-1 row; the tier split writes b
   for (cfg in c("ship_odd", "ship_even", "d_odd", "d_even")) {
     o <- file.path(td, cfg); dir.create(o)
     extra <- if (startsWith(cfg, "d_")) c("--stage2-tier1-min-dests", "Inf") else character()
-    r <- .t1_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(o), "--ncores", "1", "--t-parity", sub("^.*_", "", cfg), extra), wd = td)
+    r <- .t1_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(o), "--ncores", "1", "--defaults-of", "v0.15.0", "--t-parity", sub("^.*_", "", cfg), extra), wd = td)
     expect_equal(r$status, 0L, info = paste(utils::tail(r$out, 20), collapse = "\n"))
     if (startsWith(cfg, "d_")) expect_match(paste(r$out, collapse = "\n"), "Tier-1 min destinations: Inf", fixed = TRUE)
     outs[[cfg]] <- file.path(o, "baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds")

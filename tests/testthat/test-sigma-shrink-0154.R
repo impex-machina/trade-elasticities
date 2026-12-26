@@ -47,7 +47,7 @@ test_that("the runner under --stage2-sigma-update import --stage2-sigma-shrink p
   out <- file.path(td, "out"); dir.create(out)
   B <- 0.146
   # no flags: the defaults since patch 0155 are the update with B = 0.146
-  r <- .ss_run(c(shQuote(file.path(root, "scripts", "run_estimation.R")), "--data", shQuote(baci), "--out-dir", shQuote(out), "--ncores", "1"), wd = td)
+  r <- .ss_run(c(shQuote(file.path(root, "scripts", "run_estimation.R")), "--data", shQuote(baci), "--out-dir", shQuote(out), "--ncores", "1", "--defaults-of", "v0.15.0"), wd = td)
   expect_equal(r$status, 0L, info = paste(utils::tail(r$out, 30), collapse = "\n"))
   log <- paste(r$out, collapse = "\n")
   expect_match(log, "Stage-2 sigma update: import (passes: 1, scope: 2a2b", fixed = TRUE)   # 2a2b is the default since patch 0167

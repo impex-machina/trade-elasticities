@@ -66,11 +66,11 @@ test_that("product table: opt_tariff_total_median where the column exists", {
 
 test_that("README rows and note; the card's v0.11.3 entry", {
   readme <- generated_docs_text(.o39_root())   # patch 0143: README.md + the long-form record
-  expect_match(readme, "| `opt_tariff_total` | Since v0.11.3.", fixed = TRUE)
+  expect_match(readme, "| `opt_tariff_total` | The same statistic with each exporter weighted by `total_trade`", fixed = TRUE)
   expect_match(readme, "| `avg_trade`, `total_trade` |", fixed = TRUE)
-  expect_match(readme, "more than 10% in 35.3% of cells", fixed = TRUE)
-  expect_match(readme, "`opt_tariff_total_median` (since v0.11.3", fixed = TRUE)
-  expect_match(readme, "the median cell tariff is 0.772 under total weights against 0.718", fixed = TRUE)   # patch 0140
+  z <- jsonlite::fromJSON(file.path(.o39_root(), "results", "stage2b_summary.json"))$tariff_cells                 # patch 0182: the two medians of the shipped table
+  if (!is.null(z)) expect_match(readme, sprintf("Over cells its median is %.3f, against %.3f for `opt_tariff`", z$median_total, z$median), fixed = TRUE)
+  expect_match(readme, "`opt_tariff_total_median`", fixed = TRUE)
   card <- paste(readLines(file.path(.o39_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   expect_match(card, "> **v0.11.3 (2026-10-25).**", fixed = TRUE)
   expect_match(card, "Data revision: `(<fill>|[0-9a-f]{40})`. \\*\\*v0.11.2 remains available pinned at revision")

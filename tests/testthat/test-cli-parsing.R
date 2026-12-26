@@ -87,7 +87,7 @@ test_that("parse_cli applies sensible defaults with just --data", {
   expect_equal(opts$minyear, 1995L)
   expect_true(is.na(opts$maxyear))
   expect_gte(opts$ncores, 1L)
-  expect_equal(opts$shrinkage_lambda, 0.1)
+  expect_equal(opts$shrinkage_lambda, 0.017)   # 0.1 through v0.15.0
   expect_equal(opts$stage, "all")
 })
 

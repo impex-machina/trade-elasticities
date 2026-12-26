@@ -48,11 +48,10 @@ test_that("the record is complete and placeholder-free", {
   expect_true(any(grepl("^# Known limitations", rec)))
   expect_true(any(grepl("GENERATED FILE", rec, fixed = TRUE)))
   secs <- grep("^- \\*\\*\u00a7[0-9]+\\. ", rec, value = TRUE)
-  expect_true(length(secs) %in% c(11L, 12L))   # patch 0171: section 12 when the refreshes did not settle
-  expect_identical(as.integer(sub("^- \\*\\*\u00a7([0-9]+)\\. .*$", "\\1", secs)), seq_along(secs))
-  if (length(secs) == 12L) expect_match(secs[12L], "\u00a712. The \u03b3_V refreshes leave a tail that does not settle (since v0.14.0).", fixed = TRUE)
+  # patch 0171: section 12 when the refreshes did not settle; patch 0182: section 13, the moments, the ridge and one sigma per product
+  nr <- as.integer(sub("^- \\*\\*\u00a7([0-9]+)\\. .*$", "\\1", secs)); expect_true(identical(nr, 1:13) || identical(nr, c(1:11, 13L)))
+  expect_match(secs[length(secs)], "\u00a713. Since v0.16.0: moments without the one-off error, a ridge to match, and one \u03c3 per product.", fixed = TRUE)
   # the clause-generated bullets the README cites by name
-  expect_true(any(grepl("^- \\*\\*What the published \u03b3 and `opt_tariff` track at known truth", rec)))
   expect_true(any(grepl("^- \\*\\*Stage 1's Step-2 route overstates", rec)))
   expect_true(any(grepl("^- \\*\\*A ridge that does not scale with price volatility", rec)))
   # signature long-form sentences the README no longer carries
@@ -73,11 +72,11 @@ test_that("the README's Known limitations are the short form and point to the re
   txt <- paste(sec, collapse = "\n")
   expect_true(grepl("[`docs/known_limitations_record.md`](docs/known_limitations_record.md)", txt, fixed = TRUE))
   expect_true(grepl("Read the product-level table and the structural ratios as the result", txt, fixed = TRUE))
-  for (phrase in c("of Stage-2b rows carry it (`sigma_source`)", "`sigma_robust` is `TRUE` on", "(record \u00a7"))
+  for (phrase in c("\u03c3 is one number per product", "read `gamma_se` as a lower bound", "(record \u00a7"))
     expect_true(grepl(phrase, txt, fixed = TRUE), info = phrase)
   expect_false(grepl("{{", txt, fixed = TRUE))
   bullets <- grep("^- \\*\\*", sec, value = TRUE)
-  expect_length(bullets, 8L)
+  expect_length(bullets, 9L)
 })
 
 test_that("the hook, the CI step and the e2e smoke test build the record too", {

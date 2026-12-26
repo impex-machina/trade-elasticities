@@ -36,7 +36,7 @@
 # Usage (sources the runner; Stage 1/2a/2b outputs must exist in --out-dir):
 #   KT_SEED=20261015 KT_WITHIN_SD=0.7 KT_GOODS=12 KT_ARMS=A,B,C,D,H,S,E,G \
 #   Rscript validation/known_truth_stage2_arms.R --data <world>/BACI_HS92_V202601 \
-#           --out-dir <world>/out --ncores 1 --stage all
+#           --out-dir <world>/out --ncores 1 --stage all --defaults-of v0.15.0
 # Each arm's table is saved as <out-dir>/kt_arm_<X>.rds; rerun with a subset of
 # KT_ARMS to add arms, the summary reads every saved arm.
 # ===========================================================================
@@ -45,6 +45,7 @@ kt_goods <- as.integer(Sys.getenv("KT_GOODS", "12")); kt_arms <- strsplit(Sys.ge
 .this_dir <- function() { f <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
   if (length(f) == 1L) dirname(normalizePath(sub("^--file=", "", f))) else normalizePath(".") }
 .root <- normalizePath(file.path(.this_dir(), ".."))
+if (!any(grepl("^--defaults-of", commandArgs(trailingOnly = TRUE)))) stop("add --defaults-of v0.15.0: this record is of that release's settings (patch 0182)", call. = FALSE)
 source(file.path(.root, "scripts", "run_estimation.R"))
 stopifnot(exists("dt_country"), exists("paths"))
 if (!exists("config_2b")) {   # as in known_truth_sigma_update.R: the runner's else-branch config, pass-3 lookups

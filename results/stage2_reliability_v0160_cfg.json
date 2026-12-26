@@ -1,0 +1,28 @@
+{
+  "full": [],
+  "split": [
+    {
+      "config": "v0160_cfg",
+      "n_keys": 65515,
+      "n_cells": 3652,
+      "r_within": 0.18914999,
+      "rho_rank": 0.19280221,
+      "r_raw": 0.38746827,
+      "sd_within_a": 0.57470975,
+      "sd_within_b": 0.57542082
+    },
+    {
+      "config": "v0160_period",
+      "n_keys": 42857,
+      "n_cells": 3019,
+      "r_within": 0.03117288,
+      "rho_rank": 0.04058855,
+      "r_raw": 0.20247294,
+      "sd_within_a": 0.58434451,
+      "sd_within_b": 0.51929176
+    }
+  ],
+  "boot": {},
+  "generated": "2026-12-26 14:11:46 EST",
+  "runs": "..\\te_logs\\v0160_runs.csv"
+}

@@ -21,8 +21,8 @@
 #      exactly; mismatched damping and a wrong logged lookup are refused;
 #   4. analysis/refresh_damp_census.R: the same-point measure, reversals, the
 #      verdict, and the record from real run folders;
-#   5. analysis/00_setup.R, the sensitivity census and scripts/build_readme.R
-#      record and word the damping (nothing changes for an undamped log);
+#   5. analysis/00_setup.R and the sensitivity census record it (the README had
+#      a clause for damped refreshes until patch 0182; no release ran with them);
 #   6. the queue's pre-registered rule (c) and the methodology note.
 # ============================================================================
 
@@ -121,7 +121,7 @@ test_that("synthetic world: the damped recursion on record; continued damped run
   nm <- c("Au", "Ad", "B2", "Cd", "K3", "Kd", "M1", "M2", "K3t", "M3")
   dirs <- file.path(td, nm); names(dirs) <- nm
   for (d in dirs) dir.create(d)
-  go <- function(d, ...) .r170_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(dirs[[d]]), "--ncores", "1", ...), wd = td)
+  go <- function(d, ...) .r170_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(dirs[[d]]), "--ncores", "1", "--defaults-of", "v0.15.0", ...), wd = td)
   ok <- function(r) expect_equal(r$status, 0L, info = substr(r$out, max(1L, nchar(r$out) - 3000L), nchar(r$out)))
   inputs <- function(from, to) file.copy(file.path(dirs[[from]], c(paste0(C, c("_feenstra_sigma.rds", "_raw_cache.rds")), paste0(R, "_fixed_sigma.rds"))), dirs[[to]])
   four <- c("--stage2-gamma-v-refresh", "4", "--stage2-gamma-v-refresh-until", "0")
@@ -221,7 +221,7 @@ test_that("refresh_damp_census.R: the same-point measure, reversals, the verdict
   expect_identical(cen$damp_verdict(list(pr(TRUE), pr(TRUE), pr(TRUE), list(complete = FALSE)))$reading, "INCOMPLETE")
 })
 
-test_that("00_setup.R, the sensitivity census and the README record and word the damping", {
+test_that("00_setup.R and the sensitivity census record the damping", {
   suppressPackageStartupMessages(library(data.table))
   td <- normalizePath(tempfile("te_r170s_"), winslash = "/", mustWork = FALSE); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   C <- "baci_hs92_v202601_elast_country_hs4"
@@ -250,25 +250,6 @@ test_that("00_setup.R, the sensitivity census and the README record and word the
   expect_identical(r$status, 0L, info = r$out)
   md <- paste(readLines(file.path(td, "s.md"), warn = FALSE), collapse = "\n")
   expect_match(md, "Refreshes 3 to 5 were damped (weight 0.5, `--stage2-gamma-v-refresh-damp`; patch 0170)", fixed = TRUE)
-  # the README
-  e <- .r170_fns("scripts/build_readme.R")
-  st <- function(sh, sc) lapply(seq_along(sh), function(i) list(refresh = i, share_rows_gt_1pct = sh[i], share_cells_tariff_gt_1pct = sc[i]))
-  res <- list(n_filled = 4992802, denominator = 6841382, p50 = 2.1e-06, p90 = 0.00011, p99 = 0.0023, share_lt_1e2 = 0.995)
-  s5 <- list(sigma_update = list(scope = "2a2b"), gamma_v_refresh = list(present = TRUE, n_refresh = 5, steps = st(sh, sc), resid = res,
-                                                                          rule = list(until = 0.01, cap = 8, met = TRUE)))
-  cen_key <- list(key = "sigma_update_sensitivity_census_v0140")
-  g0 <- e$gvr_row_tail(s5, cen_key)
-  s5d <- s5; s5d$gamma_v_refresh$damping <- list(weight = 0.5, from = 3, n_damped = 3L)
-  g5 <- e$gvr_row_tail(s5d, cen_key)
-  expect_match(g5, "(the rule fixed in patch 0169, at most eight refreshes); from the third on they were damped: each ran with the exporter γ_V lookup moved, in logs, half of the way from the previous refresh's lookup toward the table before it, which leaves the fixed point unchanged and shortens the path to it", fixed = TRUE)
-  expect_match(g5, "(patch 0170, adopted by `docs/results/refresh_damp_census.md`); here they stopped at the fifth", fixed = TRUE)
-  expect_identical(sub("; from the third on they were damped: .*?refresh_damp_census.md`\\)", "", g5, perl = TRUE), g0)   # the clause is the only change
-  expect_false(grepl("damped", g0, fixed = TRUE))
-  expect_match(e$overview_update_tail(s5d), "by more than 1% (damped from the third refresh on)", fixed = TRUE)
-  expect_false(grepl("damped", e$overview_update_tail(s5), fixed = TRUE))
-  s5q <- s5d; s5q$gamma_v_refresh$damping$weight <- 0.25
-  expect_match(e$gvr_row_tail(s5q, cen_key), "moved, in logs, a fraction 0.25 of the way", fixed = TRUE)
-  expect_null(e$gvr_damping(list(gamma_v_refresh = list(damping = list(weight = 1, from = 3)))))
 })
 
 test_that("the queue's rule (c) and the methodology note", {

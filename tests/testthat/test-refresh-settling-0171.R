@@ -104,15 +104,7 @@ test_that("README and record: the cap reached without the rule met, the settling
                  data = list(reading = "UNSETTLED", last = list(refresh = 8, movers = 70075, tier1_share = 0.9056, goods = 1138, goods_total = 1240,
                                                                back_share = 0.343, reversed_share = 0.866)))
   damp <- list(verdict = list(runs = 4, complete = 4, met = 3, same_point = 0, reading = "NOT ADOPTED"))
-  # the overview and the sigma row: the cap, not "until"
-  ov <- e$overview_update_tail(s8)
-  expect_match(ov, "runs at it nine times, the last eight with the exporter γ_V lookup rebuilt from the table before each — the refreshes stop at the first that moves fewer than 1% of directly estimated rows and of cells' `opt_tariff` by more than 1%, or after eight; in this release the eighth still did not meet that rule", fixed = TRUE)
-  expect_false(grepl(", until one moves", ov, fixed = TRUE))
-  expect_match(e$sigma_row_pass_tail(s8), "followed by γ_V refreshes — since v0.14.0 until one moves fewer than 1% of rows and of cells' `opt_tariff` by more than 1%, or eight at most; in this release the eighth still did not meet that rule; see `gamma_v_resid`", fixed = TRUE)
-  # the gamma_v_resid row: the 0169 sentence, then the settling clause
-  g8 <- e$gvr_row_tail(s8, list(key = "sigma_update_sensitivity_census_v0140"))
-  expect_match(g8, "here the eighth, the cap, still did not meet it — the first moved 17.9% of directly estimated rows by more than 1% and the `opt_tariff` of 40.3% of cells, the second 5.8% and 13.7%", fixed = TRUE)
-  expect_match(g8, "the eighth 1.5% and 3.8% (`docs/results/sigma_update_sensitivity_census_v0140.md`) — so the published γ is not at its γ_V fixed point", fixed = TRUE)
+  # the settling clause
   cl <- e$gvr_settle_clause(s8, settle)
   expect_identical(cl, paste0(" The rows still moving at the end do not settle: of the 70,075 rows the eighth refresh moved by more than 1% (91% of them Tier 1, in 1,138 of 1,240 goods), ",
                               "34% were back within 1% of their value two refreshes earlier, and 87% of the rows that moved by more than 1% in both of the last two refreshes reversed direction (`docs/results/refresh_settling_census_v0140.md`). ",
@@ -129,13 +121,11 @@ test_that("README and record: the cap reached without the rule met, the settling
   for (s in list(s5, list(gamma_v_refresh = list(present = TRUE, n_refresh = 2, steps = st(sh8[1:2], sc8[1:2]), resid = res))))
     { expect_identical(e$gvr_settle_clause(s, settle), ""); expect_identical(e$gvr_settle_section(s, settle, damp), "") }
   expect_identical(e$gvr_settle_clause(s8, NULL), ""); expect_identical(e$gvr_settle_section(s8, NULL, damp), "")
-  expect_match(e$overview_update_tail(s5), ", until one moves fewer than 1% of directly estimated rows and of cells' `opt_tariff` by more than 1%", fixed = TRUE)
-  expect_match(e$sigma_row_pass_tail(s5), "by more than 1%, five in this release; see `gamma_v_resid`", fixed = TRUE)
 })
 
 test_that("the templates call the new phrases; the queue and the methodology note record v0.14.0's refreshes", {
   tpl <- .r171_rd("README.template.md")
-  expect_true(grepl("{{gvr_row_tail(r$stage2b, SUSC_FULL)}}{{gvr_settle_clause(r$stage2b, SETTLE)}} |", tpl, fixed = TRUE))
+  expect_true(grepl("{{gamma_v_resid_text(r$stage2b, SUSC_FULL, SETTLE)}} |", tpl, fixed = TRUE))   # patch 0182: which ends in gvr_settle_clause()
   expect_true(grepl("and period.{{gvr_settle_section(r$stage2b, SETTLE, DAMP, STICKY)}}", .r171_rd("docs", "known_limitations_record.template.md"), fixed = TRUE))   # patch 0174: + the sticky census
   br <- .r171_rd("scripts", "build_readme.R")
   expect_match(br, 'render_env$SETTLE <- pick_latest("refresh_settling_census")', fixed = TRUE)

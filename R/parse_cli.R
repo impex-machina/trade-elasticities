@@ -7,6 +7,7 @@
 #'
 #' Exported functions:
 #'   parse_cli(args)                  — parse command-line args into an options list
+#'   expand_release_defaults(args)    — --defaults-of: an earlier release's defaults, put first (patch 0182)
 #'   validate_cli_opts(opts, parser)  — validate parsed options
 #'
 #' Depends on: optparse (via dependencies.R)
@@ -37,6 +38,7 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
          "install.packages('optparse')")
   }
 
+  args <- expand_release_defaults(args)   # patch 0182
   default_ncores <- max(1L, parallel::detectCores() - 2L)
 
   option_list <- list(
@@ -81,13 +83,16 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
     ),
     optparse::make_option(
       c("--shrinkage-lambda"),
-      type = "double", default = 0.1,
+      type = "double", default = 0.017,
       help = paste("Shrinkage penalty weight on ln(gamma) at Stage 2b (Stage 2a has --stage2a-lambda).",
-                   "Higher = stronger pull toward prior. Default: %default"),
+                   "Higher = stronger pull toward prior. 0.1 in every release through v0.15.0; since v0.16.0",
+                   "(patch 0182) 0.017, which keeps the ridge's share of a row's curvature where 0.1 had it:",
+                   "the annual x three-year products weigh less than the annual squares, and sigma is higher",
+                   "(docs/methodology/stage2_country.md). Default: %default"),
       metavar = "LAMBDA"
     ),
-    optparse::make_option(c("--stage2a-lambda"), type = "double", default = 0.05, metavar = "LAMBDA",
-      help = "Patch 0177: the same weight at Stage 2a, 0.05 in every release and fixed in the runner until now. At the same weights the ridge pulls harder at a higher sigma, so both should come down with --stage2-moment-window 3 (0.03 and 0.015 in validation/known_truth_ridge_weight.R). Default: %default"),
+    optparse::make_option(c("--stage2a-lambda"), type = "double", default = 0.0085, metavar = "LAMBDA",
+      help = "The same weight at Stage 2a (patch 0177): 0.05 in every release through v0.15.0, half of --shrinkage-lambda then and since. Default: %default"),
     optparse::make_option(
       c("--bw-lag"),
       type = "character", default = "calendar",
@@ -236,17 +241,17 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
     ),
     optparse::make_option(
       c("--stage2-gradient"),
-      type = "character", default = "numeric",
-      help = paste("Stage 2 L-BFGS-B gradient: 'numeric' (optim's finite",
-                   "differences; reproduces v0.5.x Stage 2b bit-for-bit),",
-                   "'analytic' (exact gradient from the Rcpp Jacobian) or",
-                   "'log' (patch 0180: the exact gradient, and the search in",
-                   "ln gamma, where all exporters have the same scale). At the",
-                   "released ridge 'numeric' and 'log' agree. Under a weaker",
-                   "one 'numeric' stops short of the optimum in large cells and",
-                   "takes some 100 times as long",
-                   "(docs/methodology/stage2_country.md, \"The search in ln",
-                   "gamma\"). Default: %default"),
+      type = "character", default = "log",
+      help = paste("Stage 2 L-BFGS-B gradient: 'log' (patch 0180, the default",
+                   "since patch 0182: the exact gradient, and the search in",
+                   "ln gamma, where all exporters have the same scale),",
+                   "'numeric' (optim's finite differences; every release",
+                   "through v0.15.0) or 'analytic' (exact gradient from the",
+                   "Rcpp Jacobian). At v0.15.0's ridge 'numeric' and 'log'",
+                   "agree. Under today's weaker one 'numeric' stops short of",
+                   "the optimum in large cells and takes some 100 times as",
+                   "long there (docs/methodology/stage2_country.md, \"The",
+                   "search in ln gamma\"). Default: %default"),
       metavar = "MODE"
     ),
     optparse::make_option(
@@ -294,28 +299,28 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
       help = "A previous Stage-2b country table (.rds) for --stage2-gamma-v-source table (patch 0085)."),
     optparse::make_option(c("--stage2-export-period-count"), type = "character", default = "panel", metavar = "MODE",
       help = "The Broda-Weinstein T of an export-side row: 'rows' (post-filter row count; every release through v0.8.3) or 'panel' (the pair's period_count, the import side's definition; patch 0085). Default: %default"),
-    optparse::make_option(c("--stage2-gamma-v-passes"), type = "integer", default = 3L, metavar = "N",
-      help = "Stage-2b passes of the exporter-specific gamma_V iteration: pass 1 uses --stage2-gamma-v-source, each further pass takes gamma_jV from the previous pass's own table (patch 0086). 1 = single pass (every release through v0.8.3). Default: %default"),
+    optparse::make_option(c("--stage2-gamma-v-passes"), type = "integer", default = 1L, metavar = "N",
+      help = "Stage-2b passes before the sigma update: pass 1 uses --stage2-gamma-v-source, each further pass takes gamma_jV from the previous pass's own table (patch 0086). 1 through v0.8.3 and since v0.16.0 (patch 0182): the refreshes after the sigma update iterate gamma_V to its stop rule, and at known truth sigma solved after one pass is the same as after three; 3 in between. Default: %default"),
     optparse::make_option(c("--stage2-sigma-update"), type = "character", default = "import", metavar = "MODE", dest = "stage2_sigma_update_mode",
       help = "Stage-2b sigma update after the gamma_V passes (patch 0152; the default since patch 0155, measured in docs/results/known_truth_eq11.md sections 8-9 and docs/results/stage2_reliability_ship.md): 'off' (every release through v0.11.4) or 'import' (re-solve sigma per cell from the Eq. (10) block at the final pass's gamma-hats -- every cell with import rows, fallback cells included; a profile at the floor or the cap is a failed update and the cell keeps its sigma and label -- then run Stage 2b once more at the updated sigma and sigma_V; updated rows carry sigma_source 'updated_import', sigma_se NA, sigma_robust FALSE; known truth: docs/results/known_truth_eq11.md, arm S). Default: %default"),
     optparse::make_option(c("--stage2-sigma-update-passes"), type = "integer", default = 1L, metavar = "N",
       help = "Update passes under --stage2-sigma-update import: each pass profiles sigma at the previous pass's gamma-hats and runs Stage 2b once more (patch 0152). Default: %default"),
     optparse::make_option(c("--stage2-sigma-shrink"), type = "double", default = 0.146, metavar = "B", dest = "stage2_sigma_shrink_b",
       help = "Shrink the updated sigma toward the full-panel level before the final Stage-2b run (patch 0154; the default since patch 0155; 0 turns the shrinkage off; ignored when --stage2-sigma-update is off). B is the half-window reliability ratio of the updated sigma from analysis/sigma_update_window_census.R (the two 2%% window runs of the release: 0.146 on BACI V202601, seed 20260926, docs/results/sigma_update_window_census.md); the runner applies Spearman-Brown, b_full = 2B / (1 + B), and publishes sigma = 1 + exp(L + b_full * (ln(sigma_update - 1) - L)) with L the median of ln(sigma_update - 1) over the updated cells; cells with no updated sigma (profile at the cap or the floor, no import rows) take the level 1 + exp(L), which also becomes the fallback. Rows carry sigma_source 'updated_import_shrunk' / 'updated_level', sigma_update (unshrunk) and sigma_stage1. Default: off (NA)"),
-    optparse::make_option(c("--stage2-sigma-target"), type = "character", default = "cell", metavar = "WHAT", dest = "stage2_sigma_target",
-      help = "Patch 0179: what a run does with the sigmas the update solves. 'cell': one per importer x good, shrunk toward the common level by --stage2-sigma-shrink (every release through v0.15.0). 'level': one number, the common level, for every cell (--stage2-sigma-shrink 0 is not that: it turns the shrinkage off and publishes each cell's raw sigma). 'product': one per good, the median over its solved cells pulled toward the level by --stage2-sigma-product-k. Under 'level' and 'product' every cell of the panel takes that sigma, fallback cells included, and --stage2-sigma-shrink is not used. For a table with one sigma per product, run with 'level' and set them at the end (--stage2-sigma-publish product): at known truth its products rank better than those of a run under 'product' (validation/known_truth_sigma_target.R). Default: %default"),
-    optparse::make_option(c("--stage2-sigma-publish"), type = "character", default = "passes", metavar = "WHAT", dest = "stage2_sigma_publish",
-      help = "Patch 0181: the sigma of the finished table. 'passes': the one the last pass was estimated at (every release through v0.15.0). 'product', with --stage2-sigma-target level: after the last pass every cell takes one sigma per product, the same for all importers, from the run's own profile and --stage2-sigma-product-k, and the optimal tariffs are computed at it; no gamma changes. sigma_gamma then holds the sigma the gammas were estimated at, the table before the step stays as <prefix>_fixed_sigma_level.rds, and <prefix>_sigma_track.csv is its record (the --update-log of analysis/gate_release.R). The same as scripts/apply_sigma_track.R --target product on the run. Default: %default"),
+    optparse::make_option(c("--stage2-sigma-target"), type = "character", default = NULL, metavar = "WHAT", dest = "stage2_sigma_target",
+      help = "Patch 0179: what a run does with the sigmas the update solves. 'cell': one per importer x good, shrunk toward the common level by --stage2-sigma-shrink (every release through v0.15.0). 'level': one number, the common level, for every cell (--stage2-sigma-shrink 0 is not that: it turns the shrinkage off and publishes each cell's raw sigma). 'product': one per good, the median over its solved cells pulled toward the level by --stage2-sigma-product-k. Under 'level' and 'product' every cell of the panel takes that sigma, fallback cells included, and --stage2-sigma-shrink is not used. For a table with one sigma per product, run with 'level' and set them at the end (--stage2-sigma-publish product): at known truth its products rank better than those of a run under 'product' (validation/known_truth_sigma_target.R). Default: 'level' (since patch 0182); 'cell' with --stage2-sigma-update off"),
+    optparse::make_option(c("--stage2-sigma-publish"), type = "character", default = NULL, metavar = "WHAT", dest = "stage2_sigma_publish",
+      help = "Patch 0181: the sigma of the finished table. 'passes': the one the last pass was estimated at (every release through v0.15.0). 'product', with --stage2-sigma-target level: after the last pass every cell takes one sigma per product, the same for all importers, from the run's own profile and --stage2-sigma-product-k, and the optimal tariffs are computed at it; no gamma changes. sigma_gamma then holds the sigma the gammas were estimated at, the table before the step stays as <prefix>_fixed_sigma_level.rds, and <prefix>_sigma_track.csv is its record (the --update-log of analysis/gate_release.R). The same as scripts/apply_sigma_track.R --target product on the run. Default: 'product' with --stage2-sigma-target level (since patch 0182), otherwise 'passes'"),
     optparse::make_option(c("--stage2-sigma-product-k"), type = "double", default = NULL, metavar = "K", dest = "stage2_sigma_product_k",
-      help = "Patch 0179, with --stage2-sigma-target product or (patch 0181) --stage2-sigma-publish product: the number of solved importers at which a product's own sigma and the common level count alike; the product's weight is n / (n + K). From analysis/sigma_product_census.R on the two window runs. No default"),
+      help = "Patch 0179, with --stage2-sigma-target product or (patch 0181) --stage2-sigma-publish product: the number of solved importers at which a product's own sigma and the common level count alike; the product's weight is n / (n + K). From analysis/sigma_product_census.R on the two window runs. Default: 5.3 where it is read (docs/results/sigma_product_census_0180.md: BACI V202601, seed 20260926)"),
     optparse::make_option(c("--stage2-tier1-min-dests"), type = "character", default = "2", metavar = "N", dest = "min_dests_spec",
       help = "Minimum number of other destinations an exporter needs to be Tier 1 (its own export row enters Eq. (11); below it the exporter is import-only, Tier 2). 2 is the shipped rule; 'Inf' makes every exporter but the reference import-only -- the hybrid arm D of docs/results/known_truth_eq11.md (patch 0159). Default: %default"),
     optparse::make_option(c("--stage2-sigma-update-scope"), type = "character", default = "2a2b", metavar = "SCOPE",
       help = "Reach of the sigma update: '2b' (Stage 2b only; the Stage-2a priors stay on the Stage-1 omega; v0.12.0-v0.12.1) or '2a2b' (the default since patch 0167, which also publishes the re-run Stage 2a as the Stage-2a table and keeps the Stage-1-sigma one as _regional_hs4_fixed_sigma_stage1sigma.rds; patch 0161: between the profile and the final pass, Stage 2a is re-estimated at the region medians of the updated sigma and the good-level priors and regional gamma_V medians are rebuilt from it; the Stage-1-sigma Stage 2a keeps its outputs, its records rotate to _pass<u>, the re-run is saved as _regional_hs4_fixed_sigma_sigmaupd<u>.rds; arm Q of docs/results/known_truth_eq11.md section 13). Default: %default"),
     optparse::make_option(c("--stage2-sigma-profile"), type = "character", default = "closed", metavar = "METHOD",
       help = "How the sigma update solves each cell's profile (patch 0165; default 'closed' since patch 0167, adopted by docs/results/sigma_update_sensitivity_census.md): 'grid' (a 240-point log grid and optimize(); every release through v0.12.1), 'closed' (the closed form -- at fixed gammas the import residual is linear in 1/(sigma - 1), so the profile is a one-regressor weighted least squares; a cell whose objective fails the form's structure check falls back to the grid) or 'both' (the closed form published; the grid's sigma and status kept beside it in _sigma_update_pass<u>.csv as sigma_grid / status_grid for analysis/sigma_update_sensitivity_census.R). Default: %default"),
-    optparse::make_option(c("--stage2-gamma-v-refresh"), type = "integer", default = 8L, metavar = "N",
-      help = "Under --stage2-sigma-update import: at most N more Stage-2b passes after the update pass(es), each with the exporter gamma_V lookup rebuilt from the table before it, stopping at the first that meets --stage2-gamma-v-refresh-until (patch 0165; exactly N, default 1, in patch 0167 and 2 in patch 0168 -- on the full data of v0.13.0 the first refresh moved 17.9% of directly estimated rows by more than 1% and the second 5.8%, docs/results/sigma_update_sensitivity_census_v0130.md; since patch 0169 a cap of 8 under the stop rule). gamma_v_resid is the last refresh's step. Through v0.12.1 the final pass reused the lookup of the last gamma_V pass, built at the Stage-1 sigma. The table before each refresh is kept as _fixed_sigma_prerefresh<r>.rds and the steps go to _gamma_v_refresh.csv, written after every refresh. Default: %default"),
+    optparse::make_option(c("--stage2-gamma-v-refresh"), type = "integer", default = 12L, metavar = "N",
+      help = "Under --stage2-sigma-update import: at most N more Stage-2b passes after the update pass(es), each with the exporter gamma_V lookup rebuilt from the table before it, stopping at the first that meets --stage2-gamma-v-refresh-until (patch 0165; exactly N, default 1, in patch 0167 and 2 in patch 0168 -- on the full data of v0.13.0 the first refresh moved 17.9% of directly estimated rows by more than 1% and the second 5.8%, docs/results/sigma_update_sensitivity_census_v0130.md; since patch 0169 a cap of 8 under the stop rule, since patch 0182 of 12). gamma_v_resid is the last refresh's step. Through v0.12.1 the final pass reused the lookup of the last gamma_V pass, built at the Stage-1 sigma. The table before each refresh is kept as _fixed_sigma_prerefresh<r>.rds and the steps go to _gamma_v_refresh.csv, written after every refresh. Default: %default"),
     optparse::make_option(c("--stage2-gamma-v-refresh-until"), type = "double", default = 0.01, metavar = "TOL", dest = "stage2_refresh_until",   # not stage2_gamma_v_refresh_until: a key extending another is read wrongly by `$` (test-config-partial-match.R)
       help = "The refreshes' stop rule (patch 0169, fixed before the v0.14.0 run in docs/next_session_queue.md): stop after the first refresh that moves fewer than TOL of the directly estimated, converged, published rows by more than 1% in gamma AND the opt_tariff of fewer than TOL of cells by more than 1%; at the cap (--stage2-gamma-v-refresh) the last refresh's table ships either way and the log says the rule was not met. 0 = no rule: exactly --stage2-gamma-v-refresh refreshes (patches 0165-0168; `--stage2-gamma-v-refresh 2 --stage2-gamma-v-refresh-until 0` is the v0.13.0 configuration). Default: %default"),
     optparse::make_option(c("--stage2-gamma-v-refresh-damp"), type = "double", default = 1, metavar = "A", dest = "stage2_damp_weight",   # dest: see --stage2-gamma-v-refresh-until
@@ -356,8 +361,8 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
       help = "Prior variance of ln gamma around the product prior under --stage2-ridge-scale cell (required there, > 0). Default: unset"),
     optparse::make_option(c("--stage1-reference-rule"), type = "character", default = "levels", metavar = "RULE",
       help = "Patch 0132 experiment flag, closed (the period-split census found no gain: docs/results/reference_rule_census.md). How Stage 1 picks a cell's reference exporter: 'levels' (every release: most years in levels, ties by total value) or 'stable' (among exporters within two years of the most, the fewest |d ln p| >= 2 years, then the most years, then value -- a reference's unit-value jump enters every observation of its cell). Default: %default"),
-    optparse::make_option(c("--stage2-moment-window"), type = "integer", default = 1L, metavar = "N",
-      help = "Patch 0175 experiment flag: the changes behind every second moment of Eqs. (10) and (11) -- Stages 2a and 2b and the sigma update. 1 (every release): products of two annual changes. 3: an annual change times the three-year change around it, symmetrised. One-off error in a quantity enters the square of an annual unit-value change twice, which pulls sigma - 1 down; it has no expected term in the annual x three-year product. An exporter needs four consecutive years to have one. docs/methodology/stage2_country.md, 'Noise in unit values'. Default: %default"),
+    optparse::make_option(c("--stage2-moment-window"), type = "integer", default = 3L, metavar = "N",
+      help = "The changes behind every second moment of Eqs. (10) and (11) -- Stages 2a and 2b and the sigma update (patch 0175). 1 (every release through v0.15.0): products of two annual changes. 3 (the default since patch 0182): an annual change times the three-year change around it, symmetrised. One-off error in a quantity enters the square of an annual unit-value change twice, which pulls sigma - 1 down; it has no expected term in the annual x three-year product. An exporter needs four consecutive years to have one. docs/methodology/stage2_country.md, 'Noise in unit values'. Default: %default"),
     optparse::make_option(c("--stage2-sigma-only"), action = "store_true", default = FALSE,
       help = "Patch 0177: stop once the sigma update has solved and shrunk each cell's sigma (<prefix>_sigma_update_pass1.csv). The pass at the updated sigma and the gamma_V refreshes are not run and no table is written. For a run whose moments are chosen for sigma (--stage2-moment-window 3; one pass, --stage2-gamma-v-passes 1, gives the same sigma as three): scripts/apply_sigma_track.R sets its sigma beside another run's gammas"),
     optparse::make_option(c("--stage1-moment-window"), type = "integer", default = 1L, metavar = "N",
@@ -378,6 +383,8 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
       help = "Keep a deterministic fraction of HS4 goods from the raw cache before prepare_data (exact for Stage 2; patch 0071). Default: %default"),
     optparse::make_option(c("--product-seed"), type = "integer", default = 20260926L, metavar = "N",
       help = "Seed for --product-sample. Default: %default"),
+    optparse::make_option(c("--defaults-of"), type = "character", default = NULL, metavar = "RELEASE",
+      help = "Patch 0182: start from the defaults of an earlier release; any other flag given beside it still counts. 'v0.15.0': annual moments (--stage2-moment-window 1), ridge 0.1 and 0.05, the numeric search, three gamma_V passes, at most 8 refreshes, and one sigma per importer x good, shrunk toward the level. Default: this version's"),
     optparse::make_option(
       c("--stage"),
       type = "character", default = "all",
@@ -405,6 +412,13 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
     convert_hyphens_to_underscores = TRUE
   )
 
+  # (patch 0182) the defaults of the sigma options depend on one another: one sigma for every cell in the passes and one
+  # per product in the finished table, unless the update is off or the run stops at sigma. Set before the checks, so
+  # a K that nothing reads is still refused.
+  if (is.null(opts$stage2_sigma_target)) opts$stage2_sigma_target <- if (identical(opts$stage2_sigma_update_mode, "import")) "level" else "cell"
+  if (is.null(opts$stage2_sigma_publish)) opts$stage2_sigma_publish <- if (identical(opts$stage2_sigma_target, "level") && !isTRUE(opts$stage2_sigma_only)) "product" else "passes"
+  if (is.null(opts$stage2_sigma_product_k) && "product" %in% c(opts$stage2_sigma_target, opts$stage2_sigma_publish)) opts$stage2_sigma_product_k <- SIGMA_PRODUCT_K
+
   validate_cli_opts(opts, parser)
 
   # (patch 0173b) --stage2-gamma-v-refresh-no-sticky wins over --stage2-gamma-v-refresh-sticky in either order. It has
@@ -418,6 +432,28 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
   opts$stage2_tier1_min_dests <- if (tolower(.t1) %in% c("inf", "infinite")) .Machine$integer.max else as.integer(.t1)
 
   opts
+}
+
+
+#' (patch 0182) Solved importers at which a product's own sigma and the common level count alike, from the two 2% windows
+#' of v0.16.0 (docs/results/sigma_product_census_0180.md).
+SIGMA_PRODUCT_K <- 5.3
+
+#' (patch 0182) The defaults of an earlier release, as flags: what differs from today's.
+RELEASE_DEFAULTS <- list("v0.15.0" = c("--stage2-moment-window", "1", "--shrinkage-lambda", "0.1", "--stage2a-lambda", "0.05",
+                                       "--stage2-gradient", "numeric", "--stage2-gamma-v-passes", "3", "--stage2-gamma-v-refresh", "8",
+                                       "--stage2-sigma-target", "cell", "--stage2-sigma-publish", "passes"))
+
+#' (patch 0182) `--defaults-of v0.15.0` puts that release's flags first on the command line; of a flag given twice the last
+#' one counts, so everything else on the line wins over them.
+#' @keywords internal
+expand_release_defaults <- function(args) {
+  args <- unlist(lapply(args, function(a) if (startsWith(a, "--defaults-of=")) c("--defaults-of", sub("^--defaults-of=", "", a)) else a), use.names = FALSE)
+  i <- which(args == "--defaults-of")
+  if (!length(i)) return(args)
+  v <- if (length(i) == 1L && i < length(args)) args[i + 1L] else ""
+  if (!v %in% names(RELEASE_DEFAULTS)) stop(sprintf("--defaults-of takes one release: %s", paste(names(RELEASE_DEFAULTS), collapse = ", ")), call. = FALSE)
+  c(RELEASE_DEFAULTS[[v]], args)
 }
 
 

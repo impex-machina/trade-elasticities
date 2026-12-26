@@ -117,7 +117,7 @@ test_that("the plan covers every census the README picks, and passes only flags 
   br <- paste(readLines(file.path(root, "scripts", "build_readme.R"), warn = FALSE), collapse = "\n")
   picked <- unique(regmatches(br, gregexpr("pick_census(_opt)?\\(\"[a-z0-9_]+\"", br))[[1]])
   picked <- sub("^pick_census(_opt)?\\(\"", "", sub("\"$", "", picked))
-  expect_gte(length(picked), 4L)
+  expect_gte(length(picked), 3L)   # four until patch 0182: the fallback hierarchy is no longer quoted
   expect_true(all(picked %in% names_), info = paste(setdiff(picked, names_), collapse = ", "))
   for (p in plan) {
     expect_true(file.exists(file.path(root, p$script)), info = p$script)

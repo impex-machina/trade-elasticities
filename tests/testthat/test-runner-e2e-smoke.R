@@ -11,7 +11,8 @@
 # Soderbery's model with known parameters, BACI's own file layout):
 #
 #   1. scripts/run_estimation.R --stage all --ncores 1 under the production
-#      defaults (Stage 1, Stage 2a, three Stage-2b gamma_V passes);
+#      defaults (Stage 1, Stage 2a, a Stage-2b pass, the sigma update, the
+#      refreshes, the products' sigma);
 #   2. analysis/master.R on its outputs, in a scratch copy of the analysis
 #      layer (it writes results/*.json and figures relative to its working
 #      directory, so it must not run in the repo);
@@ -61,7 +62,9 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   log <- paste(run$out, collapse = "\n")
   # the header echoes the shipped configuration (v0.11.0 defaults)
   expect_match(log, "Export moment:    value | Stage-2a handoff rows: published", fixed = TRUE)
-  expect_match(log, "passes: 3", fixed = TRUE)
+  expect_match(log, "passes: 1", fixed = TRUE)                                                       # patch 0182
+  expect_match(log, "Moment window:    Stage 1 1 | Stage 2 and the sigma update 3", fixed = TRUE)
+  expect_match(log, "target: one sigma for every cell; published: one per good, weight n / (n + 5.3) against the level", fixed = TRUE)
   expect_match(log, "sigma pole: fallback (c = 1 SE)", fixed = TRUE)
   expect_match(log, "THREE-STAGE ESTIMATION COMPLETE", fixed = TRUE)
 
@@ -69,12 +72,12 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   f <- list(s1 = paste0(pre, "_country_hs4_feenstra_sigma.rds"), s1rich = paste0(pre, "_country_hs4_feenstra_sigma_liml.rds"),
             s2a = paste0(pre, "_regional_hs4_fixed_sigma.rds"), s2b = paste0(pre, "_country_hs4_fixed_sigma.rds"),
             s2b_sum = paste0(pre, "_country_hs4_summary.rds"), s2b_txt = paste0(pre, "_country_hs4_summary.txt"),
-            passes = paste0(pre, "_country_hs4_gamma_v_passes.csv"))
+            level = paste0(pre, "_country_hs4_fixed_sigma_level.rds"), track = paste0(pre, "_country_hs4_sigma_track.csv"),    # patch 0181: the step that sets the products' sigma
+            by_product = paste0(pre, "_country_hs4_sigma_by_product.csv"))
   for (nm in names(f)) expect_true(file.exists(f[[nm]]), info = nm)
   expect_false(any(file.exists(paste0(pre, c("_country_hs4_fs_checkpoint.rds", "_regional_hs4_fs_checkpoint.rds")))))
   # patch 0111: no run record lands in the working directory
   expect_length(list.files(td, pattern = "^baci_.*_(stage2_|fs_checkpoint)"), 0L)
-  expect_equal(nrow(data.table::fread(f$passes)), 2L)
 
   # (patch 0163) the summary's CONFIGURATION block reports what the final Stage-2b pass ran under -- the level
   # sigma as the sigma_V default, the median good-level prior as the gamma_V default and gamma start -- not
@@ -99,7 +102,8 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
                                 "gamma_shrink_wt", "ref_exporter", "opt_tariff", "opt_tariff_all", "convergence",
                                 "obj_value", "tier", "avg_trade", "gamma_v_resid", "trim_reason", "sigma_source",
                                 "sigma_source_stage1", "sigma_update", "sigma_stage1",   # patch 0152/0154: the sigma update is the default since patch 0155
-                                "total_trade", "opt_tariff_total"))   # patch 0139
+                                "total_trade", "opt_tariff_total",   # patch 0139
+                                "sigma_gamma"))   # patch 0181
   pub <- s2b[is.na(trim_reason)]
   # (patch 0139) the estimator writes total_trade and opt_tariff_total natively
   expect_true(all(c("total_trade", "opt_tariff_total") %in% names(s2b)))
@@ -115,9 +119,11 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   # patch 0114: sigma_source reaches the saved table, on every row
   expect_false(anyNA(s2b$sigma_source))
   expect_true(all(s2b$sigma_source %in% c("estimated", "fallback_no_estimate", "fallback_sigma_edge", "fallback_sigma_pole",
-                                          "updated_import", "updated_import_shrunk", "updated_level")))   # patch 0152/0154/0155
+                                          "updated_import", "updated_import_shrunk", "updated_level", "updated_product")))   # patch 0152/0154/0155/0179
   expect_true(all(s2b$sigma_source_stage1 %in% c("estimated", "fallback_no_estimate", "fallback_sigma_edge", "fallback_sigma_pole")))
-  expect_gt(sum(s2b$sigma_source == "updated_import_shrunk"), 0L)   # the default: the shrunk update
+  # (patch 0182) the default: one sigma per product, the same for all its importers, beside the one sigma the gammas are estimated at
+  expect_true(all(s2b$sigma_source %in% c("updated_product", "updated_level"))); expect_gt(sum(s2b$sigma_source == "updated_product"), 0L)
+  expect_true(all(s2b[, data.table::uniqueN(sigma), by = good]$V1 == 1L)); expect_identical(data.table::uniqueN(s2b$sigma_gamma), 1L); expect_equal(s2b$sigma_gamma[1L], ulog$level_sigma[1L])
   # every fallback row carries the one fallback sigma
   # under the shrunk update (patch 0154/0155) the one shared value is the level: fallback_* and updated_level rows carry it
   lvl <- pub[startsWith(sigma_source, "fallback_") | sigma_source == "updated_level", sigma]
@@ -146,6 +152,7 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   file.copy(c(f$s2b, f$s2b_sum, f$s2b_txt), file.path(dv, "stage2b"))
   file.copy(file.path(dirname(f$s2b), "baci_hs92_v202601_elast_country_hs4_sigma_update_passes.csv"), file.path(dv, "stage2b"))   # patch 0158: the update's pass log travels with the release
   file.copy(file.path(dirname(f$s2b), "baci_hs92_v202601_elast_country_hs4_gamma_v_refresh.csv"), file.path(dv, "stage2b"))      # patch 0168: so does the refresh log
+  file.copy(c(f$track, f$by_product), file.path(dv, "stage2b"))                                                                      # patch 0182: and the products' sigma
   meth <- file.path(root, "docs", "methodology")
   file.copy(file.path(meth, c("liml_validation_tier1a.csv", "liml_validation_tier1b.csv",
                               "se_calibration_mc_summary.csv", "bootstrap_se_summary.csv")), file.path(dv, "validation"))
@@ -164,10 +171,9 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
     expect_equal(pr$status, 0L, info = paste(utils::tail(pr$out, 20), collapse = "\n"))
     ptab <- data.table::fread(file.path(work, prod_path), colClasses = list(character = "good"))
     expect_identical(nrow(ptab), data.table::uniqueN(pub$good))
-    # (patch 0163) a cell's own sigma is the update: the share is the share of such cells, not ~0
-    own <- pub[, .(own = ug$sigma_is_cell_specific(sigma_source[1L])), by = .(good, importer)][, .(share = mean(own)), by = good]
-    expect_equal(ptab$share_cells_own_sigma, own$share[match(ptab$good, own$good)])
-    expect_gt(max(ptab$share_cells_own_sigma), 0.5)
+    # (patch 0182) the product's sigma, the importers behind it and the weight of their value, from the run's own file
+    bp <- data.table::fread(f$by_product, colClasses = list(character = "good")); i <- match(as.integer(ptab$good), as.integer(bp$good))
+    expect_equal(ptab$sigma_median, bp$sigma[i]); expect_equal(ptab$sigma_cells, bp$n[i]); expect_equal(ptab$sigma_weight, bp$n[i] / (bp$n[i] + 5.3)); expect_false("share_cells_own_sigma" %in% names(ptab))
   }
   # (patch 0138) since v0.11.2 the manifest also lists Parquet copies: write them
   # with the release's own tool (which checks each copy against its source)
@@ -195,7 +201,7 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   mlog <- paste(ma$out, collapse = "\n")
   expect_match(mlog, "published sigma median (Stage-2b rows, the README's headline)", fixed = TRUE)
   expect_false(grepl("the fallback sigma [0-9.]+ is on", mlog))
-  lvl_share <- mean(!ug$sigma_is_cell_specific(pub$sigma_source))
+  lvl_share <- mean(!(ug$sigma_is_cell_specific(pub$sigma_source) | pub$sigma_source == "updated_product"))
   if (lvl_share > 0) expect_match(mlog, sprintf("%.1f%% of rows carry the level / fallback sigma", 100 * lvl_share), fixed = TRUE)
   s1j  <- jsonlite::fromJSON(file.path(work, "results", "stage1_summary.json"))
   s2bj <- jsonlite::fromJSON(file.path(work, "results", "stage2b_summary.json"))
@@ -204,17 +210,23 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   # patch 0121: the fallback count is the sigma_source count, not the value spike
   expect_equal(s2bj$sigma_provenance$n_fallback, sum(startsWith(pub$sigma_source, "fallback_")))   # patch 0155: an updated_* row is not a fallback
   expect_true(isTRUE(s2bj$sigma_update$present))                                                    # patch 0158: the update's block of the JSON
-  expect_equal(s2bj$sigma_update$n_shrunk, sum(pub$sigma_source == "updated_import_shrunk"))
-  expect_equal(s2bj$sigma_update$shrink_b_full, 2 * 0.146 / 1.146, tolerance = 1e-9)
+  expect_equal(s2bj$sigma_update$n_product, sum(pub$sigma_source == "updated_product")); expect_identical(s2bj$sigma_update$publish, "product"); expect_equal(s2bj$sigma_update$product_k, 5.3)   # patch 0182
+  expect_equal(s2bj$sigma_provenance$fallback_value, s2b$sigma_gamma[1L], tolerance = 1e-9)          # the one level, not the product with the most rows
+  expect_equal(s2bj$imputed$n_rows, sum(!est_rows)); expect_equal(s2bj$imputed$trade_share, pub[, sum(total_trade[!est_rows]) / sum(total_trade)], tolerance = 1e-9)
   expect_true(is.finite(s2bj$sigma_update$level_sigma) && s2bj$sigma_update$cells_profiled > 0)
   # (patch 0168) the refreshes and the rules of the final pass reach the summary; (patch 0169) under the stop
-  # rule the synthetic world stops at the first refresh, and the rule reaches the summary too
-  expect_true(isTRUE(s2bj$gamma_v_refresh$present)); expect_equal(s2bj$gamma_v_refresh$n_refresh, 1)
-  expect_equal(s2bj$gamma_v_refresh$rule$until, 0.01); expect_equal(s2bj$gamma_v_refresh$rule$cap, 8); expect_true(isTRUE(s2bj$gamma_v_refresh$rule$met))
+  # rule the synthetic world stops after a few, and the rule reaches the summary too
+  expect_true(isTRUE(s2bj$gamma_v_refresh$present)); expect_true(s2bj$gamma_v_refresh$n_refresh %in% 1:12)
+  expect_equal(s2bj$gamma_v_refresh$rule$until, 0.01); expect_equal(s2bj$gamma_v_refresh$rule$cap, 12); expect_true(isTRUE(s2bj$gamma_v_refresh$rule$met))
   expect_equal(s2bj$gamma_v_refresh$resid$n_filled, sum(is.finite(pub$gamma_v_resid)))
   expect_identical(s2bj$sigma_update$scope, "2a2b"); expect_identical(s2bj$sigma_update$unprofiled, "level")
 
   # --- 3. the README build on the JSONs that run wrote ------------------------
+  # (patch 0182) two records of the release's 2% runs come with the release commit; until then stand-ins let the texts render
+  rj <- function(n) file.path(work, "results", n); wj <- function(x, n) if (!file.exists(rj(n))) jsonlite::write_json(x, rj(n), auto_unbox = TRUE, digits = NA)
+  wj(list(split = lapply(c("v0160_cfg", "v0160_period"), function(k) list(config = k, r_within = 0.4, rho_rank = 0.4))), "stage2_reliability_v0160_cfg.json")
+  wj(list(trim_grid = list(curve = lapply(c("1.5", "2", "3", "off"), function(k) list(threshold = k, median_sigma = 3)))), "sigma_update_sensitivity_census_0181.json")
+  psj <- file.path(td, "ps.json"); if (file.exists(psj)) file.copy(psj, rj("product_summary_census.json"), overwrite = TRUE)
   rd <- file.path(td, "README.md"); rec <- file.path(td, "known_limitations_record.md")   # patch 0143
   br <- .e2e_run(shQuote(file.path(root, "scripts", "build_readme.R")), wd = work,
                  env = c(paste0("README_BUILD_OUTPUT=", rd), paste0("README_RECORD_BUILD_OUTPUT=", rec)))
@@ -225,11 +237,12 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   # (patch 0163) the build stops on a table row GitHub would cut off (status 3); it did not, and the README
   # says the standard-error columns' state from the JSON this run wrote
   expect_match(txt, "| `gamma_exposure` | Number of moment rows that involve the row's", fixed = TRUE)
-  if (identical(as.numeric(s2bj$sigma_robust$robust), 0)) expect_match(txt, "so it is `NA` throughout", fixed = TRUE)
-  expect_match(txt, "Since v0.13.0 it is the step of the last \u03b3_V refresh at the updated", fixed = TRUE)   # patch 0168
-  expect_match(txt, "Since v0.14.0 the refreshes run until one moves fewer than 1% of directly estimated rows", fixed = TRUE)   # patch 0169
-  expect_match(txt, "here the first already met it", fixed = TRUE)
+  expect_match(txt, "So since v0.12.0 the three numbers are `NA` on every row", fixed = TRUE)
+  expect_match(txt, "elasticity of the product, **the same for every importer** since v0.16.0", fixed = TRUE)   # patch 0182
+  expect_match(txt, "`updated_product` on every row", fixed = TRUE)
+  expect_match(txt, "Here the [a-z]+ met that rule")
   rtxt <- paste(readLines(rec, warn = FALSE, encoding = "UTF-8"), collapse = "\n")   # patch 0143: the record renders too
   expect_match(rtxt, "the long-form record", fixed = TRUE)
+  expect_match(rtxt, "Since v0.16.0: moments without the one-off error, a ridge to match, and one \u03c3 per product", fixed = TRUE)
   expect_false(grepl("{{", rtxt, fixed = TRUE))
 })

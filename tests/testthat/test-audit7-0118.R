@@ -28,7 +28,7 @@
   env
 }
 
-test_that("README phrases (0118): convergence split, fallback wording, M1 and M2 clauses", {
+test_that("README phrases (0118): convergence split, fallback wording, M1 clause", {
   env <- .a18_readme_env()
   conv <- list(data = list(census = list(n_nonconverged = 35825L, n_estimated = 4982259L, n_cells_nonconverged = 1775L,
                                          n_cells_estimated = 210098L, codes_estimated = list(`0` = 4946434L, `1` = 2397L, `52` = 33428L))),
@@ -53,12 +53,6 @@ test_that("README phrases (0118): convergence split, fallback wording, M1 and M2
   pc <- env$pole_accuracy_clause(pa)
   expect_match(pc, "higher with the rule at \u03c3 = 1.2, 8 and lower at \u03c3 = 2, 3", fixed = TRUE)
   expect_match(pc, "drops 24.0%\u201327.5% of usable fits", fixed = TRUE)
-  expect_identical(env$fallback_hierarchy_clause(NULL), "")
-  hier <- list(data = list(census = list(r2_good = 0.057, loo = list(err_global = 0.693, err_good = 0.674, err_ladder = 0.699))),
-               key = "sigma_fallback_hierarchy_census_v0110", fresh = TRUE)
-  hc <- env$fallback_hierarchy_clause(hier)
-  expect_match(hc, "the good explains 5.7% of the variance", fixed = TRUE)
-  expect_match(hc, "(median error 0.699 against 0.693;", fixed = TRUE)
 })
 
 test_that("the template's v0.8.3 sentence no longer says the restart is for cells at the cap", {
@@ -66,7 +60,6 @@ test_that("the template's v0.8.3 sentence no longer says the restart is for cell
   expect_false(any(grepl("a cell that reaches that cap", tpl, fixed = TRUE)))
   expect_true(any(grepl("whose L-BFGS-B fit does not converge", tpl, fixed = TRUE)))
   expect_true(any(grepl("{{pole_accuracy_clause(r$pole_rule_accuracy)}}", tpl, fixed = TRUE)))
-  expect_true(any(grepl("{{fallback_hierarchy_clause(HIER)}}", tpl, fixed = TRUE)))
 })
 
 test_that("stage2_fallback_census.R tabulates the L-BFGS-B codes behind the restarts", {

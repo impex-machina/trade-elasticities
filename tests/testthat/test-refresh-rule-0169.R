@@ -56,7 +56,8 @@ test_that("CLI: a cap of 8 under the stop rule at 0.01; --stage2b-refresh-from v
   out <- file.path(td, "out"); prev <- file.path(td, "prev"); dir.create(prev)
   base <- c("--data", td, "--out-dir", out)
   o <- parse_cli(args = base)
-  expect_identical(o$stage2_gamma_v_refresh, 8L); expect_equal(o$stage2_refresh_until, 0.01); expect_null(o$stage2b_refresh_from)
+  expect_identical(o$stage2_gamma_v_refresh, 12L); expect_identical(parse_cli(args = c(base, "--defaults-of", "v0.15.0"))$stage2_gamma_v_refresh, 8L)   # patch 0182
+  expect_equal(o$stage2_refresh_until, 0.01); expect_null(o$stage2b_refresh_from)
   expect_equal(parse_cli(args = c(base, "--stage2-gamma-v-refresh-until", "0"))$stage2_refresh_until, 0)
   expect_error(parse_cli(args = c(base, "--stage2-gamma-v-refresh-until", "1")), "must be in \\[0, 1\\)")
   expect_error(parse_cli(args = c(base, "--stage2-gamma-v-refresh-until", "-0.1")), "must be in \\[0, 1\\)")
@@ -138,7 +139,7 @@ test_that("synthetic world: continued runs reproduce the uninterrupted run; the 
   C <- "baci_hs92_v202601_elast_country_hs4"; R <- "baci_hs92_v202601_elast_regional_hs4"
   dirs <- file.path(td, c("A", "B", "C", "C2", "K2", "D", "E", "F")); names(dirs) <- c("A", "B", "C", "C2", "K2", "D", "E", "F")
   for (d in dirs) dir.create(d)
-  go <- function(d, ...) .r169_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(dirs[[d]]), "--ncores", "1", ...), wd = td)
+  go <- function(d, ...) .r169_run(c(runner, "--data", shQuote(baci), "--out-dir", shQuote(dirs[[d]]), "--ncores", "1", "--defaults-of", "v0.15.0", ...), wd = td)
   ok <- function(r) expect_equal(r$status, 0L, info = substr(r$out, max(1L, nchar(r$out) - 3000L), nchar(r$out)))
   inputs <- function(from, to) file.copy(file.path(dirs[[from]], c(paste0(C, c("_feenstra_sigma.rds", "_raw_cache.rds")), paste0(R, "_fixed_sigma.rds"))), dirs[[to]])
   rA <- go("A", "--stage2-gamma-v-refresh", "3", "--stage2-gamma-v-refresh-until", "0"); ok(rA)   # the reference: exactly three
@@ -235,37 +236,9 @@ test_that("00_setup.R and the sensitivity census read the rule from the log", {
   expect_identical(jsonlite::fromJSON(file.path(td, "s.json"), simplifyVector = FALSE)$gamma_v_refresh$stop$reading, "MET")
 })
 
-test_that("README phrases: the rule met, not met within the cap, met at the first; v0.13.0's wording without it", {
+test_that("README: the number words reach the cap, and the threshold census is the newest with a trim grid", {
   e <- .r169_fns("scripts/build_readme.R")
-  st <- function(sh, sc) lapply(seq_along(sh), function(i) list(refresh = i, share_rows_gt_1pct = sh[i], share_cells_tariff_gt_1pct = sc[i]))
-  res <- list(n_filled = 4992802, denominator = 6841382, p50 = 2.1e-06, p90 = 0.00011, p99 = 0.0023, share_lt_1e2 = 0.995)
-  sh <- c(0.179, 0.058, 0.019, 0.0062, 0.0021); sc <- c(0.403, 0.137, 0.046, 0.015, 0.0051)
-  s5 <- list(sigma_update = list(scope = "2a2b"), gamma_v_refresh = list(present = TRUE, n_refresh = 5, steps = st(sh, sc), resid = res,
-                                                                          rule = list(until = 0.01, cap = 8, met = TRUE)))
-  cen <- list(key = "sigma_update_sensitivity_census_v0140")
-  g5 <- e$gvr_row_tail(s5, cen)
-  expect_match(g5, "Since v0.13.0 it is the step of the last γ_V refresh at the updated σ", fixed = TRUE)
-  expect_match(g5, "Since v0.14.0 the refreshes run until one moves fewer than 1% of directly estimated rows and the `opt_tariff` of fewer than 1% of cells by more than 1% (the rule fixed in patch 0169, at most eight refreshes); here they stopped at the fifth", fixed = TRUE)
-  expect_match(g5, "the first moved 17.9% of directly estimated rows by more than 1% and the `opt_tariff` of 40.3% of cells, the second 5.8% and 13.7%, the third 1.9% and 4.6%, the fourth 0.6% and 1.5%, the fifth 0.2% and 0.5%", fixed = TRUE)
-  expect_match(g5, "(`docs/results/sigma_update_sensitivity_census_v0140.md`) — so by the rule's measure the published γ is close to its γ_V fixed point, though not at it", fixed = TRUE)
-  expect_match(g5, "filled on 4,992,802 rows, median 2.1e-06, p90 0.00011, p99 0.0023, below 0.01 on 99.5%", fixed = TRUE)
-  s8 <- s5; s8$gamma_v_refresh$steps <- st(rep(0.02, 8), rep(0.03, 8)); s8$gamma_v_refresh$n_refresh <- 8; s8$gamma_v_refresh$rule$met <- FALSE
-  g8 <- e$gvr_row_tail(s8, cen)
-  expect_match(g8, "here the eighth, the cap, still did not meet it", fixed = TRUE)
-  expect_match(g8, "so the published γ is not at its γ_V fixed point", fixed = TRUE)
-  s1 <- s5; s1$gamma_v_refresh$steps <- st(0.004, 0.006); s1$gamma_v_refresh$n_refresh <- 1
-  expect_match(e$gvr_row_tail(s1, cen), "here the first already met it — it moved 0.4% of directly estimated rows by more than 1% and the `opt_tariff` of 0.6% of cells", fixed = TRUE)
-  expect_match(e$overview_update_tail(s5), "runs at it six times, the last five with the exporter γ_V lookup rebuilt from the table before each, until one moves fewer than 1% of directly estimated rows and of cells' `opt_tariff` by more than 1%", fixed = TRUE)
-  expect_match(e$sigma_row_pass_tail(s5), "followed by γ_V refreshes — since v0.14.0 until one moves fewer than 1% of rows and of cells' `opt_tariff` by more than 1%, five in this release; see `gamma_v_resid`", fixed = TRUE)
-  # v0.13.0: no rule in the summary -- the 0168 wording, the census path from the census given (else v0.13.0's)
-  s2 <- list(sigma_update = list(scope = "2a2b"), gamma_v_refresh = list(present = TRUE, n_refresh = 2, steps = st(sh[1:2], sc[1:2]), resid = res))
-  g2 <- e$gvr_row_tail(s2)
-  expect_match(g2, "Since v0.13.0 it is the step of the last of two γ_V refreshes", fixed = TRUE)
-  expect_match(g2, "(`docs/results/sigma_update_sensitivity_census_v0130.md`) — but the published γ is not at its fixed point", fixed = TRUE)
-  expect_false(grepl("v0.14.0", g2, fixed = TRUE))
-  expect_identical(e$gvr_row_tail(s2, list(key = "sigma_update_sensitivity_census_v0130")), g2)
-  expect_match(e$sigma_row_pass_tail(s2), "followed by two γ_V refreshes; see `gamma_v_resid`", fixed = TRUE)
-  expect_identical(e$num_word(8L), "eight"); expect_identical(e$num_word(11L), "11")
+  expect_identical(e$num_word(8L), "eight"); expect_identical(e$num_word(12L), "twelve"); expect_identical(e$num_word(13L), "13"); expect_identical(e$.ord_word(12L), "twelfth")   # patch 0182: the cap is 12
   # the threshold census: the newest with a trim grid; its release named from its key
   res_j <- list(sigma_update_sensitivity_census_v0130 = list(trim_grid = list(curve = list())), sigma_update_sensitivity_census_v0140 = list(trim_grid = list()))
   expect_identical(e$pick_latest_with("sigma_update_sensitivity_census", "trim_grid", res = res_j)$key, "sigma_update_sensitivity_census_v0130")
@@ -273,37 +246,7 @@ test_that("README phrases: the rule met, not met within the cap, met at the firs
   full <- list(key = "sigma_update_sensitivity_census_v0130", data = list(trim_grid = list(curve = list(list(threshold = "1.5", median_sigma = 3.25), list(threshold = "2", median_sigma = 2.7351),
                                                                                                     list(threshold = "3", median_sigma = 2.4791), list(threshold = "off", median_sigma = 2.2891)))))
   expect_match(e$uv_threshold_phrase(full, NULL), "on the full panel (the v0.13.0 run's diagnostic)", fixed = TRUE)
-  tpl <- .r169_rd("README.template.md")
-  expect_true(grepl("{{gvr_row_tail(r$stage2b, SUSC_FULL)}}", tpl, fixed = TRUE)); expect_true(grepl("{{uv_threshold_phrase(SUSC_TRIM, SUSC)}}", tpl, fixed = TRUE))
   expect_match(.r169_rd("scripts", "build_readme.R"), 'render_env$SUSC_TRIM <- pick_latest_with("sigma_update_sensitivity_census", "trim_grid")', fixed = TRUE)
-})
-
-test_that("README product paragraph: the window runs quoted once; the hash-check pointer only when the census checked the inputs", {
-  e <- .r169_fns("scripts/build_readme.R")
-  rep <- function(g, o) list(gamma_median = list(products = 25, spearman = g, gap_median = 0.23, gap_p90 = 0.67),
-                             opt_tariff_median = list(products = 25, spearman = o, gap_median = 0.17, gap_p90 = 0.48))
-  ps <- list(meta = list(products = 1240), odd_even = c(list(paths = c("..\\te_p0169\\odd\\t.rds", "..\\te_p0169\\even\\t.rds")), rep(0.99, 0.97)),
-             early_late = c(list(paths = c("..\\te_p0169\\early\\baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds", "..\\te_p0169\\late\\baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds")), rep(0.61, 0.72)),
-             distribution = list(sigma_median = list(p10 = 2.6, p90 = 2.75), share_cells_own_sigma = list(p50 = 0.87)))
-  pw <- list(meta = list(w0 = "..\\te_p0169\\early", w1 = "..\\te_p0169\\late"), reading = "reproduces", reproducibility = rep(0.61, 0.72),
-             shared_inputs = list(list(a = "odd", b = "even", stage1 = "shared", stage2a = "shared")))
-  txt <- e$product_table_section(ps, 2.678, pw = pw, update_present = TRUE)
-  expect_match(txt, "Spearman 0.99 for γ and 0.97 for `opt_tariff` between odd and even years -- but the two halves share the full-panel Stage 1 and draw their Stage-2a priors from the full panel's regional data", fixed = TRUE)
-  expect_false(grepl("(0.61 and 0.72 between", txt, fixed = TRUE))                          # quoted once, in the window sentence
-  expect_match(txt, "on the same 25 products -- product medians correlate at 0.61 for γ and 0.72 for `opt_tariff`", fixed = TRUE)
-  expect_match(txt, "(`docs/results/product_summary_census.md`; a hash check of the runs' inputs in `docs/results/product_window_census.md`)", fixed = TRUE)
-  expect_false(grepl("carried", txt, fixed = TRUE))
-  # the census's early/late rows from other runs than the windows: quoted beside the halves, as before
-  ps2 <- ps; ps2$early_late$paths <- c("..\\other\\early\\t.rds", "..\\other\\late\\t.rds")
-  txt2 <- e$product_table_section(ps2, 2.678, pw = pw, update_present = TRUE)
-  expect_match(txt2, "(0.61 and 0.72 between 1995–2009 and 2010–2024) -- but those halves share the full-panel Stage 1 (the odd/even halves also its Stage-2a priors)", fixed = TRUE)
-  # carried rows (v0.13.0): said once for the halves and once for the windows; no pointer to a check that was not run
-  ps3 <- ps; ps3$meta$reproducibility_carried_from <- list(release = "v0.12.0", git_rev = "2eae5c4", timestamp = "2026-11-08 01:47:56 EST")
-  pw3 <- pw; pw3$shared_inputs <- list()
-  txt3 <- e$product_table_section(ps3, 2.678, pw = pw3, update_present = TRUE)
-  expect_match(txt3, "between odd and even years; measured on the 2% runs of the v0.12.0 configuration and carried, not re-measured, to this table -- but the two halves share", fixed = TRUE)
-  expect_match(txt3, "on the same 25 products, in the same v0.12.0 runs -- product medians correlate", fixed = TRUE)
-  expect_match(txt3, "independent data (`docs/results/product_summary_census.md`).", fixed = TRUE)
 })
 
 test_that("card, queue, methodology note and the box setup record patch 0169", {
@@ -323,5 +266,5 @@ test_that("card, queue, methodology note and the box setup record patch 0169", {
   setup <- .r169_rd("scripts", "box", "setup.sh")
   expect_match(setup, 'if [ "$SCOPE" = "2a2b" ]; then', fixed = TRUE)
   expect_match(setup, "NOT placed -- the run re-estimates the Stage-1-sigma Stage 2a", fixed = TRUE)
-  expect_match(.r169_rd("scripts", "box", "preflight.sh"), "gamma_V refreshes until the stop rule (at most 8, ~35 min each)", fixed = TRUE)
+  expect_match(.r169_rd("scripts", "box", "preflight.sh"), "gamma_V refreshes until the stop rule \\(at most 12, ~[0-9]+ min each\\)")   # patch 0182: the cap is 12
 })

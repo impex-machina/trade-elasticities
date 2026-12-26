@@ -14,9 +14,9 @@
 .rw_root <- function() dirname(locate_source_dir())
 .rw_run <- function(args) { out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), args, stdout = TRUE, stderr = TRUE)); list(out = paste(out, collapse = "\n"), status = if (is.null(attr(out, "status"))) 0L else attr(out, "status")) }
 
-test_that("--stage2a-lambda is 0.05 unless given, and must be a number >= 0", {
+test_that("--stage2a-lambda is 0.0085 unless given (0.05 through v0.15.0), and must be a number >= 0", {
   for (p in c("optparse", "data.table")) skip_if_not_installed(p); e <- new.env(); sys.source(file.path(.rw_root(), "R/parse_cli.R"), envir = e); td <- tempdir(); cli <- function(...) e$parse_cli(args = c("--data", td, "--out-dir", td, ...))
-  expect_identical(cli()$stage2a_lambda, 0.05); expect_identical(cli("--stage2a-lambda", "0.015")$stage2a_lambda, 0.015); expect_identical(cli("--shrinkage-lambda", "0.03")$stage2a_lambda, 0.05)
+  expect_identical(cli()$stage2a_lambda, 0.0085); expect_identical(cli("--defaults-of", "v0.15.0")$stage2a_lambda, 0.05); expect_identical(cli("--stage2a-lambda", "0.015")$stage2a_lambda, 0.015); expect_identical(cli("--shrinkage-lambda", "0.03")$stage2a_lambda, 0.0085)
   expect_error(suppressWarnings(cli("--stage2a-lambda", "-1")), "stage2a-lambda must be a number >= 0"); expect_error(suppressWarnings(cli("--stage2a-lambda", "none")))
 })
 
@@ -25,11 +25,11 @@ test_that("Stage 2a uses the weight it is given, and the default is every releas
   root <- .rw_root(); td <- normalizePath(tempfile("te_rw_"), winslash = "/", mustWork = FALSE); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   sb <- new.env(); sys.source(file.path(root, "validation/synthetic_baci.R"), envir = sb); baci <- file.path(td, "BACI_HS92_V202601")
   sb$make_synthetic_baci_dir(baci, n_goods = 3L, countries = c(842L, 276L, 392L, 156L, 251L, 826L, 124L, 410L, 528L, 724L), years = 1995:2014, seed = 20261015L)
-  run <- function(d, ...) { r <- .rw_run(c(shQuote(file.path(root, "scripts/run_estimation.R")), "--data", shQuote(baci), "--out-dir", shQuote(file.path(td, d)), "--ncores", "1", ...)); expect_equal(r$status, 0L, info = r$out); r$out }
+  run <- function(d, ...) { r <- .rw_run(c(shQuote(file.path(root, "scripts/run_estimation.R")), "--data", shQuote(baci), "--out-dir", shQuote(file.path(td, d)), "--ncores", "1", "--defaults-of", "v0.15.0", ...)); expect_equal(r$status, 0L, info = r$out); r$out }
   dir.create(file.path(td, "a")); run("a", "--stage", "1"); P <- "baci_hs92_v202601_elast_country_hs4"; Q <- "baci_hs92_v202601_elast_regional_hs4"
   for (d in c("b", "c")) { dir.create(file.path(td, d)); file.copy(file.path(td, "a", paste0(P, c("_raw_cache.rds", "_feenstra_sigma.rds"))), file.path(td, d)) }
   short <- c("--stage2-gamma-v-passes", "1", "--stage2-gamma-v-refresh", "0", "--stage2-moment-window", "3", "--shrinkage-lambda", "0.03")
-  expect_match(run("a", short), "Shrinkage lambda: 0.03\n", fixed = TRUE); run("b", short, "--stage2a-lambda", "0.05"); expect_match(run("c", short, "--stage2a-lambda", "0.015"), "Shrinkage lambda: 0.03 (Stage 2a: 0.015)", fixed = TRUE)
+  expect_match(run("a", short), "Shrinkage lambda: 0.03 (Stage 2a: 0.05)\n", fixed = TRUE); run("b", short, "--stage2a-lambda", "0.05"); expect_match(run("c", short, "--stage2a-lambda", "0.015"), "Shrinkage lambda: 0.03 (Stage 2a: 0.015)", fixed = TRUE)
   rd <- function(d, s) data.table::as.data.table(readRDS(file.path(td, d, paste0(Q, s)))); wt <- function(d, s) { t <- rd(d, s); stats::median(t$gamma_shrink_wt[t$tier < 3], na.rm = TRUE) }
   for (s in c("_fixed_sigma.rds", "_fixed_sigma_sigmaupd1.rds")) {                                              # Stage 2a, and its re-run at the updated sigma
     expect_identical(rd("a", s)$gamma, rd("b", s)$gamma, info = s); expect_gt(mean(abs(log(rd("c", s)$gamma / rd("a", s)$gamma)) > 1e-4), 0.5); expect_lt(wt("c", s), wt("a", s))

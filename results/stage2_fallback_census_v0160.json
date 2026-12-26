@@ -1,0 +1,57 @@
+{
+  "meta": {
+    "csv": "..\\te_release\\v0.16.0rc1\\baci_hs92_v202601_elast_country_hs4_stage2_fallbacks_pass9.csv",
+    "label": "universe",
+    "rules": "best",
+    "git_rev": "048147e",
+    "timestamp": "2026-12-26 14:16:13 EST",
+    "stage2b": "data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
+    "stage2b_sha256": "a0b87bdd502d5e8f57c33b52c0cb64aea674fa91f6147288b08e25f76ac69517"
+  },
+  "n_cells": 27,
+  "lbfgsb_codes": {
+    "52": 22,
+    "NA": 5
+  },
+  "n_comparable": 22,
+  "n_lbfgsb_error": 5,
+  "n_nm_error": 0,
+  "n_nm_worse": 22,
+  "share_nm_worse": 1,
+  "n_nm_better": 0,
+  "n_tie": 0,
+  "excess_quantiles": {
+    "p10": 3.38769577e-09,
+    "p25": 7.22563498e-09,
+    "p50": 1.03127571e-08,
+    "p75": 1.95263536e-08,
+    "p90": 3.63726884e-08,
+    "p99": 0.00046409
+  },
+  "excess_quantiles_where_worse": {
+    "p10": 3.38769577e-09,
+    "p25": 7.22563498e-09,
+    "p50": 1.03127571e-08,
+    "p75": 1.95263536e-08,
+    "p90": 3.63726884e-08,
+    "p99": 0.00046409
+  },
+  "n_nm_converged": 26,
+  "n_relabel_ok_to_nonconverged": 22,
+  "chosen": {
+    "lbfgsb": 22,
+    "nelder_mead": 5
+  },
+  "J_quantiles": {
+    "p10": 1,
+    "p50": 2,
+    "p90": 5,
+    "p100": 25
+  },
+  "M_quantiles": {
+    "p10": 2,
+    "p50": 3,
+    "p90": 5.4,
+    "p100": 23
+  }
+}

@@ -13,11 +13,7 @@
 #      sensitivity census (the rule NOT MET after 8 refreshes), the settling
 #      census (UNSETTLED, the numbers the card quotes), the damping rehearsal
 #      (NOT ADOPTED);
-#   3. while the manifest pins v0.14.0 itself: every URL at that tag, the
-#      product census (publish, measured rather than carried) and the window
-#      census (reproduces), and the README and the record carry the v0.14.0
-#      sentences -- files a later release rewrites (patch 0174);
-#   4. the queue records the release and the product rows' reading.
+#   3. the queue records the release and the product rows' reading.
 # ============================================================================
 
 .r140_root <- function() dirname(locate_source_dir())
@@ -73,26 +69,6 @@ test_that("the v0.14.0 records are in the repo and say what the card says", {
 
 # (patch 0174) the product censuses, the README and the record are rewritten by every release: they carry
 # v0.14.0's numbers only while the manifest pins v0.14.0
-test_that("while the manifest pins v0.14.0: every URL at v0.14.0; the product censuses, the README and the record carry its numbers", {
-  skip_if(!identical(.r140_tag(), "v0.14.0"), sprintf("the manifest pins %s: the product censuses, the README and the record describe that release", paste(.r140_tag(), collapse = ", ")))
-  skip_if_not_installed("jsonlite")
-  for (f in c("product_summary_census.md", "product_window_census.md")) expect_true(file.exists(file.path(.r140_root(), "docs", "results", f)), info = f)
-  j <- function(f) jsonlite::fromJSON(file.path(.r140_root(), "results", f), simplifyVector = FALSE)
-  ps <- j("product_summary_census.json")
-  expect_identical(ps$reading, "publish"); expect_null(ps$meta$reproducibility_carried_from)
-  r2 <- function(x) round(as.numeric(x), 2)
-  expect_identical(r2(ps$odd_even$gamma_median$spearman), 1); expect_identical(r2(ps$odd_even$opt_tariff_median$spearman), 0.98)
-  expect_identical(r2(ps$early_late$gamma_median$spearman), 0.63); expect_identical(r2(ps$early_late$opt_tariff_median$spearman), 0.73)
-  expect_identical(j("product_window_census.json")$reading, "reproduces")
-  readme <- .r140_rd("README.md"); rec <- .r140_rd("docs", "known_limitations_record.md")
-  expect_match(readme, "here the eighth, the cap, still did not meet it", fixed = TRUE)
-  expect_match(readme, "The rows still moving at the end do not settle: of the 70,075 rows the eighth refresh moved by more than 1%", fixed = TRUE)
-  expect_match(readme, "in this release the eighth still did not meet that rule", fixed = TRUE)
-  expect_false(grepl("carried, not re-measured, to this table", readme, fixed = TRUE))   # the product rows are measured on this configuration
-  expect_match(rec, "§12. The γ_V refreshes leave a tail that does not settle (since v0.14.0).", fixed = TRUE)
-  expect_match(rec, "Damping the refreshes (patch 0170) met the rule on three of four 2% runs", fixed = TRUE)
-})
-
 test_that("the queue records v0.14.0 and the product rows' reading", {
   q <- .r140_rd("docs", "next_session_queue.md")
   expect_match(q, "**Done -- release v0.14.0 (2026-12-21, patch 0171):**", fixed = TRUE)

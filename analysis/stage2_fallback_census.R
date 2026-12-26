@@ -18,6 +18,8 @@
 # runs before patch 0111 wrote it; since 0111 it is under the run's --out-dir); the
 # default --out/--md are the UNIVERSE names the README reads -- pass explicit
 # names for a subsample census so it cannot overwrite the shipped one.
+# --csv none (patch 0182): the run's last pass wrote no fallback table, because no
+# cell needed the restart; the census says so.
 # ============================================================================
 
 suppressPackageStartupMessages({ library(data.table); library(jsonlite) })
@@ -39,9 +41,11 @@ s2b_path <- get_arg("--stage2b", "")
   con <- file(p, "rb"); on.exit(close(con), add = TRUE)
   tolower(unclass(as.character(openssl::sha256(con))))
 }
-if (!file.exists(csv_path)) stop("fallback table not found: ", csv_path)
+none <- identical(csv_path, "none")
+if (!none && !file.exists(csv_path)) stop("fallback table not found: ", csv_path)
 
-fb <- fread(csv_path)
+fb <- if (none) data.table(importer = character(), good = character(), J = integer(), M = integer(), lbfgsb_convergence = integer(), lbfgsb_value = numeric(),
+                           nm_convergence = integer(), nm_value = numeric(), chosen = character(), rule = character()) else fread(csv_path)
 need <- c("importer", "good", "J", "M", "lbfgsb_convergence", "lbfgsb_value", "nm_convergence", "nm_value", "chosen", "rule")
 miss <- setdiff(need, names(fb)); if (length(miss)) stop("fallback table lacks columns: ", paste(miss, collapse = ", "))
 
@@ -100,6 +104,7 @@ md <- c(
   sprintf("- Published point: L-BFGS-B on %s cells, Nelder-Mead on %s.", format(out$chosen$lbfgsb, big.mark = ","), format(out$chosen$nelder_mead, big.mark = ",")), "",
   "Rule: `--stage2-fallback best` (v0.8.3 default, patch 0080) keeps the lower objective; `legacy` (through v0.8.2) published the restart unconditionally. The table records both outcomes under either rule."
 )
+if (none) md <- c(md[1:2], sprintf("No cell of the run's last pass needed the Nelder-Mead restart: every L-BFGS-B fit converged, and the run wrote no fallback table (rev %s, %s).", out$meta$git_rev, out$meta$timestamp))   # patch 0182
 dir.create(dirname(out_md), showWarnings = FALSE, recursive = TRUE)
 writeLines(md, out_md)
 cat(sprintf("Wrote %s and %s\n", out_json, out_md))

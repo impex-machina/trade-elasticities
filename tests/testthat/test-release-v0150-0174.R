@@ -6,19 +6,14 @@
 # re-measured on the sticky 2% runs)
 #
 # Locks:
-#   1. the card: v0.15.0 on top with the release numbers, <fill> before the
-#      upload and the hub oid after, v0.14.0 pinned; only the top entry may
-#      lack its revision;
+#   1. the card: the v0.15.0 entry with the release numbers and its data
+#      revision, v0.14.0 pinned (the top entry is the newest release's test's);
 #   2. once the manifest pins v0.15.0 or later: the v0.15.0 records the card
 #      cites are in the repo and say what they say -- the gate, the
 #      full-data sensitivity census (NOT MET after 8 refreshes), the
 #      settling census (UNSETTLED, the numbers the card quotes), the tail
 #      census (SMOOTH), the six table censuses;
-#   3. while the manifest pins v0.15.0 itself: every URL at that tag, the
-#      product census (publish, measured) and the window census
-#      (reproduces), and the README and the record carry the v0.15.0
-#      sentences -- the sticky lookup, the cap reached, the unsettled tail;
-#   4. the queue records the release and the run's reading.
+#   3. the queue records the release and the run's reading.
 # ============================================================================
 
 .r150_root <- function() dirname(locate_source_dir())
@@ -32,11 +27,11 @@
   length(tg) == 1L && sum(as.numeric(strsplit(sub("^v", "", tg), ".", fixed = TRUE)[[1]]) * c(1e6, 1e3, 1)) >= 15000
 }
 
-test_that("the card: v0.15.0 on top with the release numbers, v0.14.0 pinned, only the top entry may lack its revision", {
+test_that("the card: the v0.15.0 entry with the release numbers and its data revision, v0.14.0 pinned", {
   card <- readLines(file.path(.r150_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
   hi <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+ \\(", card)
-  expect_match(card[hi[1]], "^> \\*\\*v0\\.15\\.0 \\(2026-12-(2[2-9]|3[01])\\)\\.\\*\\*")
-  entry <- paste(sub("^> ?", "", card[hi[1]:(hi[2] - 1L)]), collapse = " ")
+  v15 <- hi[grepl("^> \\*\\*v0\\.15\\.0 \\(2026-12-22\\)\\.\\*\\*", card[hi])]; expect_length(v15, 1L)
+  entry <- paste(sub("^> ?", "", card[v15:(min(hi[hi > v15]) - 1L)]), collapse = " ")
   for (s in c("the sticky exporter γ_V lookup (patches 0172–0173, the default since 0173)", "`--stage2-gamma-v-refresh-no-sticky` restores v0.14.0's lookup",
               "met the stop rule in three and left the product table the same in all four", "`--stage2b-refresh-from`", "unchanged byte for byte",
               "2.9, 1.9, 1.3, 1.1, 0.9 and 0.8%", "6.9, 4.4, 2.8, 2.2, 1.7 and 1.5%", "3.1, 2.2, 1.8, 1.6, 1.6 and 1.5%; 7.4, 5.5, 4.5, 4.1, 3.8 and 3.8%",
@@ -47,10 +42,7 @@ test_that("the card: v0.15.0 on top with the release numbers, v0.14.0 pinned, on
               "gate_v0150.md", "sigma_update_sensitivity_census_v0150.md", "refresh_settling_census_v0150.md", "refresh_tail_census_v0150.md",
               "refresh_sticky_census.md", "`_v0150`", "rc/v0.15.0rc1/out_T/"))
     expect_true(grepl(s, entry, fixed = TRUE), info = s)
-  expect_match(entry, "Data revision: `(<fill>|[0-9a-f]{40})`. \\*\\*v0\\.14\\.0 remains available pinned at revision `c1d2569a2d5b757a08d634fc0bb4f048f0ed2584`\\.\\*\\*")
-  fills <- grep("Data revision: `<fill>`", card)
-  expect_lte(length(fills), 1L)
-  if (length(fills)) expect_true(fills > hi[1] && fills < hi[2], info = "a <fill> outside the top entry")
+  expect_match(entry, "Data revision: `f6989f1d15442b957a3d28e371854cf935dc6e08`. \\*\\*v0\\.14\\.0 remains available pinned at revision `c1d2569a2d5b757a08d634fc0bb4f048f0ed2584`\\.\\*\\*")
 })
 
 test_that("the v0.15.0 records are in the repo and say what the card says", {
@@ -73,31 +65,6 @@ test_that("the v0.15.0 records are in the repo and say what the card says", {
   su <- j("sigma_update_sensitivity_census_v0150.json")
   expect_identical(su$gamma_v_refresh$n_refresh, 8L); expect_identical(su$gamma_v_refresh$stop$reading, "NOT MET")
   expect_match(.r150_rd("docs", "results", "gate_v0150.md"), "published change +0.00%", fixed = TRUE)
-})
-
-test_that("while the manifest pins v0.15.0: every URL at v0.15.0; the product censuses, the README and the record carry its numbers", {
-  skip_if(!identical(.r150_tag(), "v0.15.0"), sprintf("the manifest pins %s: the product censuses, the README and the record describe that release", paste(.r150_tag(), collapse = ", ")))
-  skip_if_not_installed("jsonlite")
-  j <- function(f) jsonlite::fromJSON(file.path(.r150_root(), "results", f), simplifyVector = FALSE)
-  ps <- j("product_summary_census.json")
-  expect_identical(ps$reading, "publish"); expect_null(ps$meta$reproducibility_carried_from)
-  r2 <- function(x) round(as.numeric(x), 2)
-  expect_identical(r2(ps$odd_even$gamma_median$spearman), 1); expect_identical(r2(ps$odd_even$opt_tariff_median$spearman), 0.98)
-  expect_identical(r2(ps$early_late$gamma_median$spearman), 0.63); expect_identical(r2(ps$early_late$opt_tariff_median$spearman), 0.73)
-  expect_identical(j("product_window_census.json")$reading, "reproduces")
-  readme <- .r150_rd("README.md"); rec <- .r150_rd("docs", "known_limitations_record.md")
-  expect_match(readme, "(since v0.15.0 sticky from the third refresh on: a row that drops out of the lookup keeps its last value)", fixed = TRUE)
-  expect_match(readme, "since v0.15.0 the lookup is sticky from the third refresh on", fixed = TRUE)
-  expect_match(readme, "the last refresh kept 11,165 such rows; here the eighth, the cap, still did not meet it", fixed = TRUE)
-  expect_match(readme, "the eighth 0.8% and 1.5% (`docs/results/sigma_update_sensitivity_census_v0150.md`)", fixed = TRUE)
-  expect_match(readme, "The rows still moving at the end do not settle: of the 37,470 rows the eighth refresh moved by more than 1%", fixed = TRUE)
-  expect_match(readme, "or eight at most, with the sticky lookup from the third since v0.15.0; in this release the eighth still did not meet that rule", fixed = TRUE)
-  expect_false(grepl("carried, not re-measured, to this table", readme, fixed = TRUE))   # the product rows are measured on this configuration
-  expect_match(rec, "§12. The γ_V refreshes leave a tail that does not settle (since v0.14.0).", fixed = TRUE)
-  expect_match(rec, "in this release the eighth still moved 0.8% of rows and 1.5% of cells (the two before it: 1.1% and 2.2%, 0.9% and 1.7%).", fixed = TRUE)
-  expect_match(rec, "Since v0.15.0 the refreshes from the third on run with the sticky lookup (patches 0172–0173)", fixed = TRUE)
-  expect_match(rec, "on the 2% runs it met the rule in three of four and left the product table the same in all four", fixed = TRUE)
-  expect_match(rec, "on the full data it did not meet the rule within the cap, and the last refresh kept 11,165 such rows.", fixed = TRUE)
 })
 
 test_that("the queue records v0.15.0 and the run's reading; the note the full data", {

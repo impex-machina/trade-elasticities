@@ -296,7 +296,9 @@ apply_sigma_track <- function(tab, prof, shrink_b = NULL, target = "cell", produ
   }
   data.table::set(t, j = "sigma_source", value = src)
   ot <- recompute_opt_tariff(t)
-  list(table = t, level = level, b_full = b, cells = unique(t[, .(importer, good, sigma, sigma_gamma, sigma_source)]), tariff = ot, by_good = if (is.null(tg)) NULL else tg$by_good)
+  bg <- if (is.null(tg)) NULL else data.table::copy(tg$by_good)
+  if (!is.null(bg)) { gt <- unique(as.character(t$good)); i <- match(as.integer(bg$good), as.integer(gt)); bg[, good := ifelse(is.na(i), sprintf("%04d", as.integer(good)), gt[i])]; data.table::setorder(bg, good) }   # patch 0182: codes as in the table, "0101"
+  list(table = t, level = level, b_full = b, cells = unique(t[, .(importer, good, sigma, sigma_gamma, sigma_source)]), tariff = ot, by_good = bg)
 }
 
 #' (patch 0181) The record of apply_sigma_track(): one row in the columns of the runner's _sigma_update_passes.csv, which

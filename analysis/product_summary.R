@@ -14,9 +14,13 @@
 #   gamma_median                        median gamma over directly estimated rows
 #   opt_tariff_median                   median over cells of the cell's opt_tariff
 #   opt_tariff_total_median             (since v0.11.3) the same for opt_tariff_total
-#   sigma_median                        median over cells of the published sigma
-#   share_cells_own_sigma               cells whose sigma is their own value rather than the one
-#                                       level / fallback (sigma_is_cell_specific(), patch 0163)
+#   sigma_median                        median over cells of the published sigma; since v0.16.0 every
+#                                       cell of a product carries the same one
+#   sigma_cells, sigma_weight           (since v0.16.0, patch 0182) the importers with a solved sigma
+#                                       behind it, n, and the weight of their median against the
+#                                       common level, n / (n + K)
+#   share_cells_own_sigma               (v0.11.1 to v0.15.0) cells whose sigma is their own value rather
+#                                       than the one level / fallback (sigma_is_cell_specific(), patch 0163)
 # (patch 0128) No interval columns. Patch 0127 bootstrapped the product median
 # over importers; on the shipped table those intervals were about +-0.5% wide
 # (median ln(hi / lo) 0.011) because every importer's gamma for a product sits
@@ -75,7 +79,7 @@
 # not re-measured on it, instead of 0164's "which this rebuild does not change".
 #
 # Usage (repo root; local; ~1 min on the full table):
-#   Rscript analysis/product_summary.R [--stage2b S2B.rds] [--odd O.rds --even E.rds]
+#   Rscript analysis/product_summary.R [--stage2b S2B.rds] [--sigma-by-product S2B's _sigma_by_product.csv] [--odd O.rds --even E.rds]
 #       [--early A.rds --late B.rds] [--carry-reproducibility [--carried-release vX.Y.Z]]
 #       [--table data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv]
 #       [--json results/product_summary_census.json] [--md docs/results/product_summary_census.md]
@@ -84,7 +88,8 @@
 suppressPackageStartupMessages({ library(data.table); library(jsonlite) })
 
 #' The product table from a Stage-2b table.
-product_summary <- function(s2b) {
+#' @param by_product (patch 0182) the run's <prefix>_sigma_by_product.csv, for a table with one sigma per product.
+product_summary <- function(s2b, by_product = NULL) {
   x <- data.table::as.data.table(s2b)
   if ("trim_reason" %in% names(x)) x <- x[is.na(trim_reason)]
   x[, `:=`(importer = as.character(importer), good = as.character(good))]
@@ -99,6 +104,15 @@ product_summary <- function(s2b) {
   os <- cells[is.finite(opt_tariff), .(opt_tariff_median = stats::median(opt_tariff)), by = good]
   ts <- if (has_tot) cells[is.finite(opt_tariff_total), .(opt_tariff_total_median = stats::median(opt_tariff_total)), by = good]
   ss <- cells[, .(sigma_median = stats::median(sigma), share_cells_own_sigma = mean(own_sigma)), by = good]
+  if (has_src && any(x$sigma_source %in% "updated_product")) {                  # patch 0182: no cell has a sigma of its own
+    ss[, share_cells_own_sigma := NULL]
+    if (!is.null(by_product)) {
+      b <- data.table::as.data.table(by_product)[, .(good = sprintf("%04d", as.integer(good)), sigma_cells = as.integer(n), sigma_weight = weight, s = sigma)]
+      ss <- merge(ss, b, by = "good", all.x = TRUE); ss[is.na(s), `:=`(sigma_cells = 0L, sigma_weight = 0)]
+      if (any(abs(ss$s - ss$sigma_median) > 1e-6 * ss$sigma_median, na.rm = TRUE)) stop("product_summary(): the products' sigma file is not this table's")
+      ss[, s := NULL]
+    }
+  }
   out <- Reduce(function(a, b) merge(a, b, by = "good", all.x = TRUE), Filter(Negate(is.null), list(out, gs, os, ts, ss)))
   data.table::setorder(out, good)
   out[]
@@ -177,7 +191,13 @@ if (sys.nframe() == 0L) {
     if (is.null(carried$odd_even) || !length(carried$odd_even)) stop("--carry-reproducibility: ", json, " has no odd/even block to carry")
     carried_from <- carried_provenance(carried$meta, carried_release)                 # patch 0168
   }
-  tab <- product_summary(readRDS(s2p))
+  s2 <- readRDS(s2p); bp <- NULL                                                      # patch 0182
+  if (any(s2$sigma_source %in% "updated_product")) {
+    bpf <- get_arg("--sigma-by-product", sub("_fixed_sigma[.]rds$", "_sigma_by_product.csv", s2p))
+    if (!file.exists(bpf)) stop("this table has one sigma per product: put the run's _sigma_by_product.csv beside it, or pass --sigma-by-product")
+    bp <- data.table::fread(bpf, colClasses = list(character = "good"))
+  }
+  tab <- product_summary(s2, bp); rm(s2)
   dir.create(dirname(tab_p), recursive = TRUE, showWarnings = FALSE)
   data.table::fwrite(tab, tab_p)
   pair <- function(fa, fb) {
@@ -197,8 +217,9 @@ if (sys.nframe() == 0L) {
                timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1))
   if (carry) meta$reproducibility_carried_from <- carried_from                                                              # patch 0164; 0168: the measurement's
   q <- function(v) as.list(stats::setNames(stats::quantile(v, c(0.1, 0.25, 0.5, 0.75, 0.9), na.rm = TRUE, names = FALSE), c("p10", "p25", "p50", "p75", "p90")))
-  dist <- list(gamma_median = q(tab$gamma_median), opt_tariff_median = q(tab$opt_tariff_median), sigma_median = q(tab$sigma_median),
-               share_cells_own_sigma = q(tab$share_cells_own_sigma))
+  dist <- list(gamma_median = q(tab$gamma_median), opt_tariff_median = q(tab$opt_tariff_median), sigma_median = q(tab$sigma_median))
+  for (k in intersect(c("share_cells_own_sigma", "sigma_cells", "sigma_weight"), names(tab))) dist[[k]] <- q(tab[[k]])   # patch 0182: which of them the table has
+  if (!is.null(bp)) meta$sigma_by_product <- basename(bpf)
   jsonlite::write_json(list(meta = meta, reading = reading, distribution = dist,
                             odd_even = if (is.null(oe)) NULL else c(list(paths = oe$paths), oe$rep),
                             early_late = if (is.null(pe)) NULL else c(list(paths = pe$paths), pe$rep)),
@@ -219,7 +240,9 @@ if (sys.nframe() == 0L) {
     sprintf("- product median gamma: %s", qd(dist$gamma_median)),
     sprintf("- product median opt_tariff: %s", qd(dist$opt_tariff_median)),
     sprintf("- product median sigma: %s", qd(dist$sigma_median)),
-    sprintf("- share of a product's cells with their own sigma (the update or a Stage-1 estimate, not the level / fallback): %s", qd(dist$share_cells_own_sigma)), "",
+    if (!is.null(dist$share_cells_own_sigma)) sprintf("- share of a product's cells with their own sigma (the update or a Stage-1 estimate, not the level / fallback): %s", qd(dist$share_cells_own_sigma)),
+    if (!is.null(dist$sigma_weight)) c(sprintf("- importers with a solved sigma behind a product's sigma: %s", gsub(".000", "", qd(dist$sigma_cells), fixed = TRUE)),
+                                       sprintf("- weight of the product's own value against the common level: %s", qd(dist$sigma_weight))), "",
     "## Reproducibility across products", "",
     "Spearman correlation across products (95% bootstrap interval over products), and the level gap: how far a product's median moves between the two halves, |median_a / median_b - 1| at the median and the 90th percentile across products.", "",
     "| split | products | median gamma: Spearman | gap p50 / p90 | median opt_tariff: Spearman | gap p50 / p90 |", "|---|---|---|---|---|---|",

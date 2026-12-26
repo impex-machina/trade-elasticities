@@ -3,9 +3,8 @@
 #
 #   1. analysis/product_window_census.R: shared-input check by hash, the goods
 #      checks, the reading;
-#   2. scripts/build_readme.R: the product section no longer calls the halves
-#      independent, adds the window test when its JSON exists; the routing
-#      bullet carries the 0129 A/B;
+#   2. README and record do not call the halves independent; the routing bullet
+#      carries the 0129 A/B;
 #   3. the card's v0.11.1 entry is corrected and point (5) carries the A/B.
 # ============================================================================
 
@@ -31,24 +30,14 @@ test_that("window census: shared inputs by hash, and the reading", {
   expect_identical(e$pwc_reading(rep(NA_real_, 0.2)), "not measured")
 })
 
-test_that("README: the product section is corrected and the routing bullet carries the A/B", {
+test_that("README: no claim that the halves are independent, and the routing bullet carries the A/B", {
   bf <- readLines(file.path(.a30_root(), "scripts", "build_readme.R"), warn = FALSE, encoding = "UTF-8")
-  i0 <- grep("^product_table_section <- function", bf); i1 <- grep("^# --- Stage-2 DGP harness line", bf) - 1L
+  i0 <- grep("^routing_bullet <- function", bf); i1 <- grep("^# --- Stage-2 DGP harness line", bf) - 1L
   env <- new.env()
   env$req <- function(obj, key) { v <- obj[[key]]; if (is.null(v)) stop("missing ", key); v }
   env$format_num <- function(x, digits = 3L) formatC(x, digits = digits, format = "f")
   env$format_int <- function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
   eval(parse(text = bf[i0:i1]), envir = env)
-  ps <- jsonlite::fromJSON(file.path(.a30_root(), "results", "product_summary_census.json"), simplifyVector = FALSE)
-  txt <- env$product_table_section(ps, 2.4728)
-  expect_false(grepl("independent halves", txt, fixed = TRUE))
-  expect_false(grepl("error scale", txt, fixed = TRUE))
-  expect_match(txt, "so they do not show that product differences reproduce in independent data", fixed = TRUE)
-  expect_match(txt, "A test on independently estimated periods is pending.", fixed = TRUE)
-  pw <- list(reading = "partial", reproducibility = list(gamma_median = list(products = 25L, spearman = 0.42),
-                                                         opt_tariff_median = list(products = 25L, spearman = 0.31)))
-  txt2 <- env$product_table_section(ps, 2.4728, pw)
-  expect_match(txt2, "product medians correlate at 0.42 for \u03b3 and 0.31 for `opt_tariff`; by the rule fixed in patch 0130 that is \"partial\"", fixed = TRUE)
   kr <- jsonlite::fromJSON(file.path(.a30_root(), "results", "known_truth_routing.json"), simplifyVector = FALSE)
   ab <- jsonlite::fromJSON(file.path(.a30_root(), "results", "routing_ab.json"), simplifyVector = FALSE)
   rb <- env$routing_bullet(kr, ab)

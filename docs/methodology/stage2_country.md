@@ -1949,7 +1949,7 @@ The sticky lookup (`--stage2-gamma-v-refresh-sticky`, from refresh `--stage2-gam
 
 On the full data (v0.15.0, patch 0174) it did not meet the rule either, but it halved the tail: continuing v0.13.0's records from refresh 2 with the sticky lookup, refreshes 3–8 moved 2.9, 1.9, 1.3, 1.1, 0.9 and 0.8% of directly estimated rows and 6.9, 4.4, 2.8, 2.2, 1.7 and 1.5% of cells by more than 1% (v0.14.0: 3.1 … 1.5% and 7.4 … 3.8%), the rows falling under 1% from the seventh refresh and the cells not; the lookups kept 9,081–12,124 rows per refresh. The switches are gone on the full data too — 81 lookup rows switched at the last refresh against 17,102, and 0.2% of the eighth refresh's movers sit in switch-hit cells against 39.9% (`docs/results/refresh_tail_census_v0150.md`, SMOOTH) — so what still moves is the smooth part, and it keeps reversing: of the 37,470 rows the eighth refresh moved by more than 1%, 87% of those that moved in both of the last two refreshes reversed direction and 46% were back within 1% of their value two refreshes earlier (`docs/results/refresh_settling_census_v0150.md`, UNSETTLED). By the rule set out before the run (`docs/next_session_queue.md`), refresh 8's table ships, and the README and the record say the rule was not met.
 
-## Noise in unit values (patch 0175, `--stage2-moment-window` and `--stage1-moment-window`; experiment flags, off)
+## Noise in unit values (patch 0175; `--stage2-moment-window 3`, the default since v0.16.0, and `--stage1-moment-window`, off)
 
 **The problem.** Every moment of Eqs. (10) and (11), and of Stage 1's regression, is an average of products of two annual changes. A unit value is a value over a quantity, so an error in one year's quantity, e_t in logs, is in that year's unit value, and e_t − e_{t−1} in its annual change. In the square of a price change that error does not average out: it adds 2 Var(e), which the model reads as price variation that trade did not respond to, and σ − 1 comes out too low. Error with the same variance for every exporter of a cell is absorbed by the constant that Stage 1 and the γ step carry; the σ update has no constant (with one it overshoots: +0.17 to +0.26 in ln(σ − 1) on one known-truth world, with or without noise).
 
@@ -2024,7 +2024,7 @@ Ranks this close to the published ones are no evidence that the ranking is as go
 
 ## Sigma on its own track (patch 0177, `--stage2-sigma-only`)
 
-One-off error in the quantities does most of its harm to σ, and σ can be repaired without touching the γ's. A run with `--stage2-moment-window 3 --stage2-sigma-only`, from the published Stage 1, solves each cell's σ from annual × three-year products at γ's estimated on the same products, shrinks it, and stops. `scripts/apply_sigma_track.R` sets that σ beside the published γ's. In the table `sigma`, `sigma_update`, `sigma_source` and the optimal tariffs change; a new column, `sigma_gamma`, keeps the σ each row's γ was estimated at; every other column stays. No release has it yet.
+One-off error in the quantities does most of its harm to σ, and σ can be repaired without touching the γ's. A run with `--stage2-moment-window 3 --stage2-sigma-only`, from the published Stage 1, solves each cell's σ from annual × three-year products at γ's estimated on the same products, shrinks it, and stops. `scripts/apply_sigma_track.R` sets that σ every other column stays. No release sets a σ beside older γ's: v0.16.0 estimates the γ's again ("The defaults since v0.16.0", below). `sigma`, `sigma_update`, `sigma_source` and the optimal tariffs change; a new column, `sigma_gamma`, keeps the σ each row's γ was estimated at; every other column stays. No release has it yet.
 
 At known truth, means over the three worlds with error of BACI's kind (`docs/results/known_truth_sigma_track.md`; errors are median absolute ones, in logs):
 
@@ -2156,7 +2156,7 @@ By the rule fixed before any run with it (the header of `analysis/stage2_search_
 
 The table's passes run at Stage 1's σ, where the old search has the hardest time. At a σ of 2.7 and the published ridge, as in the passes that make the published table, 0.2% of the rows move by more than 1% in cells of about 10 exporters and 0.9% in cells of about 40 (cells solved outside the pipeline). The published γ's are hardly touched.
 
-v0.6.0 tried the same gradient with the search still in γ (`analytic`) and kept `numeric` (`v060_stage2_gradient_ab.md`): the search ran into the iteration cap, and the Nelder–Mead restart then lost its point. The trouble was the scale, not the gradient. The default stays `numeric` for now, because a pass with `log` does not reproduce a published table to the last digit. A release with the weaker ridge needs `log`; the 2% sample comes first (`docs/next_session_queue.md`, (e), step 14).
+v0.6.0 tried the same gradient with the search still in γ (`analytic`) and kept `numeric` (`v060_stage2_gradient_ab.md`): the search ran into the iteration cap, and the Nelder–Mead restart then lost its point. The trouble was the scale, not the gradient. The default stayed `numeric` through v0.15.0, because a pass with `log` does not reproduce a published table to the last digit. With the weaker ridge of v0.16.0 it is `log`.
 
 **On BACI** (patch 0181; 2% sample; `docs/results/stage2_search_census.md`, `docs/results/product_window_census_0180.md`, `docs/results/ship_config_census_0180.md`). On one pass from identical inputs the objective is higher in 0.30% of 4,046 cells and lower in 5.4%, and the 55 cells without convergence become none: **AS GOOD OR BETTER** by the same rule. γ moves by more than 1% in 6.1% of the rows. The product medians of the two periods correlate at 0.61 for γ and 0.54 for `opt_tariff`, against 0.61 and 0.53 with the old search. A whole release run gives the same table by either search: γ moves by more than 1% in 1.3% of the rows and `opt_tariff` in 1.1% of the cells. A pass takes 3.9 minutes on MC's machine instead of 17.5.
 
@@ -2169,3 +2169,44 @@ Together with the search, a short run of the worlds above (one γ_V pass, the σ
 ### Products dealt by size (patch 0181)
 
 Products differ in size by orders of magnitude, and they went to the workers in fixed groups: a pass waited for the unluckiest worker. Now they are dealt largest first, to whichever worker has the least to do (`deal_products()`; on Windows the next product goes to the first free worker). A worker on Windows also no longer receives the whole panel with its products, and a pass with `log` runs in one batch and writes no checkpoint: on the full data that file took minutes to write, while every core waited. The tables are the same to the last bit (`tests/testthat/test-stage2-deal-0181.R`).
+
+## The defaults since v0.16.0 (patch 0182)
+
+v0.16.0 is way (a) of step 12 (`docs/next_session_queue.md`, (e)): all of Stage 2 on moments that carry no one-off error, and one σ per product. Its parts need each other, so they changed together:
+
+| option | through v0.15.0 | since v0.16.0 | why |
+|---|---|---|---|
+| `--stage2-moment-window` | 1 | 3 | one-off error in the quantities pulls σ down ("Noise in unit values") |
+| `--shrinkage-lambda`, `--stage2a-lambda` | 0.1, 0.05 | 0.017, 0.0085 | under the new moments the same weights would pull the γ's harder toward the prior; these keep the ridge's share on BACI at the published 0.95 ("The ridge at a repaired σ") |
+| `--stage2-gradient` | `numeric` | `log` | under the weaker ridge the old search stops short of the optimum in large cells ("The search in ln gamma") |
+| `--stage2-sigma-target` | `cell` | `level` | the passes run at one σ, so that no product's σ carries error into its γ's |
+| `--stage2-sigma-publish`, `--stage2-sigma-product-k` | `passes` | `product`, 5.3 | a product's σ comes back in other years, a cell's own does not ("One σ, one per product, or one per cell?") |
+| `--stage2-gamma-v-passes` | 3 | 1 | before the update, one pass gives the same σ ("One pass is enough") |
+| `--stage2-gamma-v-refresh` | 8 | 12 | a cap; the stop rule is patch 0169's, and a refresh now takes minutes |
+
+Stage 1 is unchanged. Its σ is only where the passes start; its ω is the prior the γ's are shrunk toward, and with the new moments in Stage 1 that prior would be less reliable on BACI, 0.50 instead of 0.74 (`docs/results/stage1_prior_census.md`).
+
+`--defaults-of v0.15.0` puts the values of the middle column back; an option given beside it wins. Every harness and test that measures the older configuration passes it. The log's header names the release a run takes its defaults from. As before, a configuration object without one of these keys means the rule of the releases that did not have it.
+
+**At known truth, from end to end** (`validation/known_truth_release.R`, `docs/results/known_truth_release.md`). The configuration runs as a release does, on the 3 panels of "One σ per product: the options", with error of BACI's kind and without it. The ridge weights are 0.04 and 0.02, which leave the ridge its published share on these panels, as 0.017 and 0.0085 do on BACI. Correlations (r) are of logs, errors median absolute differences in logs; means over the panels:
+
+| | v0.16.0, with error | v0.15.0, with error | v0.16.0, without |
+|---|---|---|---|
+| products' r of σ | 0.87 | 0.66 | 0.89 |
+| products' r of γ | 0.56 | 0.59 | 0.92 |
+| products' r of `opt_tariff` | 0.77 | 0.74 | 0.92 |
+| products' level of `opt_tariff` | +39% | +114% | +16% |
+| importers within a product, r of γ | 0.33 | 0.31 | 0.34 |
+| importers within a product, r of `opt_tariff` | 0.24 | 0.15 | 0.23 |
+| exporters within a cell, r of γ | 0.09 | 0.06 | 0.08 |
+| error of σ − 1, cells | 0.25 | 0.52 | 0.28 |
+| error of cells' `opt_tariff` | 0.52 | 0.72 | 0.44 |
+| median ridge weight | 0.89 | 0.91 | 0.92 |
+
+The v0.15.0 column has its moments and ridge, without its refreshes. The new settings' refreshes met their stop rule on three of the six panels, after six to ten, and ran to the cap of twelve on the rest.
+
+**σ is solved once.** The update takes the γ of the first pass. Those were estimated at Stage 1's σ, which is too low under one-off errors. Solving σ again at the final γ raises its common level from 3.62 to 4.06 on the 2% subsample. At known truth, with errors of BACI's kind, the first solution is the closer one: its level is off by +0.04 in ln(σ − 1), the second one's by +0.14, and the products' σ is closer to the true one too (`validation/known_truth_sigma_second_update.R`, `docs/results/known_truth_sigma_second_update.md`; rule fixed before the runs: HARMFUL). A joint solution would end higher still, so one update is a choice about the level, supported there and not proven on BACI.
+
+**What the products' σ measures.** Their order comes back in other years and with other importers. With outside measures of substitution it goes only weakly: 0.08 [0.02, 0.14] with CEPII's tariff-based elasticities and 0.28 [0.22, 0.33] with the share of a product's lines that Rauch classes as exchange-traded or reference-priced, against 0.25 [0.20, 0.31] and 0.37 [0.32, 0.41] for v0.15.0's products, whose σ hardly differed. Part of the gap is one-year error in unit values, which is not equally large in all products (`docs/results/sigma_order_census.md`: MIXED). At known truth the new order is the better one in every panel, but products that share one σ and differ in the volatility of their shocks spread by 0.16 in ln(σ − 1), against 0.26 on BACI (`docs/results/known_truth_shock_variances.md`: PARTLY). So a product's σ is published as a loose guide to substitution, not as a ranking of products by it.
+
+**On the full data** (`docs/results/gate_v0160.md`, `docs/results/release_preview_v0160.md`, `docs/results/sigma_update_sensitivity_census_v0160.md`). Seven refreshes, the seventh of which met the stop rule; they moved 27.9, 7.6, 2.8, 1.3, 0.77, 0.51 and 0.35% of the rows by more than 1% and the `opt_tariff` of 53.7, 15.5, 6.1, 2.8, 1.7, 1.1 and 0.81% of the cells. 151,135 of 187,310 cells have a solution between the bounds, 36,111 end at the cap; the common level is 3.538, and the products' σ run from 2.85 at the 10th percentile to 4.55 at the 90th. The median product's σ goes from 2.68 to 3.45, its `opt_tariff` is 0.82 of v0.15.0's and its γ 0.95, and the products keep their order (Spearman 0.96 and 0.97). A Stage-2b pass takes 3 minutes on 62 cores instead of 37 to 42.

@@ -20,10 +20,10 @@ lines. **Costs and durations are stated before every step that uses the box.**
 | step | duration |
 |---|---|
 | `scripts/box/setup.sh` (placement, packages, hash checks) | ~5 min |
-| Stage 2a | ~3 min |
-| one Stage-2b pass | ~37–42 min |
-| the same with `--stage2-gradient log` (patches 0180 and 0181) | about 8 min expected; not yet timed on the full data |
-| `--stage all`, Stage 1 loaded, three γ_V passes | ~2 h |
+| Stage 2a | ~1 min (~3 min through patch 0181) |
+| one Stage-2b pass under the defaults since patch 0182 | ~3 min |
+| `--stage all` under them, Stage 1 loaded, seven refreshes | ~50 min |
+| one Stage-2b pass with `--defaults-of v0.15.0` | ~37–42 min |
 | Stage 1 re-estimated | ~6–10 min (the 2026-09 sessions; run only when Stage 1 changes) |
 | upload of an output folder (no cache) | 1–2 min |
 
@@ -51,9 +51,9 @@ terminated from the console. The gate (step 6) then runs locally, for nothing.
    `--out-dir` beside the outputs since patch 0111. On a checkout older than 0111 they land
    in the working directory; move them into the output folder first:
    `mv baci_hs92_v202601_elast_*_stage2_*.csv baci_hs92_v202601_elast_*_stage2_*.rds /tmp/w/out_H/ 2>/dev/null`
-6. The gate: `Rscript analysis/gate_release.R --old <released 2b> --new /tmp/w/out_H/<2b table> --stage1 /tmp/w/out_H/<stage1> --pass-log /tmp/w/out_H/<passes csv> --out /tmp/w/out_H/gate.md (under the sigma update, the default since patch 0155, add `--profile /tmp/w/out_H/<_sigma_update_pass1.csv> --update-log /tmp/w/out_H/<_sigma_update_passes.csv>`; patch 0157) --label <release>` — must PASS.
+6. The gate: `Rscript analysis/gate_release.R --old <released 2b> --new /tmp/w/out_H/<2b table> --stage1 /tmp/w/out_H/<stage1> --pass-log /tmp/w/out_H/<passes csv> --out /tmp/w/out_H/gate.md (under the sigma update, the default since patch 0155, add `--profile /tmp/w/out_H/<_sigma_update_pass1.csv> --update-log /tmp/w/out_H/<_sigma_update_passes.csv>`; patch 0157) --label <release>` — must PASS. Under the defaults since patch 0182 the run also writes `<_sigma_track.csv>`, the step that set the products' σ: give that one to `--update-log`.
 7. Upload: `aws s3 cp --recursive /tmp/w/out_H s3://trade-elast-baci-hs92-v202601-hs4/<run folder>/out_H/ --exclude "*raw_cache*" --only-show-errors`.
-8. Terminate from the console, then confirm locally:
+8. Read `aws s3 cp s3://trade-elast-baci-hs92-v202601-hs4/<folder>/session.txt -` first: `run finished, upload complete`. Terminate from the console, then confirm locally:
    `aws ec2 describe-instances --filters "Name=instance-state-name,Values=pending,running,stopping,stopped" --query "Reservations[].Instances[].[InstanceId,InstanceType,State.Name]" --output table` — empty.
 
 ## After (local, $0)
@@ -63,11 +63,9 @@ The release train: place the tables, re-run the gate locally, `compare_runs.R`,
 the release tag (`Rscript scripts/pin_manifest_revision.R --revision vX.Y.Z`; patch
 0116), `rehash_manifest.R`, suite, commit, tag **before** the upload,
 `hf_upload_release.py` (Gate 0 refuses a second upload for a released card entry),
-then create the hub tag on the uploaded commit before pushing
-(`HfApi().create_tag("impex-machina/trade-elasticities", tag="vX.Y.Z", revision="<oid>", repo_type="dataset")`
-— the pinned manifest's URLs resolve only once it exists) and verify it by
-resolution, `HfApi().dataset_info("impex-machina/trade-elasticities", revision="vX.Y.Z").sha`
-equal to the uploaded commit: the refs listing of an annotated tag (one created
-with a message) reports the tag object, not the commit (patch 0118), then the
-card's revision and hub sync.
+then `py scripts/hf_tag_release.py --oid <hub oid>` (patch 0182): it creates the hub tag
+on the uploaded commit -- the pinned manifest's URLs resolve only once it exists --,
+without a message, because the refs listing of an annotated tag reports the tag object,
+not the commit (patch 0118), checks that it resolves to that commit, and writes the
+revision into the card. Commit the card, push, and `--card` puts it on the hub.
 Every PowerShell block wrapped in `& { … }` so a `throw` ends it.

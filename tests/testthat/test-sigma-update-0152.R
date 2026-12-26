@@ -123,12 +123,12 @@ test_that("the runner under --stage2-sigma-update import updates sigma, labels a
   w <- .su_world(td)
   runner <- shQuote(file.path(root, "scripts", "run_estimation.R"))
   out0 <- file.path(td, "out0"); dir.create(out0)
-  r0 <- .su_run(c(runner, "--data", shQuote(w$baci), "--out-dir", shQuote(out0), "--ncores", "1", "--stage2-sigma-update", "off"), wd = td)   # patch 0155: the update is the default
+  r0 <- .su_run(c(runner, "--data", shQuote(w$baci), "--out-dir", shQuote(out0), "--ncores", "1", "--defaults-of", "v0.15.0", "--stage2-sigma-update", "off"), wd = td)   # patch 0155: the update is the default
   expect_equal(r0$status, 0L, info = paste(utils::tail(r0$out, 30), collapse = "\n"))
   log0 <- paste(r0$out, collapse = "\n")
   expect_match(log0, "Stage-2 sigma update: off", fixed = TRUE)
   out1 <- file.path(td, "out1"); dir.create(out1)
-  r1 <- .su_run(c(runner, "--data", shQuote(w$baci), "--out-dir", shQuote(out1), "--ncores", "1", "--stage2-sigma-update", "import", "--stage2-sigma-shrink", "0"), wd = td)   # the unshrunk update
+  r1 <- .su_run(c(runner, "--data", shQuote(w$baci), "--out-dir", shQuote(out1), "--ncores", "1", "--defaults-of", "v0.15.0", "--stage2-sigma-update", "import", "--stage2-sigma-shrink", "0"), wd = td)   # the unshrunk update
   expect_equal(r1$status, 0L, info = paste(utils::tail(r1$out, 30), collapse = "\n"))
   log1 <- paste(r1$out, collapse = "\n")
   expect_match(log1, "Stage-2 sigma update: import (passes: 1, scope: 2a2b", fixed = TRUE)   # 2a2b is the default since patch 0167

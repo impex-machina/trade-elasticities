@@ -44,7 +44,7 @@ test_that("README tier thresholds are build_config()'s", {
   expect_equal(.e$build_config(.o)$tier1_min_dests, 2L)
   expect_true(any(grepl("tier2_min_periods = 3L", cfg, fixed = TRUE)))
   tpl <- paste(.a21_lines("README.template.md"), collapse = "\n")
-  expect_match(tpl, "at least 3 differenced years shared with the reference exporter in this market and at least 2 other destinations for the good", fixed = TRUE)
+  expect_match(tpl, "at least 3 usable changes in common with the reference exporter in this market and at least 2 other destinations for the good", fixed = TRUE)
   expect_match(tpl, "trade being the pair's mean annual customs value over its years in the estimation panel", fixed = TRUE)
 })
 

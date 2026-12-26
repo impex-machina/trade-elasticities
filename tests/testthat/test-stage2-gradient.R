@@ -77,7 +77,7 @@ test_that("gradient is zero-safe outside the feasible region and when the import
   expect_length(g_e, length(fx$d)); expect_true(all(is.finite(g_e)))
 })
 
-test_that("--stage2-gradient parses, defaults to numeric, validates; build_config carries it", {
+test_that("--stage2-gradient parses, defaults to log, validates; build_config carries it", {   # patch 0182; numeric through v0.15.0
   root <- dirname(locate_source_dir())
   source(file.path(root, "R", "parse_cli.R"), local = TRUE)
   source(file.path(root, "R", "build_config.R"), local = TRUE)
@@ -86,9 +86,10 @@ test_that("--stage2-gradient parses, defaults to numeric, validates; build_confi
   dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
   on.exit(unlink(data_dir, recursive = TRUE))
   opts <- parse_cli(args = c("--data", data_dir))
-  expect_equal(opts$stage2_gradient, "numeric")
+  expect_equal(opts$stage2_gradient, "log")
   cfg <- build_config(opts)
-  expect_equal(cfg$stage2_gradient, "numeric")
+  expect_equal(cfg$stage2_gradient, "log")
+  expect_equal(parse_cli(args = c("--data", data_dir, "--defaults-of", "v0.15.0"))$stage2_gradient, "numeric")
   opts2 <- parse_cli(args = c("--data", data_dir, "--stage2-gradient", "analytic"))
   expect_equal(build_config(opts2)$stage2_gradient, "analytic")
   expect_error(parse_cli(args = c("--data", data_dir, "--stage2-gradient", "exact")), "stage2-gradient")

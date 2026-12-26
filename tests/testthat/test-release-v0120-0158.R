@@ -36,7 +36,6 @@ test_that("the manifest publishes the update's pass log beside the Stage-2b tabl
 
 test_that("the README template documents the update's columns and labels", {
   tpl <- paste(readLines(file.path(.rv120_root(), "README.template.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  for (s in c("| `sigma_update` |", "| `sigma_stage1` |", "| `sigma_source_stage1` |", "`updated_import_shrunk`", "`updated_level`",
-              "su_num(r$stage2b, \"shrink_b_full\")", "docs/results/sigma_update_window_census.md"))
+  for (s in c("| `sigma_update` |", "| `sigma_stage1` |", "| `sigma_source_stage1` |", "{{sigma_source_text(r$stage2b)}}", "| `sigma_gamma` |"))   # patch 0182: one sigma per product
     expect_true(grepl(s, tpl, fixed = TRUE), info = s)
 })
