@@ -192,7 +192,7 @@ tail_run <- function(dir, label = basename(dir), verbose = TRUE, pct = 0.005) {
   s <- if (length(mod)) max(1L, mod[1L] - 1L) else K - 1L
   s <- min(s, K - 1L)
   pre <- function(r) file.path(dir, sprintf("%s_fixed_sigma_prerefresh%d.rds", base, r))
-  fin <- file.path(dir, paste0(base, "_fixed_sigma.rds"))
+  fin <- file.path(dir, paste0(base, "_fixed_sigma_level.rds")); if (!file.exists(fin)) fin <- file.path(dir, paste0(base, "_fixed_sigma.rds"))   # patch 0181: the passes' own table
   need <- c(pre(seq.int(s, K)), fin); miss <- need[!file.exists(need)]
   if (length(miss)) stop("missing: ", paste(basename(miss), collapse = ", "), call. = FALSE)
   D <- new.env()

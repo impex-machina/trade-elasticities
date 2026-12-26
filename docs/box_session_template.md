@@ -22,6 +22,7 @@ lines. **Costs and durations are stated before every step that uses the box.**
 | `scripts/box/setup.sh` (placement, packages, hash checks) | ~5 min |
 | Stage 2a | ~3 min |
 | one Stage-2b pass | ~37–42 min |
+| the same with `--stage2-gradient log` (patches 0180 and 0181) | about 8 min expected; not yet timed on the full data |
 | `--stage all`, Stage 1 loaded, three γ_V passes | ~2 h |
 | Stage 1 re-estimated | ~6–10 min (the 2026-09 sessions; run only when Stage 1 changes) |
 | upload of an output folder (no cache) | 1–2 min |
@@ -30,6 +31,12 @@ The instance bills from launch to termination, idle or not. One run that answers
 the question beats two that cross-check it; say which before launching.
 
 ## On the box (`ubuntu@ip-…$`)
+
+Since patch 0181 one line does steps 3, 5 and 7 and then switches the box off, so it
+does not bill while nobody looks (inside tmux, after steps 1 and 2):
+`bash scripts/box/session.sh /tmp/w/out_U rc/<label>/out_U <flags of the run>`.
+Launch with the default shutdown behaviour, *Stop*: the disk stays until the instance is
+terminated from the console. The gate (step 6) then runs locally, for nothing.
 
 1. Clone `main`; `bash scripts/box/setup.sh /tmp/w/out_H` (~5 min).
 2. `tmux new -s rc` as its own command; wait for the green bar.

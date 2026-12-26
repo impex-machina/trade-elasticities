@@ -93,6 +93,15 @@ ktt_by_k <- function(prof, truth, targets, ks = c(0, 3, 9, 20, 50)) {
   stats::setNames(vapply(ks, function(k) median(abs(log(targets(p, "product", product_k = k)$sigma - 1) - yt), na.rm = TRUE), numeric(1)), paste0("k", ks))
 }
 
+#' (patch 0181) The cells whose profile ends at the cap are left out of the level and of the products' medians. What if they counted as
+#' the highest (at the floor: the lowest) values instead? One row per way: the products' median error, r with the true medians, level.
+ktt_cap <- function(prof, truth) {
+  p <- as.data.table(prof); t <- ktt_truth(truth); p[, `:=`(good = as.integer(good), yt = t$yt[match(paste(as.integer(importer), as.integer(good)), t[, paste(importer, good)])])]; p <- p[is.finite(yt) & status %in% c("ok", "ceiling", "floor")]
+  p[, y := ifelse(status == "ok", log(sigma - 1), ifelse(status == "ceiling", Inf, -Inf))]; hi <- max(p$y[is.finite(p$y)]); lo <- min(p$y[is.finite(p$y)]); m <- function(v) min(max(median(v), lo), hi)
+  g <- p[, .(yt = median(yt), out = if (any(status == "ok")) m(y[status == "ok"]) else NA_real_, all = m(y)), by = good]
+  rbindlist(lapply(c("out", "all"), function(k) { e <- g[[k]] - g$yt; data.table(at_cap = k, share = mean(p$status == "ceiling"), error = median(abs(e), na.rm = TRUE), r = cor(g[[k]], g$yt, use = "complete.obs"), level = m(if (k == "out") p$y[p$status == "ok"] else p$y) - median(p$yt)) }))
+}
+
 #' The rule. @param s one row per world and arm; @param flat one row per world without product differences.
 ktt_reading <- function(s, flat) {
   a <- s[arm == "product"][order(seed)]; b <- s[arm == "level"][order(seed)]; if (nrow(a) < 3L || !identical(a$seed, b$seed) || !length(flat) || nrow(flat) < 3L) return(list(worlds = nrow(a), reading = "NOT READ"))
@@ -101,7 +110,7 @@ ktt_reading <- function(s, flat) {
   list(worlds = nrow(a), T1_better = sum(a$sigma_error < b$sigma_error), T1_mean = d("sigma_error"), T2 = mean(a$sigma_product_r), T3_cells = d("tariff_error"), T3_gamma = d("gamma_r"), T3_tariff = d("product_r"), T4 = t4, passed = as.list(ok), reading = if (all(ok)) "SUPPORTED" else "NOT SUPPORTED")
 }
 
-ktt_md <- function(s, flat, r, cmp, bk, meta) {
+ktt_md <- function(s, flat, r, cmp, bk, cap, meta) {
   f <- function(x, d = 2) ifelse(is.na(x), "--", formatC(x, digits = d, format = "f")); fs <- function(x, d = 2) ifelse(is.na(x), "--", sprintf(paste0("%+.", d, "f"), x))
   nm <- c(published = "published", cell = "one sigma per cell", level = "one number", product = "one per product", level_product = "one number, then one per product in the table", track_level = "published gammas, one number", track_product = "published gammas, one per product"); cols <- c("sigma_error", "sigma_product_r", "tariff_error", "gamma_r", "product_r", "product_level", "ridge_weight")
   row <- function(z, a) sprintf("| %s | %s | %s | %s | %s | %s | %s | %s |", a, f(z$sigma_error, 3), f(z$sigma_product_r), f(z$tariff_error, 3), f(z$gamma_r, 3), f(z$product_r, 3), fs(z$product_level), f(z$ridge_weight, 3)); hd <- c("| %s | sigma - 1, cells | r of products' sigma | cells' opt_tariff | products' r of gamma | of opt_tariff | its level | ridge weight |", "|---|---|---|---|---|---|---|---|")
@@ -115,6 +124,8 @@ ktt_md <- function(s, flat, r, cmp, bk, meta) {
     if (length(cmp)) c("Differences in products' r, means over the worlds with 95% intervals (goods resampled within each):", "", "| arm | less | r of gamma | r of opt_tariff |", "|---|---|---|---|",
       vapply(cmp, function(z) sprintf("| %s | %s | %s [%s, %s] | %s [%s, %s] |", nm[[z$arm]], nm[[z$base]], fs(z$gamma, 3), fs(z$gamma_ci[1], 3), fs(z$gamma_ci[2], 3), fs(z$tariff, 3), fs(z$tariff_ci[1], 3), fs(z$tariff_ci[2], 3)), ""), ""),
     if (length(bk) && nrow(bk)) c(sprintf("K matters little: over the profiles' cells the sigma error of one per product is %s at K = %s (means over the worlds).", paste(f(colMeans(bk[, !"seed"]), 3), collapse = ", "), paste(sub("^k", "", setdiff(names(bk), "seed")), collapse = ", ")), ""),
+    if (length(cap) && nrow(cap)) { z <- cap[, lapply(.SD, mean), by = at_cap, .SDcols = c("share", "error", "r", "level")]; o <- z[at_cap == "out"]; a <- z[at_cap == "all"]
+      c(sprintf("The cells whose profile ends at the cap (%.0f%%) are left out of the medians. Counted as the highest values instead, the products' median error is %s, not %s, their r with the true medians %s, not %s, and the level is off by %s, not %s (means over the worlds; patch 0181).", 100 * o$share, f(a$error, 3), f(o$error, 3), f(a$r), f(o$r), fs(a$level), fs(o$level)), "") },
     "World by world:", "", sprintf(hd[1], "seed, arm"), hd[2], row(s, sprintf("%d, %s", s$seed, nm[s$arm])), "",
     if (length(flat) && nrow(flat)) c("Worlds whose products do not differ in sigma (error over the profile's cells):", "", "| seed | cells | one number | one per product | s.d. of the products' sigma it finds |", "|---|---|---|---|---|", sprintf("| %d | %d | %s | %s | %s |", flat$seed, flat$cells, f(flat$level, 3), f(flat$product, 3), f(flat$sd_product, 3)), ""),
     "The size of the product differences was set, not estimated: BACI's product medians have a standard deviation of about 0.3 as well (`docs/results/sigma_product_census.md`).")
@@ -129,7 +140,7 @@ if (sys.nframe() == 0L) {
   json <- get_arg("--json", file.path(root, "results/known_truth_sigma_target.json")); md <- get_arg("--md", file.path(root, "docs/results/known_truth_sigma_target.md"))
   kt <- new.env(); sys.source(file.path(root, "validation/known_truth_stage2.R"), envir = kt); kt$kt_source(root, kt); sys.source(file.path(root, "R/sigma_update.R"), envir = kt)
   h <- new.env(); for (f in c("known_truth_product_ranking.R", "known_truth_sigma_track.R")) sys.source(file.path(root, "validation", f), envir = h)
-  P <- kt$KT_PREFIX; done <- function(w, a) file.exists(file.path(w, a, paste0(P, "_summary.txt"))); res <- list(); flat <- list(); goods <- list(); bk <- list()
+  P <- kt$KT_PREFIX; done <- function(w, a) file.exists(file.path(w, a, paste0(P, "_summary.txt"))); res <- list(); flat <- list(); goods <- list(); bk <- list(); cap <- list()
   for (seed in seeds) {
     w <- if ("--run" %in% args) ktt_world(out, seed, h, kt) else ktt_world_dir(out, seed); if (!file.exists(file.path(w, "truth.rds"))) { cat(seed, ": no world here (--run makes it)\n", sep = ""); next }
     for (a in names(KTT_ARMS)) if (!done(w, a) && "--run" %in% args) {
@@ -139,7 +150,7 @@ if (sys.nframe() == 0L) {
     }
     arms <- Filter(function(a) done(w, a), names(KTT_ARMS)); truth <- readRDS(file.path(w, "truth.rds")); tab <- function(a) as.data.table(readRDS(file.path(w, a, paste0(P, "_fixed_sigma.rds")))); tabs <- stats::setNames(lapply(arms, tab), arms)
     pf <- file.path(w, "cell", paste0(P, "_sigma_update_pass1.csv"))
-    if (all(c("published", "cell") %in% arms)) { p <- fread(pf, colClasses = list(character = c("importer", "good"))); bk[[length(bk) + 1L]] <- as.data.table(c(list(seed = seed), as.list(ktt_by_k(p, truth, kt$sigma_targets)))); for (tg in c("level", "product")) tabs[[paste0("track_", tg)]] <- kt$apply_sigma_track(tabs$published, p, target = tg, product_k = if (tg == "product") KTT_K else NA_real_)$table
+    if (all(c("published", "cell") %in% arms)) { p <- fread(pf, colClasses = list(character = c("importer", "good"))); bk[[length(bk) + 1L]] <- as.data.table(c(list(seed = seed), as.list(ktt_by_k(p, truth, kt$sigma_targets)))); cap[[length(cap) + 1L]] <- cbind(data.table(seed = seed), ktt_cap(p, truth)); for (tg in c("level", "product")) tabs[[paste0("track_", tg)]] <- kt$apply_sigma_track(tabs$published, p, target = tg, product_k = if (tg == "product") KTT_K else NA_real_)$table
       if ("level" %in% arms) tabs$level_product <- kt$apply_sigma_track(tabs$level, p, target = "product", product_k = KTT_K)$table }
     for (a in names(tabs)) goods[[a]][[as.character(seed)]] <- h$ktp_products(tabs[[a]], truth, kt$optimal_tariff)
     for (a in names(tabs)) res[[length(res) + 1L]] <- as.data.table(c(list(seed = seed, arm = a), h$kst_score(tabs[[a]], truth, h$ktp_products, h$ktp_scores, kt$optimal_tariff), ktt_products(tabs[[a]], truth),
@@ -154,5 +165,5 @@ if (sys.nframe() == 0L) {
                 function(z) c(list(arm = z[2], base = z[1]), h$ktp_compare(goods[[z[1]]], goods[[z[2]]])[c("seeds", "gamma", "gamma_ci", "tariff", "tariff_ci")]))
   rev <- tryCatch(system2("git", c("-C", shQuote(root), "rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_); meta <- list(script = "validation/known_truth_sigma_target.R", git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"))
   for (p in c(json, md)) dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE)
-  write_json(list(meta = meta, rule = r, runs = s, compare = cmp, by_k = if (length(bk)) rbindlist(bk) else NULL, flat = flat), json, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null"); writeLines(enc2utf8(ktt_md(s, flat, r, cmp, if (length(bk)) rbindlist(bk) else NULL, meta)), md, useBytes = TRUE); cat(sprintf("one sigma per product: %s, %d worlds -> %s\n", r$reading, r$worlds, md))
+  write_json(list(meta = meta, rule = r, runs = s, compare = cmp, by_k = if (length(bk)) rbindlist(bk) else NULL, cap = if (length(cap)) rbindlist(cap) else NULL, flat = flat), json, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null"); writeLines(enc2utf8(ktt_md(s, flat, r, cmp, if (length(bk)) rbindlist(bk) else NULL, if (length(cap)) rbindlist(cap) else NULL, meta)), md, useBytes = TRUE); cat(sprintf("one sigma per product: %s, %d worlds -> %s\n", r$reading, r$worlds, md))
 }

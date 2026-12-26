@@ -100,7 +100,7 @@ settle_census <- function(dir, first = 6L, base = "baci_hs92_v202601_elast_count
   lg <- fread(lp); setorderv(lg, "refresh"); K <- nrow(lg)
   if (is.na(first) || first < 2L || first > K) stop(sprintf("refresh_settling_census: --first must be between 2 and %d", K), call. = FALSE)
   r_lo <- first - 1L
-  paths <- c(file.path(dir, sprintf("%s_fixed_sigma_prerefresh%d.rds", base, r_lo:K)), file.path(dir, paste0(base, "_fixed_sigma.rds")))
+  paths <- c(file.path(dir, sprintf("%s_fixed_sigma_prerefresh%d.rds", base, r_lo:K)), file.path(dir, paste0(base, if (file.exists(file.path(dir, paste0(base, "_fixed_sigma_level.rds")))) "_fixed_sigma_level.rds" else "_fixed_sigma.rds")))   # patch 0181
   miss <- paths[!file.exists(paths)]
   if (length(miss)) stop("refresh_settling_census: missing in ", dir, ": ", paste(basename(miss), collapse = ", "), call. = FALSE)
   rd <- settle_read(paths, verbose = verbose); W <- rd$W; Tc <- rd$Tc; n <- rd$n

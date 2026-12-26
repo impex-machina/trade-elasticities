@@ -33,7 +33,7 @@ echo "preflight: repo HEAD $(git rev-parse --short HEAD) | cores $(nproc) | free
 S2A="$OUT/baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds"
 [ -f "$S2A" ] && S2ANOTE="Stage 2a will be LOADED" || S2ANOTE="Stage 2a will be re-estimated (~3 min)"
 echo "preflight: $S2ANOTE"
-echo "preflight: expected durations on r7a.16xlarge at --ncores 62 -- Stage 2a ~3 min; one Stage-2b pass ~37-42 min; the sigma profile (patch 0155, parallel over goods) ~5-10 min;"
+echo "preflight: expected durations on r7a.16xlarge at --ncores 62 -- Stage 2a ~3 min; one Stage-2b pass ~37-42 min (with --stage2-gradient log about 8 min expected, not yet timed; patch 0181); the sigma profile (patch 0155, parallel over goods) ~5-10 min;"
 echo "preflight: --stage all under the defaults since patch 0169 = 3 gamma_V passes + profile (~3 min, closed form) + Stage-2a re-run (~3 min) + 1 update pass + gamma_V refreshes until the stop rule (at most 8, ~35 min each)"
 echo "preflight: with --stage2b-resume-from the 3 gamma_V passes are skipped; with --stage2b-refresh-from DIR the update pass and DIR's refreshes are too (~6 min of checks, then ~35 min per further refresh)"
 echo "preflight: detach with Ctrl-b d once the run is going; check it from outside tmux with grep on the log"

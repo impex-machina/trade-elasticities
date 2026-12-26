@@ -1,0 +1,28 @@
+{
+  "meta": {
+    "script": "analysis/stage2_search_census.R",
+    "old": "baci_hs92_v202601_elast_country_hs4_fixed_sigma_pass1.rds",
+    "new": "baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
+    "git_rev": "6686141",
+    "timestamp": "2026-12-25 04:55:08 EST"
+  },
+  "reading": "AS GOOD OR BETTER",
+  "cells": [
+    {
+      "cells": 4046,
+      "only_old": 0,
+      "only_new": 0,
+      "higher": 0.00296589,
+      "lower": 0.05388038,
+      "lower_1pc": 0.00914483,
+      "failed_old": 55,
+      "failed_new": 0,
+      "rows": 83203,
+      "moved_1pc": 0.06148817,
+      "moved_10pc": 0.02396548,
+      "moved_1pc_large": 0.06220436,
+      "dln_p50": 0.00006142,
+      "dln_p99": 0.51443886
+    }
+  ]
+}

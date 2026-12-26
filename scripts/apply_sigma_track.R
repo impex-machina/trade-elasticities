@@ -20,7 +20,9 @@
 # known truth its products rank better than when the gammas are estimated at the
 # products' sigmas (validation/known_truth_sigma_target.R). Beside --out the
 # script writes <out>_sigma_track.csv, the row that analysis/gate_release.R
-# takes as --update-log.
+# takes as --update-log. (patch 0181) A run with --stage2-sigma-publish product
+# does the same to its own table at the end; this script then has only (b) to do:
+# one run's products' sigma beside another table's gammas.
 #
 # Usage (repo root):
 #   Rscript scripts/apply_sigma_track.R --table data/derived/stage2b --sigma RUN_DIR --out FILE.rds
@@ -62,10 +64,7 @@ if (share < 0.5) stop(sprintf("the sigma run holds %.0f%% of the table's cells; 
 r <- apply_sigma_track(tab, prof, b, target = target, product_k = k)
 dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE); saveRDS(finalize_saved_output(r$table), out)
 # (patch 0179) the record of what was set, in the columns of the runner's _sigma_update_passes.csv
-ok <- prof$status == "ok"; sp <- if (target == "product") stats::quantile(r$by_good$sigma, c(0.1, 0.5, 0.9), names = FALSE) else rep(NA_real_, 3L); of <- function(k) if (exists("ul") && k %in% names(ul)) ul[[k]][nrow(ul)] else NA
-rec <- data.table(update_pass = 1L, cells_profiled = nrow(prof), cells_updated = sum(ok), at_floor = sum(prof$status == "floor"), at_cap = sum(prof$status == "ceiling"), sigma_median_before = stats::median(prof$sigma_before), sigma_median_after = stats::median(prof$sigma[ok]),
-                  shrink_b_half = if (target != "cell") NA_real_ else if (is.null(b)) as.numeric(of("shrink_b_half")) else b, shrink_b_full = r$b_full, level_sigma = r$level, unprofiled = "level", moment_window = of("moment_window"), gamma_v_passes = of("gamma_v_passes"), sigma_target = target, sigma_product_k = k,
-                  products_own = if (target == "product") nrow(r$by_good) else NA_integer_, product_weight_p50 = if (target == "product") stats::median(r$by_good$weight) else NA_real_, product_sigma_p10 = sp[1], product_sigma_p50 = sp[2], product_sigma_p90 = sp[3], track = TRUE, gammas = basename(tab_path))
+rec <- sigma_track_record(prof, r, target, product_k = k, shrink_b = b, run_log = if (exists("ul")) ul else NULL, gammas = basename(tab_path))   # patch 0181: in R/sigma_update.R
 lg_path <- paste0(sub("\\.rds$", "", out), "_sigma_track.csv"); fwrite(rec, lg_path)
 
 pub <- if ("trim_reason" %in% names(r$table)) r$table[is.na(trim_reason)] else r$table; old <- if ("trim_reason" %in% names(tab)) tab[is.na(trim_reason)] else tab
