@@ -191,6 +191,8 @@ census_plan <- function(sfx, tabs, fallback_csv = "") {
       c("--stage1", t$stage1, "--stage2b", t$stage2b, "--pole-se", "1", "--label", sfx), "same"),
     P("stage2_fallback_census", "analysis/stage2_fallback_census.R",
       c("--csv", fallback_csv, "--stage2b", t$stage2b, "--label", "universe"), "same", needs = "fallback_csv"),
+    P("tail_trim_census", "analysis/tail_trim_census.R",                     # patch 0183
+      c("--stage2b", t$stage2b, "--label", sfx), "same"),
     P("stage2a_handoff_census", "analysis/handoff_rows_census.R",
       c("--stage2a", t$stage2a), "reported"))
   lapply(plan, function(p) {
