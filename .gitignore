@@ -66,6 +66,14 @@ docs/audits/
 docs/methodology/tier4_console.txt
 
 # ============================================================================
+# The reference papers' PDFs (patch 0184): not ours to distribute. They are in
+# the project's private S3 bucket; docs/methodology/reference_papers.md says
+# where, with checksums. A local copy in either place stays untracked.
+# ============================================================================
+docs/methodology/*.pdf
+inst/*.pdf
+
+# ============================================================================
 # Working artifacts
 # ============================================================================
 *.log

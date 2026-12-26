@@ -56,7 +56,7 @@ trade-elasticities/
 ├── docs/
 │   ├── methodology/               # Three-pillar evidence base + README (Section 7/N+8)
 │   └── audits/                    # [CONFIRM] Diagnostic/audit docs moved here at N+5
-├── inst/                          # [CONFIRM] Soderbery/Grant-Soderbery PDFs (moved here Section 7/N+8, D48)
+├── inst/                          # [CONFIRM] One-off verification scripts (the papers' PDFs: docs/methodology/reference_papers.md)
 ├── renv/                          # [CONFIRM] renv library (Section 5/N+11); renv/library gitignored
 ├── renv.lock                      # [CONFIRM] Lockfile (Section 5/N+11)
 ├── LICENSE                        # [CONFIRM] MIT
