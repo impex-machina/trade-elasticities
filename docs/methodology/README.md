@@ -178,6 +178,9 @@ Supporting scripts in `validation/`:
   ln γ: one pass on identical inputs, in cells of about 10 and about 40
   exporters, and whole runs against the truth (`stage2_country.md`, "The search
   in ln gamma"). The same comparison on BACI: `analysis/stage2_search_census.R`.
+- `../../analysis/sigma_cepii_check.R` (patch 0181) — products' σ against CEPII's
+  tariff-based elasticities: whether what differs between products can be read as
+  substitution (`../next_session_queue.md`, (e), step 13).
 - `routing_ab.R` (patch 0129) — that A/B, from the tables as they are: every
   cell routed past an inadmissible closed form carries its boundary optimum in
   the `*_hliml_bd` columns, so Step 2's σ and the boundary σ are compared at

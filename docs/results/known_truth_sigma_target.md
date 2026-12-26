@@ -1,6 +1,6 @@
 # One sigma, one per product, or one per cell, at known truth (patch 0179)
 
-3 worlds whose products differ in sigma (s.d. 0.3 on ln(sigma - 1)) and in gamma, with error of BACI's kind; rev dd48b75, 2026-12-24 16:39:58 EST. The arms, the metrics and the rule: the header of `validation/known_truth_sigma_target.R`.
+3 worlds whose products differ in sigma (s.d. 0.3 on ln(sigma - 1)) and in gamma, with error of BACI's kind; rev d9f02d8, 2026-12-25 03:32:07 EST. The arms, the metrics and the rule: the header of `validation/known_truth_sigma_target.R`.
 
 **One sigma per product: SUPPORTED.** Against one number for every cell: T1, its sigma error is lower in 3 of 3 worlds, by 0.057 on average. T2, its products' sigma correlates with the true medians at 0.87. T3, its cells' opt_tariff error differs by +0.008, its products' r of gamma by -0.019 and of opt_tariff by -0.025. T4, where products do not differ in sigma its error is 0.005 higher.
 
@@ -26,6 +26,8 @@ Differences in products' r, means over the worlds with 95% intervals (goods resa
 | one number, then one per product in the table | published gammas, one per product | -0.017 [-0.046, +0.011] | +0.034 [-0.002, +0.068] |
 
 K matters little: over the profiles' cells the sigma error of one per product is 0.245, 0.244, 0.247, 0.253, 0.265 at K = 0, 3, 9, 20, 50 (means over the worlds).
+
+The cells whose profile ends at the cap (10%) are left out of the medians. Counted as the highest values instead, the products' median error is 0.124, not 0.102, their r with the true medians 0.69, not 0.87, and the level is off by +0.12, not +0.04 (means over the worlds; patch 0181).
 
 World by world:
 

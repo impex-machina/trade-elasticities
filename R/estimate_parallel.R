@@ -255,6 +255,18 @@ stage2_psock_provision <- function(cl, cpp_dir,
 }
 
 
+#' (patch 0181) Deal products to workers so that they finish together: the largest first, each to the worker with the least
+#' to do so far. Through patch 0180 worker k took products k, k + ncores, ... (forked) or a contiguous block (PSOCK) whatever
+#' their size, and a pass waited for the unluckiest.
+#' @param size named numeric, a product's work (its rows in the panel); @param workers how many.
+#' @return a list of character vectors, one per worker that has something to do; every product once.
+deal_products <- function(size, workers) {
+  o <- order(-as.numeric(size), names(size)); left <- numeric(max(1L, as.integer(workers))); bin <- integer(length(o))
+  for (k in seq_along(o)) { w <- which.min(left); bin[k] <- w; left[w] <- left[w] + as.numeric(size[[o[k]]]) }
+  unname(split(names(size)[o], factor(bin, levels = seq_len(max(bin, 0L)))))
+}
+
+
 estimate_all_fixed_sigma <- function(cfg, ncores = NULL, prepared_dt = NULL) {
 
   if (is.null(ncores)) ncores <- max(1L, detectCores() - 2L)
@@ -278,8 +290,10 @@ estimate_all_fixed_sigma <- function(cfg, ncores = NULL, prepared_dt = NULL) {
 
   products <- unique(dt$good)
   n_products <- length(products)
-  dt_by_product <- split(dt, by = "good", keep.by = TRUE)
   cfg_stamp <- .fs_cfg_stamp(cfg, dt)   # patch 0044: checkpoint resume guard
+  # (patch 0181) a pass with the search in ln gamma takes minutes: one batch, and no checkpoint to wait for
+  one_batch <- identical(cfg$stage2_gradient, "log")
+  size_of <- dt[, .N, by = good]; size_of <- stats::setNames(size_of$N, as.character(size_of$good))
 
   # Functions needed by workers — single source of truth shared with
   # test-stage2-worker-env.R (patch 0040).
@@ -287,6 +301,8 @@ estimate_all_fixed_sigma <- function(cfg, ncores = NULL, prepared_dt = NULL) {
 
   is_windows <- .Platform$OS.type == "windows"
   t_start <- Sys.time()
+  # the forked workers cut their products out of the shared panel themselves (patch 0181); the other paths need the slices
+  dt_by_product <- if (ncores == 1L || is_windows) split(dt, by = "good", keep.by = TRUE) else NULL
 
   if (ncores == 1L) {
     checkpoint_file <- paste0(run_record_base(cfg), "_fs_checkpoint.rds")
@@ -347,12 +363,14 @@ estimate_all_fixed_sigma <- function(cfg, ncores = NULL, prepared_dt = NULL) {
     }
     stage2_psock_provision(cl, cpp_dir, env = environment())
 
-    batch_size <- ncores * 2L
+    batch_size <- if (one_batch) n_products else ncores * 2L
     n_batches <- ceiling(n_products / batch_size)
     checkpoint_file <- paste0(run_record_base(cfg), "_fs_checkpoint.rds")
 
     results_list <- list()
     start_batch <- 1L
+    cfg_stamp <- list(config = cfg_stamp, batch_size = batch_size)   # patch 0181: the checkpoint counts in batches, whose size depends on the cores
+    if (one_batch && file.exists(checkpoint_file)) { cat("  A checkpoint of an earlier run is in the output folder; this pass starts afresh.\n"); file.remove(checkpoint_file) }
     if (file.exists(checkpoint_file)) {
       ckpt <- readRDS(checkpoint_file)
       .fs_checkpoint_resume_guard(ckpt, cfg_stamp, checkpoint_file)
@@ -371,15 +389,22 @@ estimate_all_fixed_sigma <- function(cfg, ncores = NULL, prepared_dt = NULL) {
       idx_e <- min(b * batch_size, n_products)
       batch_products <- products[idx_s:idx_e]
 
-      batch_res <- parLapply(cl, batch_products, function(g) {
+      # (patch 0181) the largest first, the next one to whichever worker is free. The function goes out with the global
+      # environment, where cfg and tmp_dir were exported to: with this one, every call would carry the whole panel along
+      # (the same as patch 0140 in Stage 1).
+      by_size <- batch_products[order(-size_of[batch_products], batch_products)]
+      one_product <- function(g) {
         dt_g <- readRDS(file.path(tmp_dir, paste0(g, ".rds")))
         estimate_product_fixed_sigma(g, dt_g, cfg)
-      })
+      }
+      environment(one_product) <- globalenv()
+      batch_res <- clusterApplyLB(cl, by_size, one_product)
+      batch_res <- batch_res[match(batch_products, by_size)]   # back in the products' order
       results_list <- c(results_list, batch_res)
 
       # Checkpoint after every batch
-      saveRDS(list(results = results_list, next_batch = b + 1L,
-                   cfg_stamp = cfg_stamp), checkpoint_file)
+      if (!one_batch) saveRDS(list(results = results_list, next_batch = b + 1L,
+                                   cfg_stamp = cfg_stamp), checkpoint_file)
 
       el <- as.numeric(difftime(Sys.time(), t_start, units = "mins"))
       cat(sprintf("  Batch %d/%d: products %d-%d (%.0f%%) | %.1f min\n",
@@ -397,11 +422,14 @@ estimate_all_fixed_sigma <- function(cfg, ncores = NULL, prepared_dt = NULL) {
     #  want fewer, larger batches to minimize checkpoint I/O.
     # --------------------------------------------------------------
     checkpoint_file <- paste0(run_record_base(cfg), "_fs_checkpoint.rds")
-    batch_size <- max(ncores * 4L, 50L)
+    batch_size <- if (one_batch) n_products else max(ncores * 4L, 50L)
     n_batches <- ceiling(n_products / batch_size)
+    rows_of <- dt[, .(i = list(.I)), by = good]; rows_of <- stats::setNames(rows_of$i, as.character(rows_of$good))   # patch 0181
 
     results_list <- list()
     start_batch <- 1L
+    cfg_stamp <- list(config = cfg_stamp, batch_size = batch_size)   # patch 0181: the checkpoint counts in batches, whose size depends on the cores
+    if (one_batch && file.exists(checkpoint_file)) { cat("  A checkpoint of an earlier run is in the output folder; this pass starts afresh.\n"); file.remove(checkpoint_file) }
     if (file.exists(checkpoint_file)) {
       ckpt <- readRDS(checkpoint_file)
       .fs_checkpoint_resume_guard(ckpt, cfg_stamp, checkpoint_file)
@@ -426,16 +454,20 @@ estimate_all_fixed_sigma <- function(cfg, ncores = NULL, prepared_dt = NULL) {
       # empties on the worker, so a NULL in the batch can only mean a lost
       # worker, and stop on it (assert_forked_results(), R/utils_general.R)
       # instead of filing the products under "no estimates".
-      batch_res <- mclapply(batch_products, function(g) {
-        r <- estimate_product_fixed_sigma(g, dt_by_product[[g]], cfg)
+      # (patch 0181) one fork per worker, each with its own share of the products, dealt by size
+      hands <- deal_products(size_of[batch_products], ncores)
+      batch_res <- mclapply(hands, function(hand) lapply(hand, function(g) {
+        r <- estimate_product_fixed_sigma(g, dt[rows_of[[g]]], cfg)
         if (is.null(r)) structure(list(product = g), class = "te_no_estimates") else r
-      }, mc.cores = ncores)
+      }), mc.cores = length(hands))
+      assert_forked_results(batch_res, vapply(hands, function(h) sprintf("%s and %d more", h[1L], length(h) - 1L), character(1)), what = "Stage 2 worker (its products)")
+      batch_res <- unlist(batch_res, recursive = FALSE)[match(batch_products, unlist(hands))]   # back in the products' order
       assert_forked_results(batch_res, batch_products, what = "Stage 2 product batch")
       batch_res <- lapply(batch_res, function(r) if (inherits(r, "te_no_estimates")) NULL else r)
       results_list <- c(results_list, batch_res)
 
-      saveRDS(list(results = results_list, next_batch = b + 1L,
-                   cfg_stamp = cfg_stamp), checkpoint_file)
+      if (!one_batch) saveRDS(list(results = results_list, next_batch = b + 1L,
+                                   cfg_stamp = cfg_stamp), checkpoint_file)
 
       el <- as.numeric(difftime(Sys.time(), t_start, units = "mins"))
       cat(sprintf("  Batch %d/%d: products %d-%d (%.0f%%) | %.1f min\n",

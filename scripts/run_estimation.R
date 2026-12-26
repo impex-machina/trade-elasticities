@@ -127,7 +127,7 @@ cat(sprintf("  Stage-2 trim: %s\n", if (is.null(opts[["stage2_trim"]])) "v2" els
 cat(sprintf("  Stage-2 sigma update: %s%s%s\n", opts$stage2_sigma_update_mode,   # patch 0152
             if (identical(opts$stage2_sigma_update_mode, "import")) sprintf(" (passes: %d, scope: %s, floor 1.02, cap = --stage1-sigma-cap)", as.integer(opts$stage2_sigma_update_passes), opts$stage2_sigma_update_scope) else "",
             if (identical(opts$stage2_sigma_update_mode, "import") && !is.null(opts$stage2_sigma_target) && opts$stage2_sigma_target != "cell")   # patch 0179
-              sprintf(" | target: %s", if (opts$stage2_sigma_target == "level") "one sigma for every cell" else sprintf("one sigma per good, weight n / (n + %g) against the level", opts$stage2_sigma_product_k))
+              sprintf(" | target: %s", if (opts$stage2_sigma_target == "level") paste0("one sigma for every cell", if (identical(opts$stage2_sigma_publish, "product")) sprintf("; published: one per good, weight n / (n + %g) against the level (patch 0181)", opts$stage2_sigma_product_k) else "") else sprintf("one sigma per good, weight n / (n + %g) against the level", opts$stage2_sigma_product_k))
             else if (identical(opts$stage2_sigma_update_mode, "import") && !is.null(opts$stage2_sigma_shrink_b) && is.finite(opts$stage2_sigma_shrink_b) && opts$stage2_sigma_shrink_b > 0)
               sprintf(" | shrink: B = %.3f (half-window), b_full = %.3f", opts$stage2_sigma_shrink_b, 2 * opts$stage2_sigma_shrink_b / (1 + opts$stage2_sigma_shrink_b))
             else if (identical(opts$stage2_sigma_update_mode, "import")) " | shrink: off" else ""))   # patch 0154/0155
@@ -851,7 +851,7 @@ if (should_run("2b", opts, paths)) {
       # (patch 0179) --stage2-sigma-target: 'level' and 'product' set one sigma for every cell, or one per good, in place
       # of a shrunk sigma per cell (sigma_targets() in R/sigma_update.R); --stage2-sigma-shrink is then not read.
       su_target <- if (is.null(opts$stage2_sigma_target)) "cell" else opts$stage2_sigma_target
-      su_k <- if (is.null(opts$stage2_sigma_product_k)) NA_real_ else as.numeric(opts$stage2_sigma_product_k)
+      su_k <- if (is.null(opts$stage2_sigma_product_k) || su_target != "product") NA_real_ else as.numeric(opts$stage2_sigma_product_k)
       if (su_target != "cell") su_b <- NA_real_
       su_pulled <- is.finite(su_b) || su_target != "cell"   # the cells' sigmas are pulled toward something: the level is the fallback
       prefix_country <- run_record_base(config_2b)
@@ -1160,6 +1160,17 @@ if (should_run("2b", opts, paths)) {
                   sprintf(" | updated_import %s | updated_import_shrunk %s | updated_level %s%s", format(ssc$updated_import, big.mark = ","),
                           format(ssc$updated_import_shrunk, big.mark = ","), format(ssc$updated_level, big.mark = ","),
                           if (ssc$updated_product > 0L) sprintf(" | updated_product %s", format(ssc$updated_product, big.mark = ",")) else "") else ""))   # patch 0179
+    # (patch 0181) --stage2-sigma-publish product: every gamma above was estimated at one sigma; the table takes one per
+    # product from the run's own profile (R/sigma_update.R apply_sigma_track(), the step scripts/apply_sigma_track.R makes on a
+    # finished run). The table before it stays on disk, for a run that continues this one's refreshes.
+    if (identical(opts$stage2_sigma_publish, "product") && !is.null(sigma_updated_cells) && nrow(sigma_updated_cells)) {
+      saveRDS(finalize_saved_output(country_results), paste0(out_base_country, "_fixed_sigma_level.rds"))
+      sp_k <- as.numeric(opts$stage2_sigma_product_k); tr <- apply_sigma_track(country_results, prof, target = "product", product_k = sp_k); country_results <- tr$table
+      fwrite(sigma_track_record(prof, tr, "product", product_k = sp_k, run_log = rbindlist(su_log), gammas = basename(country_file)), paste0(out_base_country, "_sigma_track.csv"))
+      fwrite(tr$by_good, paste0(out_base_country, "_sigma_by_product.csv"))
+      cat(sprintf("  published sigma: one per good from the run's profile, weight n / (n + %g) of its own (%s goods; 10th, 50th and 90th percentile %s; the passes ran at %.3f); the table before the step: %s_fixed_sigma_level.rds\n",
+                  sp_k, format(nrow(tr$by_good), big.mark = ","), paste(sprintf("%.2f", stats::quantile(tr$by_good$sigma, c(0.1, 0.5, 0.9))), collapse = " / "), tr$level, out_base_country))
+    }
     saveRDS(finalize_saved_output(country_results), country_file)
     # (patch 0163) the config the FINAL Stage-2b pass ran under: after the sigma
     # update its sigma_V default is the level sigma and, under scope 2a2b, its

@@ -695,7 +695,7 @@ refresh_continuation_open <- function(dir, cbase, rbase, cap, tol, scope = "2a2b
     stop(sprintf("--stage2b-refresh-from: refresh %d of the earlier run ran %s the sticky lookup and this run's flags give it %s (--stage2-gamma-v-refresh-sticky, --stage2-gamma-v-refresh-sticky-from): continue only a run whose lookup rule matches",
                  bad_s[1L], if (isTRUE(had_s[bad_s[1L]])) "with" else "without", if (want_s[bad_s[1L]]) "on" else "off"), call. = FALSE)
   files <- c(update = f(cbase, "_fixed_sigma_prerefresh1.rds"), prev_k = f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", K)),
-             after_k = f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", K + 1L)), final = f(cbase, "_fixed_sigma.rds"),
+             after_k = f(cbase, sprintf("_fixed_sigma_prerefresh%d.rds", K + 1L)), final = { lv <- f(cbase, "_fixed_sigma_level.rds"); if (file.exists(lv)) lv else f(cbase, "_fixed_sigma.rds") },   # patch 0181: the passes' own table, where the published one took the products' sigma
              profile = f(cbase, "_sigma_update_pass1.csv"), passes = f(cbase, "_sigma_update_passes.csv"),
              stage1 = f(cbase, "_feenstra_sigma.rds"), stage2a = f(rbase, "_fixed_sigma.rds"), stage2a_rerun = f(rbase, "_fixed_sigma_sigmaupd1.rds"))
   # a damped or sticky history is replayed from the tables before refreshes S - 1 .. K (refresh_replay_first())

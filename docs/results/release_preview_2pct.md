@@ -1,12 +1,12 @@
 # The two ways to release, product by product (patch 0179)
 
-Published `stage2b`; (a) the new moments in all of Stage 2, `..\te_p0179\way_a.rds`; (b) the published gammas beside the new sigma, `..\te_p0179\way_b.rds`. 25 products; rev 0ea976f, 2026-12-25 00:26:58 EST. Definitions: the header of `analysis/release_preview.R`.
+Published `stage2b`; (a) the new moments in all of Stage 2, `..\te_p0179\way_a.rds`; (b) the published gammas beside the new sigma, `..\te_p0179\way_b.rds`. 25 products; rev 6686141, 2026-12-26 10:44:30 EST. Definitions: the header of `analysis/release_preview.R`.
 
-| | sigma, median product (range) | gamma, new / published | rank with published | opt_tariff, new / published | rank with published | imputed rows | of trade |
+| | sigma, median product (range) | gamma, new / published | rank with published | opt_tariff, new / published | rank with published | imputed rows | of total trade |
 |---|---|---|---|---|---|---|---|
-| published | 2.68 (2.49 to 2.83) | | | | | 25.5% | 1.2% |
-| (a) | 3.53 (2.45 to 4.99) | 0.97 | 0.97 | 0.84 | 0.93 | 45.6% | 5.3% |
-| (b) | 3.53 (2.45 to 4.99) | 1.00 | 1.00 | 0.99 | 1.00 | 25.5% | 1.2% |
+| published | 2.68 (2.49 to 2.83) | | | | | 25.5% | 0.1% |
+| (a) | 3.53 (2.45 to 4.99) | 0.97 | 0.97 | 0.84 | 0.93 | 45.6% | 0.6% |
+| (b) | 3.53 (2.45 to 4.99) | 1.00 | 1.00 | 0.99 | 1.00 | 25.5% | 0.1% |
 
 | HS4 | | cells | sigma: published | (a) | (b) | gamma: published, (b) | (a) | opt_tariff: published | (a) | (b) |
 |---|---|---|---|---|---|---|---|---|---|---|

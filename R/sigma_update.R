@@ -193,11 +193,15 @@ sigma_update_import <- function(cfg, prepared_dt, gamma_table, floor = 1.02, cei
                                                    good = as.character(good), gamma)]
   goods <- as.character(unique(prepared_dt$good))
   ncores <- max(1L, min(as.integer(ncores), length(goods)))
+  size_of <- prepared_dt[, .N, by = good]; size_of <- stats::setNames(size_of$N, as.character(size_of$good))   # patch 0181: dealt by size, as Stage 2's passes
   if (ncores == 1L) {
     res <- lapply(goods, function(g) .sigma_update_one_good(g, prepared_dt[good == g], gt[good == g], cfg, floor, ceiling))
   } else if (.Platform$OS.type != "windows") {
-    res <- parallel::mclapply(goods, function(g) .sigma_update_one_good(g, prepared_dt[good == g], gt[good == g], cfg, floor, ceiling),
-                              mc.cores = ncores)
+    hands <- deal_products(size_of[goods], ncores)
+    res <- parallel::mclapply(hands, function(hand) lapply(hand, function(g) .sigma_update_one_good(g, prepared_dt[good == g], gt[good == g], cfg, floor, ceiling)),
+                              mc.cores = length(hands))
+    assert_forked_results(res, vapply(hands, function(h) sprintf("%s and %d more", h[1L], length(h) - 1L), character(1)), what = "sigma profile (a worker's goods)")
+    res <- unlist(res, recursive = FALSE)[match(goods, unlist(hands))]
     assert_forked_results(res, goods, what = "sigma profile (good)")
   } else {
     tmp_dir <- file.path(tempdir(), "het_sigma_update"); dir.create(tmp_dir, showWarnings = FALSE, recursive = TRUE)
@@ -208,10 +212,13 @@ sigma_update_import <- function(cfg, prepared_dt, gamma_table, floor = 1.02, cei
     parallel::clusterExport(cl, varlist = c("cfg", "tmp_dir", "su_floor", "su_ceiling"), envir = environment())
     cpp_dir <- if (exists(".resolve_cpp_dir", mode = "function")) .resolve_cpp_dir() else normalizePath(file.path(getwd(), "src"), mustWork = FALSE)
     stage2_psock_provision(cl, cpp_dir, worker_fns = c(stage2_worker_fns, "sigma_profile_import", ".sigma_profile_closed", ".sigma_update_one_good"), env = environment())
-    res <- parallel::parLapply(cl, goods, function(g) {
+    by_size <- goods[order(-size_of[goods], goods)]
+    one_good <- function(g) {
       sl <- readRDS(file.path(tmp_dir, paste0(g, ".rds")))
       .sigma_update_one_good(g, sl$dt, sl$gt, cfg, su_floor, su_ceiling)
-    })
+    }
+    environment(one_good) <- globalenv()   # patch 0181: not this one, which holds the panel
+    res <- parallel::clusterApplyLB(cl, by_size, one_good)[match(goods, by_size)]
   }
   out <- data.table::rbindlist(res)
   if (!nrow(out)) return(.sigma_update_one_good("none", prepared_dt[0], gt[0], cfg, floor, ceiling))
@@ -290,4 +297,20 @@ apply_sigma_track <- function(tab, prof, shrink_b = NULL, target = "cell", produ
   data.table::set(t, j = "sigma_source", value = src)
   ot <- recompute_opt_tariff(t)
   list(table = t, level = level, b_full = b, cells = unique(t[, .(importer, good, sigma, sigma_gamma, sigma_source)]), tariff = ot, by_good = if (is.null(tg)) NULL else tg$by_good)
+}
+
+#' (patch 0181) The record of apply_sigma_track(): one row in the columns of the runner's _sigma_update_passes.csv, which
+#' analysis/gate_release.R takes as --update-log. Written by scripts/apply_sigma_track.R and by --stage2-sigma-publish product.
+#' @param prof the profile the sigmas come from; @param r what apply_sigma_track() returned; @param target,product_k,shrink_b
+#'   as given to it; @param run_log the sigma run's own pass log, or NULL; @param gammas the table's file name.
+sigma_track_record <- function(prof, r, target, product_k = NA_real_, shrink_b = NULL, run_log = NULL, gammas = NA_character_) {
+  p <- data.table::as.data.table(prof); ok <- p$status == "ok"; own <- target == "product"
+  sp <- if (own) stats::quantile(r$by_good$sigma, c(0.1, 0.5, 0.9), names = FALSE) else rep(NA_real_, 3L)
+  of <- function(k) if (!is.null(run_log) && k %in% names(run_log)) run_log[[k]][nrow(run_log)] else NA
+  data.table::data.table(update_pass = 1L, cells_profiled = nrow(p), cells_updated = sum(ok), at_floor = sum(p$status == "floor"), at_cap = sum(p$status == "ceiling"),
+                         sigma_median_before = stats::median(p$sigma_before), sigma_median_after = stats::median(p$sigma[ok]),
+                         shrink_b_half = if (target != "cell") NA_real_ else if (is.null(shrink_b)) as.numeric(of("shrink_b_half")) else shrink_b, shrink_b_full = r$b_full,
+                         level_sigma = r$level, unprofiled = "level", moment_window = of("moment_window"), gamma_v_passes = of("gamma_v_passes"), sigma_target = target, sigma_product_k = product_k,
+                         products_own = if (own) nrow(r$by_good) else NA_integer_, product_weight_p50 = if (own) stats::median(r$by_good$weight) else NA_real_,
+                         product_sigma_p10 = sp[1], product_sigma_p50 = sp[2], product_sigma_p90 = sp[3], track = TRUE, gammas = gammas)
 }
