@@ -114,8 +114,8 @@ contrast: the analogous check on Eq. (11) closes with its printed error
 term ($+q\varepsilon/(\sigma-1)$) as-is.
 
 Verified 2026-07-26 against the typeset PDF
-(`docs/methodology/soderbery_2018.pdf`, pp. 5 and 7, read from 300 DPI
-renders): Eq. (5) prints $+\tilde\varepsilon_{jt}$, Eq. (6) prints
+(`soderbery_2018.pdf`, see [`reference_papers.md`](reference_papers.md),
+pp. 5 and 7, read from 300 DPI renders): Eq. (5) prints $+\tilde\varepsilon_{jt}$, Eq. (6) prints
 $+q_{jt}$, and Eq. (10) ends $+u_{jt}$ with $u_{jt}$ defined with the
 positive sign. With all three as printed, the coefficient-implied error
 derived above stands: the printed sign of $u_{jt}$ is inconsistent with

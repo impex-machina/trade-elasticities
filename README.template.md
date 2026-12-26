@@ -175,7 +175,7 @@ trade-elasticities/
 │   ├── derived/       # published outputs (downloaded from HF; gitignored)
 │   └── manifest.csv   # the {{manifest_n_files}} published data files, with SHA-256 checksums
 ├── docs/methodology/  # methodology write-up + three-pillar evidence base
-├── inst/              # Grant & Soderbery (2024) reference PDF
+├── inst/              # one-off verification scripts, kept for the record
 ├── results/           # generated summary JSONs feeding the README build
 ├── renv.lock          # pinned package versions
 ├── README.template.md # README source; do not edit README.md directly
@@ -293,9 +293,16 @@ Trade data is from the CEPII BACI database. Any errors are our own.
   international prices. *American Economic Review*, 84(1), 157–177.
 - Soderbery, A. (2018). Trade elasticities, heterogeneity, and optimal
   tariffs. *Journal of International Economics*, 114, 44–62.
+  [doi:10.1016/j.jinteco.2018.04.008](https://doi.org/10.1016/j.jinteco.2018.04.008)
 - Grant, M. & Soderbery, A. (2024). Heteroskedastic supply and demand
   estimation: analysis and testing. *Journal of International Economics*,
-  150, 103817. (See `inst/grant_soderbery_2024_heteroskedastic_estimation.pdf`.)
+  150, 103817.
+  [doi:10.1016/j.jinteco.2023.103817](https://doi.org/10.1016/j.jinteco.2023.103817)
 - Gaulier, G. & Zignago, S. (2010). BACI: International Trade Database at
   the Product-Level. CEPII Working Paper N°2010-23.
 - CEPII BACI World Trade Database, HS92 V202601.
+
+The PDFs of Soderbery (2018) and of Grant and Soderbery (2024) are not
+redistributed here;
+[`docs/methodology/reference_papers.md`](docs/methodology/reference_papers.md)
+says which versions the code is checked against.

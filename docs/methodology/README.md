@@ -42,6 +42,8 @@ The combined contents are the paper's evidence base. Three pillars:
 - `stata_port_deviations.md` — the ledger of every deliberate departure from
   the Grant & Soderbery Stata code.
 - `validation_section_draft.md` — the draft validation section of the paper.
+- `reference_papers.md` — the two papers the pipeline follows: links to the
+  published articles, and which copies the notes here cite.
 
 These documents describe the pipeline's structure and the choices in it.
 They were re-homed from the pre-refactor working directory during the
@@ -237,9 +239,10 @@ archival at
 `s3://trade-elast-baci-hs92-v202601-hs4/refactored_run_20260519/validation/`.
 The local canonical copies live in this repository (`docs/methodology/`
 for the evidence docs, `validation/` for the scripts). The S3 mirror is
-for archival and for external readers who reach the bucket without the
-repo. Pillar 1 (BACI HS4 empirical core) is not a standalone file in the
-mirror; its production output lives at
+for archival only: the bucket is private. It also holds the PDFs of the two
+reference papers ([`reference_papers.md`](reference_papers.md)). Pillar 1
+(BACI HS4 empirical core) is not a standalone file in the mirror; its
+production output lives at
 `refactored_run_20260519/stage1/baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds`
 and is summarized inline in `stage1_README.md`.
 
@@ -267,7 +270,9 @@ Post-submission updates (e.g., responses to reviewer comments, additional
 robustness checks) are added under `docs/methodology/supplementary/`
 rather than by editing the frozen documents.
 
-*Last updated: 2026-10-15 (patch 0116): Pillar 3 described as the shipped
+*Last updated: 2026-12-26 (patch 0184): the PDFs of the two reference papers
+moved from the repository to the private S3 bucket (`reference_papers.md`).
+Earlier — 2026-10-15 (patch 0116): Pillar 3 described as the shipped
 sandwich form across five regimes (it still read "penalized Gauss-Newton …
 four regimes"), the Stage-1 bootstrap benchmark and five methodology
 documents added to the index. Earlier — 2026-09-21 (patch 0053): headline numbers removed from this
