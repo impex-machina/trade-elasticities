@@ -1416,7 +1416,8 @@ periods, and sits mostly in thin cells that carry little trade weight.
 -0.001$ falls in $(-0.01, +0.03)$, so the all-value totals — the model's own
 definition, costless to carry — become the default at the next Stage-2
 session that happens for another reason; there is no session for this
-alone. The flip is queued in `docs/next_session_queue.md`.
+alone. v0.11.0 overtook it: with the export moment on values (next section) the
+exporter total enters nothing.
 
 ### The export moment on values: `--stage2-export-moment {share|value}` (patch 0110, design fixed before the numbers)
 

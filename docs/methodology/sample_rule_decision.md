@@ -126,12 +126,13 @@ BACI, every importer included.
 
 The decision not to ship a trim stands, for another reason: a threshold trades
 error against variance and nothing says where to stop.
-`--stage1-moment-window 3` (patch 0175) takes the error out without one; whether
-Stage 1 changes is open (`docs/next_session_queue.md`, (e)). Until it is
-settled the draft paragraph below should not be used as it stands: its sentence
-that the rule "removes identifying price variance rather than a distinct
-population of mismeasured observations" is not supported, and the dataset card
-has withdrawn it.
+`--stage1-moment-window 3` (patch 0175) takes the error out without one, but on
+BACI it made Stage 1's prior less reliable (0.50 against 0.74). So Stage 1 stays
+as it is, and only Stage 2 uses the new moments, since v0.16.0
+(`docs/next_session_queue.md`, (e), steps 5 and 12). The draft paragraph below
+should not be used as it stands: its sentence that the rule "removes identifying
+price variance rather than a distinct population of mismeasured observations" is
+not supported, and the dataset card has withdrawn it.
 
 ## What was built and kept
 
