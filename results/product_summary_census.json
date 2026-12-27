@@ -3,9 +3,13 @@
     "stage2b": "data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
     "table": "data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv",
     "products": 1240,
-    "git_rev": "048147e",
-    "timestamp": "2026-12-26 14:11:20 EST",
+    "git_rev": "792f5c3",
+    "timestamp": "2026-12-27 17:36:59 EST",
     "minutes": 0.3,
+    "reproducibility_carried_from": {
+      "timestamp": "2026-12-26 14:11:20 EST",
+      "git_rev": "048147e"
+    },
     "sigma_by_product": "baci_hs92_v202601_elast_country_hs4_sigma_by_product.csv"
   },
   "reading": "publish",

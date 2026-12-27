@@ -3,7 +3,7 @@
   "n_trim_flagged": 36204,
   "n_importers": 233,
   "n_exporters": 233,
-  "n_sigma": 232240,
+  "n_sigma": 1240,
   "sigma_median": 3.46423239383005,
   "sigma_q25": 3.15443947169846,
   "sigma_q75": 3.89728432378263,
