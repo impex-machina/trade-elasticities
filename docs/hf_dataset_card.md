@@ -431,7 +431,7 @@ and switching would have moved the fallback σ only from 2.473 to 2.486.
 > the two summary files (`…_summary.txt` / `.rds`): v0.16.0's gave the number of importer × product cells as the
 > number of "unique sigma" (232,240; σ has 1,240 values, one per product). The other files are those of v0.16.0.
 > How the elasticities behave in the table: `docs/results/elasticities_census_v0161.md`.
-> Data revision: `<fill>`. **v0.16.0 remains available pinned at revision
+> Data revision: `cdbb3f3ba50c7490e53759a3b42f602e0b375eef`. **v0.16.0 remains available pinned at revision
 > `0486ccd87c49c9bc27b2448e1e14ab265396430d`.**
 >
 > **v0.16.0 (2026-12-26).** Stage 2 estimated again on the v0.15.0 Stage-1 table, from moments that carry
