@@ -177,9 +177,9 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   }
   # (patch 0138) since v0.11.2 the manifest also lists Parquet copies: write them
   # with the release's own tool (which checks each copy against its source)
-  # where nanoparquet is installed; elsewhere (CI restores renv.lock, which does
-  # not carry it) drop those rows from this scratch copy of the manifest, so
-  # master.R's completeness check covers the files this run can stage
+  # where nanoparquet is installed (renv.lock pins it since 2026-10-25); elsewhere
+  # drop those rows from this scratch copy of the manifest, so master.R's
+  # completeness check covers the files this run can stage
   pq_rows <- grepl("\\.parquet$", man$local_path)
   if (any(pq_rows)) {
     if (requireNamespace("nanoparquet", quietly = TRUE)) {

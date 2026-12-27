@@ -214,8 +214,8 @@ outputs (use the [Quick start](#quick-start-figure-reproducer)).
 <summary><b>System requirements</b></summary>
 
 - **R** 4.5 or newer (tested on R 4.6.0 local, R 4.5.3 on the production
-  AMI). Package versions are pinned in `renv.lock`; `renv::restore()`
-  reproduces them.
+  AMI). Package versions are pinned in `renv.lock`, together with the dated
+  CRAN snapshots they come from; `renv::restore()` reproduces them.
 - **A C++ toolchain** is required to build `Rcpp` and a few other packages
   from source if no binary is available: Rtools on Windows, `build-essential`
   on Debian/Ubuntu, Xcode command-line tools on macOS.

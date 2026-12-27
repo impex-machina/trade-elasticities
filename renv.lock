@@ -4,7 +4,11 @@
     "Repositories": [
       {
         "Name": "CRAN",
-        "URL": "https://packagemanager.posit.co/cran/latest"
+        "URL": "https://packagemanager.posit.co/cran/2026-05-01"
+      },
+      {
+        "Name": "CRAN_nanoparquet",
+        "URL": "https://packagemanager.posit.co/cran/2026-10-25"
       }
     ]
   },

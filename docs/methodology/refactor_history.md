@@ -248,6 +248,18 @@ environment with `renv::restore()`. The R version itself is not pinned by the
 lockfile; the README declares the tested range (R 4.6.0 local / R 4.5.3
 production; works on R 4.5+).
 
+`renv.lock` also names where the packages come from: two dated snapshots of CRAN
+on Posit Package Manager (since patch 0186). On 2026-05-01 every pinned version
+except nanoparquet's was CRAN's current one; nanoparquet 0.5.2 comes from the
+snapshot of 2026-10-25. Before, the lockfile named the newest CRAN, and in
+December 2026 that went wrong: when a pinned version is no longer the newest one,
+`renv` 1.2.2 (the pinned version) reads what the package needs from its newest
+version (fixed in `renv` 1.2.3). The newest `haven` no longer needs `readr`, so
+`haven` 2.5.5 was installed beside `readr` instead of after it, which could fail;
+and `rlang` 1.3.0 and `S7` 1.0.1 replaced the pinned 1.2.0 and 0.2.2. The GitHub
+test run now restores from the same snapshots and stops if an installed version is
+not the pinned one.
+
 Discipline for changing dependencies:
 
 - **Adding a package:** install it locally, use it in code, run
@@ -258,6 +270,9 @@ Discipline for changing dependencies:
 - **Updating a package:** install the new version, run the test suite and the
   validation harnesses, `renv::snapshot()`, and commit the lockfile only if the
   tests pass.
+- **Snapshot dates:** every pinned version must be CRAN's current one on a date in
+  `renv.lock`. If a new or updated package is newer than both dates, first add a
+  repository with a later date to `renv.lock` and restart R.
 - **Removing a package:** delete its uses from code first, then snapshot. (The
   optional `arrow` parquet fast-path in `validation/validate_liml.R` was removed
   this way at N+11 rather than carried as a heavyweight lockfile entry for a

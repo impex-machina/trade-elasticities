@@ -9,11 +9,10 @@ on:
 
 jobs:
   testthat:
-    runs-on: ubuntu-latest
+    # A fixed image: ubuntu-latest moves to a new Ubuntu every two years, and the
+    # pinned package versions may not build there.
+    runs-on: ubuntu-26.04
     env:
-      # renv restores into the project library; GitHub Actions has no
-      # interactive prompts.
-      RENV_CONFIG_REPOS_OVERRIDE: https://cloud.r-project.org
       R_KEEP_PKG_SOURCE: yes
 
     steps:
@@ -24,7 +23,9 @@ jobs:
         uses: r-lib/actions/setup-r@v2
         with:
           r-version: "4.6.0"
-          use-public-rspm: true
+          # false: packages come from the dated snapshots that renv.lock names.
+          # true would replace them with the newest CRAN (patch 0186).
+          use-public-rspm: false
 
       - name: Install system dependencies
         run: |
@@ -36,6 +37,25 @@ jobs:
 
       - name: Restore renv environment
         uses: r-lib/actions/setup-renv@v2
+
+      - name: Check that the installed packages are the pinned versions
+        # renv::restore() can install other versions than renv.lock pins and
+        # still succeed (patch 0186).
+        run: |
+          lock <- jsonlite::read_json("renv.lock")$Packages
+          pinned <- vapply(lock, function(p) p$Version, "")
+          installed <- vapply(names(pinned), function(p) {
+            v <- suppressWarnings(packageDescription(p, fields = "Version"))
+            if (is.na(v)) "not installed" else v
+          }, "")
+          other <- pinned != installed
+          if (any(other)) {
+            stop("not as pinned in renv.lock: ",
+                 paste0(names(pinned)[other], " ", pinned[other], " (",
+                        installed[other], ")", collapse = ", "))
+          }
+          cat("all", length(pinned), "packages are the versions pinned in renv.lock\n")
+        shell: Rscript {0}
 
       - name: Show session info
         run: |
