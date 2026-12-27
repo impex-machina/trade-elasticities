@@ -2,8 +2,8 @@
 
 Stage 1 follows Grant and Soderbery (2024), Stage 2 follows Soderbery (2018), and
 the notes in this folder cite equations and pages of both. Their PDFs are not in
-this repository, because they are not ours to distribute (patch 0184,
-2026-12-26). Read them at the publisher:
+this repository, nor in any earlier version of it, because they are not ours to
+distribute (patches 0184 and 0185, 2026-12-26). Read them at the publisher:
 
 - Soderbery, A. (2018). Trade elasticities, heterogeneity, and optimal tariffs.
   *Journal of International Economics*, 114, 44–62.

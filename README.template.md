@@ -182,6 +182,10 @@ trade-elasticities/
 └── README.md          # GENERATED from README.template.md + results/*.json
 ```
 
+Results and notes written before patch 0185 quote commit hashes from before the
+history was rewritten; [`docs/commit_map.md`](docs/commit_map.md) says why and
+translates them.
+
 ## Methodology
 
 For the full methodology and the three-pillar evidence base, see
