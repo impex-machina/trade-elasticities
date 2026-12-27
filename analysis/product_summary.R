@@ -11,6 +11,10 @@
 #   n_cells, n_rows, n_rows_estimated   published (importer, good) cells, rows,
 #                                       directly estimated rows
 #   trade                               sum of avg_trade over published rows
+#   substitution_elasticity             (since v0.16.1, patch 0188) the product's sigma, under the name of
+#                                       the main table's column; for a table with one sigma per product
+#   supply_elasticity_median            (since v0.16.1) 1 / gamma_median. A product has no one demand
+#                                       elasticity: that depends on the exporter's share of the market
 #   gamma_median                        median gamma over directly estimated rows
 #   opt_tariff_median                   median over cells of the cell's opt_tariff
 #   opt_tariff_total_median             (since v0.11.3) the same for opt_tariff_total
@@ -114,6 +118,11 @@ product_summary <- function(s2b, by_product = NULL) {
     }
   }
   out <- Reduce(function(a, b) merge(a, b, by = "good", all.x = TRUE), Filter(Negate(is.null), list(out, gs, os, ts, ss)))
+  # (patch 0188) the elasticities under plain names, first: gamma is an inverse, and sigma_median is a median of nothing
+  # where every importer of a product has the same sigma
+  if (has_src && any(x$sigma_source %in% "updated_product")) out[, substitution_elasticity := sigma_median]
+  out[, supply_elasticity_median := 1 / gamma_median]
+  data.table::setcolorder(out, intersect(c("good", "substitution_elasticity", "supply_elasticity_median", "opt_tariff_median", "opt_tariff_total_median", "sigma_median", "gamma_median"), names(out)))
   data.table::setorder(out, good)
   out[]
 }

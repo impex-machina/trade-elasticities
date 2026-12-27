@@ -32,6 +32,10 @@
 # does not print it). Those four fields are then the only provenance fields
 # allowed to change; every other section must come out identical.
 #
+# (patch 0188) For release v0.16.1 the summary counts the sigmas a table holds
+# (one per product since v0.16.0; it said "unique sigma (imp x good)" and counted
+# the cells) and opens its statistics with the elasticities under plain names.
+#
 # Usage (repo root):
 #   Rscript scripts/rebuild_stage2b_summary.R [--table PATH] [--summary PATH] [--passes PATH] [--write PREFIX]
 #     --table PATH     the Stage-2b table; default: the manifest's
@@ -98,7 +102,7 @@ defaults_from_passes <- function(passes) {
 untouched_sections_differ <- function(old, new, free = character(0)) {
   keys <- c("performance", "quality", "failures")
   g_old <- old$global; g_new <- new$global
-  g_new <- g_new[setdiff(names(g_new), c("n_estimated", "n_imputed", "gamma_median_estimated"))]
+  g_new <- g_new[setdiff(names(g_new), c("n_estimated", "n_imputed", "gamma_median_estimated", "n_sigma", "elasticities"))]   # the last two: patch 0188
   bad <- keys[!vapply(keys, function(k) isTRUE(all.equal(old[[k]], new[[k]], check.attributes = FALSE)), TRUE)]
   po <- old$provenance; pn <- new$provenance
   if (length(free)) { po <- po[setdiff(names(po), free)]; pn <- pn[setdiff(names(pn), free)] }
@@ -116,6 +120,9 @@ compare_lines <- function(old, new) {
     c("  of which directly estimated", "-", f(new$global$n_estimated)),
     c("  of which Tier 3 at the prior", "-", f(new$global$n_imputed)),
     c("gamma median, directly estimated rows", "-", f(new$global$gamma_median_estimated)),
+    c("values of sigma", f(old$global$n_sigma), f(new$global$n_sigma)),   # patch 0188
+    c("demand elasticity, median over rows", f(old$global$elasticities$demand_elasticity$median), f(new$global$elasticities$demand_elasticity$median)),
+    c("supply elasticity, median over rows", f(old$global$elasticities$supply_elasticity$median), f(new$global$elasticities$supply_elasticity$median)),
     c("Table 2 World: obs", f(w_old$obs), f(w_new$obs)),
     c("Table 2 World: gamma median", f(w_old$gamma_median), f(w_new$gamma_median)),
     c("Table 2 World: gamma MAD", f(w_old$gamma_mad), f(w_new$gamma_mad)),

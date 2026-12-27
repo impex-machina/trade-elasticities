@@ -76,7 +76,7 @@ Stated forthrightly:
   identification artifact, not an interior estimate.
 - **§9. Standard errors: conditional on σ, with a robustness screen.** `gamma_se`
   is computed with σ held fixed at the value γ is estimated at — since v0.16.0 one
-  common number (`sigma_gamma`), from v0.12.0 to v0.15.0 the cell's σ from Stage 2,
+  common number (`sigma_used_for_gamma`), from v0.12.0 to v0.15.0 the cell's σ from Stage 2,
   through v0.11.4 the Stage 1 σ with a global-median fallback — so it is conditional
   on σ. Only
   {{format_pct(req(r$stage2b$se_status, "ok"), req(r$stage2b$se_status, "total"))}} of rows carry a clean cell-specific SE: {{format_pct(req(r$stage2b$se_status, "tier3_prior"), req(r$stage2b$se_status, "total"))}} are rows
@@ -130,4 +130,4 @@ Stated forthrightly:
   reshape the cross-exporter second moments that identify σ and ω, and
   contribute to differences from Soderbery independently of the estimator
   and period.{{gvr_settle_section(r$stage2b, SETTLE, DAMP, STICKY)}}
-- **§13. Since v0.16.0: moments without the one-off error, a ridge to match, and one σ per product.** {{moments_record_text(MWC, r$stage2b)}} {{ridge_record_text(r$stage2b, SHRINK)}} {{sigma_product_record_text(SPC, r$stage2b)}}{{sigma_order_record(SORD, SSHK)}} {{release_truth_record(KTR)}}
+- **§13. Since v0.16.0: moments without the one-off error, a ridge to match, and one σ per product.** {{moments_record_text(MWC, r$stage2b)}} {{ridge_record_text(r$stage2b, SHRINK)}} {{sigma_product_record_text(SPC, r$stage2b)}}{{elasticities_record(ELC)}}{{sigma_order_record(SORD, SSHK)}} {{release_truth_record(KTR)}}

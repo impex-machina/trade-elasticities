@@ -168,6 +168,11 @@ stage2_summary_cfg <- function(cfg, stage_cfg = NULL) {
 }
 
 
+#' How many sigmas a Stage-2b table holds: one per product where every importer of a product has the same one (since
+#' v0.16.0), else one per importer x product cell. (patch 0188) Through 0187 the summary counted the cells either way
+#' and called them "unique sigma".
+n_sigma_values <- function(dt) if (dt[, uniqueN(sigma), by = good][, all(V1 == 1L)]) uniqueN(dt$good) else nrow(unique(dt[, .(importer, good)]))
+
 #' Build the full estimation summary.
 #'
 #' @param results data.table of final (Step 2) results.
@@ -269,7 +274,7 @@ build_summary <- function(results, cfg, step1_results = NULL, scope = NULL) {
     n_products     = uniqueN(dt$good),
     n_importers    = uniqueN(dt$importer),
     n_exporters    = uniqueN(dt$exporter),
-    n_sigma        = nrow(unique(dt[, .(importer, good)])),
+    n_sigma        = n_sigma_values(dt),   # patch 0188: one per product where the table has that; the importer x product cells before
     n_gamma        = nrow(dt),
     sigma_median   = median(dt$sigma),
     sigma_mean     = mean(dt$sigma),
@@ -288,6 +293,8 @@ build_summary <- function(results, cfg, step1_results = NULL, scope = NULL) {
     n_imputed         = nrow(dt) - nrow(est),            # patch 0147: Tier 3 at the prior
     gamma_median_estimated = if (nrow(est)) median(est$gamma) else NA_real_   # patch 0147
   )
+  for (k in intersect(c("substitution_elasticity", "demand_elasticity", "supply_elasticity"), names(dt)))   # patch 0188
+    global$elasticities[[k]] <- as.list(stats::setNames(quantile(dt[[k]], c(0.5, 0.25, 0.75), names = FALSE, na.rm = TRUE), c("median", "q25", "q75")))
   # Trim bounds
   if (!is.null(meta) && !is.null(meta$trim_bounds)) {
     global$trim <- meta$trim_bounds
@@ -486,14 +493,29 @@ write_summary_text <- function(summary, filepath) {
   a("  Products:             %d", glob$n_products)
   a("  Importers:            %d", glob$n_importers)
   a("  Exporters:            %d", glob$n_exporters)
-  a("  Unique sigma (imp x good): %s", format(glob$n_sigma, big.mark = ","))
-  a("  Unique gamma (imp x exp x good): %s", format(glob$n_gamma, big.mark = ","))
+  by_product <- isTRUE(glob$n_sigma == glob$n_products)   # patch 0188: which number varies by what
+  a("  Values of sigma:      %s (one per %s)", format(glob$n_sigma, big.mark = ","), if (by_product) "product, the same for every importer and exporter" else "importer x product")
+  a("  Rows with a gamma:    %s (importer x exporter x product)", format(glob$n_gamma, big.mark = ","))
   a("")
-  a("  Sigma (elasticity of substitution):")
+  if (length(glob$elasticities)) {   # patch 0188: the results under plain names, before the model's parameters
+    what <- c(substitution_elasticity = "between a product's exporters: sigma", demand_elasticity = "what an exporter faces: sigma - (sigma - 1) x import_share", supply_elasticity = "what an importer faces: 1 / gamma")
+    per <- c(substitution_elasticity = if (by_product) "product" else "importer x product", demand_elasticity = "importer x exporter x product", supply_elasticity = "importer x exporter x product")
+    a("  Elasticities: by how many percent a quantity changes when a price changes by 1%%, over rows")
+    for (k in names(glob$elasticities)) {
+      e <- glob$elasticities[[k]]
+      a("    %-24s Median=%.3f  IQR=[%.3f, %.3f]  one per %s", k, e$median, e$q25, e$q75, per[[k]])
+      a("    %-24s %s", "", what[[k]])
+    }
+    a("    Within a product the demand elasticity differs only because the exporters' market")
+    a("    shares do; nothing on the demand side is estimated by pair.")
+    a("")
+  }
+  a("  Sigma, the model's parameter (= substitution_elasticity), over rows:")
   a("    Median=%.3f  Mean=%.3f  SD=%.3f  IQR=[%.3f, %.3f]",
     glob$sigma_median, glob$sigma_mean, glob$sigma_sd, glob$sigma_q25, glob$sigma_q75)
   a("")
-  a("  Gamma (inverse export supply elasticity), all published rows:")
+  a("  Gamma, the model's parameter (= 1 / supply_elasticity): by how many percent an exporter's price")
+  a("  rises when the importer buys 1%% more from it; all published rows:")
   a("    Median=%.3f  Mean=%.3f  SD=%.3f  MAD=%.3f  IQR=[%.3f, %.3f]",
     glob$gamma_median, glob$gamma_mean, glob$gamma_sd, glob$gamma_mad,
     glob$gamma_q25, glob$gamma_q75)
@@ -516,6 +538,10 @@ write_summary_text <- function(summary, filepath) {
   het_rows <- identical(summary$heterogeneity_rows, "estimated")   # patch 0147
   a(if (het_rows) "PER-IMPORTER SUMMARY (cf. Soderbery Table 2; directly estimated rows)" else "PER-IMPORTER SUMMARY (cf. Soderbery Table 2)")
   dash()
+  if (by_product) {   # patch 0188
+    a("  Sigma is one number per product: an importer's sigma columns describe the")
+    a("  products it imports, not a preference of its own.")
+  }
   a("  %-20s %7s %8s %8s %8s %8s %8s %8s",
     "Importer", "Obs", "sig_mn", "sig_md", "sig_MAD", "gam_mn", "gam_md", "gam_MAD")
   a("  %-20s %7s %8s %8s %8s %8s %8s %8s",

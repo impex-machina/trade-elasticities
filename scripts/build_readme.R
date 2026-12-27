@@ -969,7 +969,7 @@ sigma_row_text <- function(s2b, spc, ktr, ce, uv) {
   rp <- if (is.null(spc)) "" else sprintf(" One value per product is what reproduces: solved separately on 1995\u20132009 and on 2010\u20132024 the products' \u03c3 correlate at %s (95%% interval %s to %s, %d products), and between two halves of the importers at %s, while what a cell adds to its product does not carry over to the other period (`docs/results/%s.md`).",
                                           .r2(as.numeric(spc$data$reproduce$spearman)), .r2(as.numeric(spc$data$reproduce$lo)), .r2(as.numeric(spc$data$reproduce$hi)), as.integer(spc$data$reproduce$products), .r2(as.numeric(spc$data$across_importers)), spc$key)
   kt <- if (is.null(ktr)) "" else sprintf(" At known truth, with errors of BACI's kind, the products' \u03c3 correlates with the true one at %s and is off by %s in ln(\u03c3 \u2212 1) at the median product (`docs/results/known_truth_release.md`).", .r2(ktr_mean(ktr, "products_sigma_r")), .r2(ktr_mean(ktr, "products_sigma_error")))
-  sprintf(paste0("Import-demand (substitution) elasticity of the product, **the same for every importer** since v0.16.0 (through v0.15.0 each importer \u00d7 product cell had its own, shrunk toward one number). Each cell's \u03c3 is solved from the import block (Eq. (10)) of the Stage-2 objective at the estimated \u03b3 (`sigma_update`); the product's is the median of its n solutions in ln(\u03c3 \u2212 1), ",
+  sprintf(paste0("Import-demand (substitution) elasticity of the product, **the same for every importer** since v0.16.0 (through v0.15.0 each importer \u00d7 product cell had its own, shrunk toward one number) and, as in the model, for every exporter: the model's \u03c3, also in `substitution_elasticity`. Each cell's \u03c3 is solved from the import block (Eq. (10)) of the Stage-2 objective at the estimated \u03b3 (`sigma_update`); the product's is the median of its n solutions in ln(\u03c3 \u2212 1), ",
                  "moved toward the common level %s by the weight K / (n + K) with K = %s, which leaves the median product %s of its own value. Across products \u03c3 runs from %s at the 10th percentile to %s at the median and %s at the 90th.%s%s Its level depends on the unit-value rule of the panel it is solved on, which drops changes with \\|\u0394 ln p\\| \u2265 2: %s. %s"),
           L, su_num(s2b, "product_k", 1L), .pc0(su_field(s2b, "product_weight_p50")), su_num(s2b, "product_sigma_p10", 2L), su_num(s2b, "product_sigma_p50", 2L), su_num(s2b, "product_sigma_p90", 2L), rp, kt, uv_threshold_text(uv),
           if (is.null(r[["sigma_order_census"]])) sigma_meaning_sentence(ce) else "It goes only weakly with outside measures of how easily buyers switch between origins: a loose guide to substitution, not a ranking (Known limitations).")
@@ -982,6 +982,25 @@ cells_at_cap_phrase <- function(s2b) {
 sigma_se_columns_text <- function(s2b) {
   if (!isTRUE(n_robust(s2b) == 0)) stop("README: some row has sigma_robust TRUE; the row on gamma_se_total says that none has", call. = FALSE)
   "They need a standard error of \u03c3, which Stage 1 gives and Stage 2's own solution does not. So since v0.12.0 the three numbers are `NA` on every row, and `sigma_robust` is `FALSE` on the estimated cells and `NA` on those imputed throughout. `gamma_se` is the standard error to read."
+}
+# (patch 0188) the elasticities under plain names: what each is, and how it behaves in the shipped table (ec: elasticities_census)
+demand_row_text <- function(ec) {
+  z <- if (is.null(ec)) "" else sprintf(" At the median row it is %s below \u03c3%s; weighted by trade its median is %s against %s for \u03c3, because most trade comes from large suppliers (`docs/results/%s.md`).",
+                                         .share_text(req(ec$data$rows, "gap_p50")), stale_note(ec), .r2(as.numeric(req(ec$data$trade, "demand_p50"))), .r2(as.numeric(req(ec$data$trade, "substitution_p50"))), ec$key)
+  paste0("Since v0.16.1. **The demand elasticity the row's exporter faces** in the row's market: by how many percent the importer buys less from it when its price rises by 1%, the other exporters' prices and the importer's spending on imports of the product given. It is `sigma - (sigma - 1) * import_share`: close to \u03c3 for a small supplier, close to 1 for one that supplies nearly everything. ",
+         "Nothing in it is estimated for the pair: within a product the rows differ only because the shares do, so a difference between two exporters is a difference in market share.", z, " It has no standard error, because the published \u03c3 has none.")
+}
+supply_row_text <- function(ec) {
+  z <- if (is.null(ec)) "" else sprintf(" Its median over the rows is %s%s, from %s at the 10th percentile to %s at the 90th.", .r2(as.numeric(req(ec$data$rows, "supply_p50"))), stale_note(ec), .r2(as.numeric(req(ec$data$rows, "supply_p10"))), .r2(as.numeric(req(ec$data$rows, "supply_p90"))))
+  m <- if (is.null(ec)) "" else sprintf(" (the mean of this column over the rows is %s, 1 / the mean of `gamma` %s)", .r2(as.numeric(req(ec$data$rows, "supply_mean"))), .r2(as.numeric(req(ec$data$rows, "supply_of_mean_gamma"))))
+  paste0("Since v0.16.1. **The supply elasticity the row's importer faces** from the row's exporter: by how many percent the exporter ships more to it when its price rises by 1%, the exporter's costs given. It is `1 / gamma`, whatever the exporter's market share and whatever it ships to other importers", ".", z,
+         " It holds what `gamma` holds: the pair's estimate, mostly pulled toward the product's value, or that value itself (`tier` 3), and no guide to how one exporter of a product differs from another (Known limitations). Use medians: an average depends on whether this or `gamma` is averaged", m, ". `gamma_se` is the standard error of `gamma`; for an interval here, invert the ends of that one.")
+}
+.share_text <- function(v) { v <- 100 * as.numeric(v); if (v < 0.01) "less than 0.01%" else if (v < 1) sprintf("%.2f%%", v) else sprintf("%.1f%%", v) }
+elasticities_record <- function(ec) {
+  z <- if (is.null(ec)) "" else sprintf(" Of the variance of its logarithm over the published rows %s lies between products, where \u03c3 differs, and %s within them, where only the shares do; in %s of rows, with %s of trade, one exporter supplies half of the market or more, and the median elasticity it faces is %s (`docs/results/%s.md`)%s.",
+                                         format_prop_pct(1 - as.numeric(req(ec$data, "within"))), format_prop_pct(as.numeric(req(ec$data, "within"))), format_prop_pct(as.numeric(req(ec$data$large, "share_rows"))), format_prop_pct(as.numeric(req(ec$data$large, "share_trade"))), .r2(as.numeric(req(ec$data$large, "demand_p50"))), ec$key, stale_note(ec))
+  paste0(" The demand elasticity a single exporter faces, `demand_elasticity` (since v0.16.1), is \u03c3 \u2212 (\u03c3 \u2212 1) \u00d7 its share of the importer's imports of the product: the model's demand equation at that share, with nothing estimated for the pair.", z)
 }
 sigma_source_text <- function(s2b) {
   one_sigma_per_product(s2b); n <- su_field(s2b, "n_product"); d <- su_field(s2b, "denominator"); l <- su_field(s2b, "n_level")
@@ -1020,8 +1039,8 @@ product_table_text <- function(ps, pw, spc, s2b) {
                    pc(g$gap_median), pc(g$gap_p90), pc(o$gap_median), pc(o$gap_p90))
   }
   sprintf(paste0("\n\n### The product-level table\n\n",
-                 "`data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv` has one row per HS4 product (%s), built from the table above by `analysis/product_summary.R`: `sigma_median` (the product's \u03c3), `sigma_cells` and `sigma_weight` (how many importers it rests on, and the weight of their value against the common level), ",
-                 "`gamma_median` (the median \u03b3 over directly estimated rows), `opt_tariff_median` and `opt_tariff_total_median` (the medians over the product's cells), and the counts `n_cells`, `n_rows`, `n_rows_estimated` and `trade` (the sum of `avg_trade`). It is the level the estimates support (Known limitations).%s ",
+                 "`data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv` has one row per HS4 product (%s), built from the table above by `analysis/product_summary.R`: `substitution_elasticity` (the product's \u03c3, also in `sigma_median`), `sigma_cells` and `sigma_weight` (how many importers it rests on, and the weight of their value against the common level), ",
+                 "`gamma_median` (the median \u03b3 over directly estimated rows) and `supply_elasticity_median` (1 / that), `opt_tariff_median` and `opt_tariff_total_median` (the medians over the product's cells), and the counts `n_cells`, `n_rows`, `n_rows_estimated` and `trade` (the sum of `avg_trade`). It has no demand elasticity, because that depends on the exporter's share of the market. It is the level the estimates support (Known limitations).%s ",
                  "Read `good` as character. The table carries no intervals: resampling its importers would leave the product prior, a product's main source of uncertainty, untouched and give far too narrow ones."),
           format_int(as.integer(req(req(ps, "meta"), "products"))), ind)
 }
@@ -1116,11 +1135,12 @@ render_env$su_num <- su_num; render_env$su_pct <- su_pct   # patch 0158: the sig
 render_env$se_total_scope <- se_total_scope   # patch 0163
 for (.f in c("uv_threshold_phrase", "uv_threshold_detail", "gvr_settle_clause", "gvr_settle_section"))   # patch 0168; 0171: the settling clause and the record's section
   assign(.f, get(.f), envir = render_env)
-for (.f in c("overview_sigma_text", "release_truth_overview", "release_truth_support", "sigma_meaning_sentence", "sigma_outside_text", "sigma_order_record", "second_update_sentence", "uv_threshold_text", "sigma_row_text", "cells_at_cap_phrase",
+for (.f in c("overview_sigma_text", "release_truth_overview", "release_truth_support", "sigma_meaning_sentence", "sigma_outside_text", "sigma_order_record", "second_update_sentence", "uv_threshold_text", "sigma_row_text", "demand_row_text", "supply_row_text", "elasticities_record", "cells_at_cap_phrase",
              "sigma_se_columns_text", "sigma_source_text", "imputed_sentence", "tariff_total_sentence", "gamma_v_resid_text", "product_table_text",
              "truth_order_sentence", "within_reliability_sentence", "within_short", "truth_within_sentence", "moments_record_text", "ridge_record_text", "sigma_product_record_text", "release_truth_record"))   # patch 0182
   assign(.f, get(.f), envir = render_env)
 render_env$trim_cells_text <- trim_cells_text; render_env$shrink_wt_text <- shrink_wt_text   # patch 0183
+render_env$ELC <- pick_census_opt("elasticities_census")                # patch 0188: the elasticities under plain names; NULL until committed
 render_env$TRIMC <- pick_census_opt("tail_trim_census")                 # patch 0183: what the tail trim does to a cell; NULL until committed
 render_env$KTU <- r[["known_truth_sigma_second_update"]]                # patch 0182: sigma solved once or twice
 render_env$SORD <- r[["sigma_order_census"]]; render_env$SSHK <- r[["known_truth_shock_variances"]]   # patch 0182: the products' order against outside measures

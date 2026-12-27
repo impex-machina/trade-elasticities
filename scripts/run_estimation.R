@@ -1159,6 +1159,10 @@ if (should_run("2b", opts, paths)) {
                   sprintf(" | updated_import %s | updated_import_shrunk %s | updated_level %s%s", format(ssc$updated_import, big.mark = ","),
                           format(ssc$updated_import_shrunk, big.mark = ","), format(ssc$updated_level, big.mark = ","),
                           if (ssc$updated_product > 0L) sprintf(" | updated_product %s", format(ssc$updated_product, big.mark = ",")) else "") else ""))   # patch 0179
+    # (patch 0188) the elasticities under plain names: substitution (sigma), the demand each exporter faces (sigma and its
+    # share of the importer's imports over the run's years), the supply each importer faces (1 / gamma). The step below
+    # sets another sigma and takes them along (apply_sigma_track()), so the table before it is still that of a run without it.
+    country_results <- attach_elasticities(country_results, import_shares(raw_cache))
     # (patch 0181) --stage2-sigma-publish product: every gamma above was estimated at one sigma; the table takes one per
     # product from the run's own profile (R/sigma_update.R apply_sigma_track(), the step scripts/apply_sigma_track.R makes on a
     # finished run). The table before it stays on disk, for a run that continues this one's refreshes.
@@ -1170,6 +1174,9 @@ if (should_run("2b", opts, paths)) {
       cat(sprintf("  published sigma: one per good from the run's profile, weight n / (n + %g) of its own (%s goods; 10th, 50th and 90th percentile %s; the passes ran at %.3f); the table before the step: %s_fixed_sigma_level.rds\n",
                   sp_k, format(nrow(tr$by_good), big.mark = ","), paste(sprintf("%.2f", stats::quantile(tr$by_good$sigma, c(0.1, 0.5, 0.9))), collapse = " / "), tr$level, out_base_country))
     }
+    cat(sprintf("  elasticities, medians over rows: substitution (sigma) %.3f | demand an exporter faces %.3f | supply an importer faces (1 / gamma) %.3f; %s rows without an import share\n",
+                median(country_results$substitution_elasticity, na.rm = TRUE), median(country_results$demand_elasticity, na.rm = TRUE), median(country_results$supply_elasticity, na.rm = TRUE),
+                format(sum(is.na(country_results$import_share)), big.mark = ",")))
     saveRDS(finalize_saved_output(country_results), country_file)
     # (patch 0163) the config the FINAL Stage-2b pass ran under: after the sigma
     # update its sigma_V default is the level sigma and, under scope 2a2b, its

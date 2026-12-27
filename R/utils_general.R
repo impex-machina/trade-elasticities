@@ -16,6 +16,8 @@
 #'   finalize_saved_output(x, sort_cols)           — strip volatile attrs + canonical sort for saveRDS
 #'   cell_failure(reason)                          — lightweight cell-level failure indicator
 #'   optimal_tariff(gamma, sigma, trade_values)    — trade-weighted optimal tariff
+#'   import_shares(flows)                          — each exporter's share of a market's imports of a product (patch 0188)
+#'   attach_elasticities(dt, shares)               — substitution, demand and supply elasticity under plain names (patch 0188)
 #'   stage2_convergence_census(dt)                 — optimizer vs imputed convergence codes (patch 0116)
 #'   year_window(dt, minyear, maxyear, col)        — rows inside a year window (patch 0119)
 #'   assert_forked_results(res, labels, what)      — stop on lost / errored forked-worker results (patch 0150)
@@ -356,6 +358,56 @@ recompute_opt_tariff <- function(dt) {
     n_above_gmax_after  = sum(after$ot > after$gmax + 1e-9, na.rm = TRUE),
     median_before = median(before$ot, na.rm = TRUE),
     median_after  = median(after$ot, na.rm = TRUE)))
+}
+
+
+#' Each exporter's share of an importer's imports of a product (patch 0188).
+#' @param flows the trade data the estimation starts from (prepare_raw_data()): importer, exporter, good and `cusval`,
+#'   one row per year or one per pair.
+#' @return data.table(importer, exporter, good (integers), value, import_share): the value summed over the years, and its
+#'   share in the importer's total for the product. The shares of a market add up to 1.
+import_shares <- function(flows) {
+  f <- data.table::as.data.table(flows)
+  miss <- setdiff(c("importer", "exporter", "good", "cusval"), names(f))
+  if (length(miss)) stop("import_shares(): missing columns: ", paste(miss, collapse = ", "))
+  f <- f[, .(value = sum(cusval, na.rm = TRUE)), by = .(importer, exporter, good)]
+  for (k in c("importer", "exporter", "good")) data.table::set(f, j = k, value = as.integer(as.character(f[[k]])))
+  f[, import_share := value / sum(value), by = .(importer, good)]
+  f[]
+}
+
+#' The elasticities of a Stage-2b table under plain names (patch 0188).
+#'
+#' sigma and gamma are the model's parameters, and neither says by itself what a pair faces: sigma is one number per
+#' product, and gamma is an inverse, the larger the less elastic the supply. A column that ends in `_elasticity` is read
+#' the same way everywhere: by how many percent a quantity changes when a price changes by 1%, as a positive number.
+#'
+#'   substitution_elasticity  between the exporters of a product: sigma. One per product.
+#'   demand_elasticity        what exporter V faces in importer I's market: sigma - (sigma - 1) * s, with s V's share of
+#'                            I's imports of the product and I's spending on them given (Soderbery 2018, Eqs. (1)-(2)):
+#'                            near sigma for a small supplier, near 1 for one that supplies nearly everything.
+#'   supply_elasticity        what importer I faces from exporter V: 1 / gamma (Eq. (3)).
+#'
+#' Nothing is estimated here. Within a product demand_elasticity differs because the shares do, and for no other reason;
+#' supply_elasticity holds what gamma holds (docs/methodology/stage2_country.md, "The elasticities by pair").
+#'
+#' @param dt a Stage-2b table with importer, exporter, good, sigma and gamma.
+#' @param shares import_shares() of the data behind it; NULL keeps the table's own import_share, for a new sigma.
+#' @return a copy that starts with the pair and product, these three, opt_tariff and import_share. NA: demand for a pair
+#'   `shares` does not have, supply where gamma is missing.
+attach_elasticities <- function(dt, shares = NULL) {
+  need <- c("importer", "exporter", "good", "sigma", "gamma", if (is.null(shares)) "import_share"); miss <- setdiff(need, names(dt))
+  if (length(miss)) stop("attach_elasticities(): missing columns: ", paste(miss, collapse = ", "))
+  x <- data.table::copy(data.table::as.data.table(dt)); int <- function(v) as.integer(as.character(v))
+  if (!is.null(shares)) {
+    k <- data.table::data.table(importer = int(x$importer), exporter = int(x$exporter), good = int(x$good))
+    data.table::set(x, j = "import_share", value = shares[k, on = c("importer", "exporter", "good"), mult = "first"]$import_share)
+  }
+  data.table::set(x, j = "substitution_elasticity", value = as.numeric(x$sigma))
+  data.table::set(x, j = "demand_elasticity", value = x$sigma - (x$sigma - 1) * x$import_share)
+  data.table::set(x, j = "supply_elasticity", value = ifelse(x$gamma > 0, 1 / x$gamma, NA_real_))
+  data.table::setcolorder(x, intersect(c("importer", "exporter", "good", "substitution_elasticity", "demand_elasticity", "supply_elasticity", "opt_tariff", "import_share"), names(x)))
+  x[]
 }
 
 

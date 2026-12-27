@@ -266,7 +266,8 @@ sigma_target_of <- function(good, tg) {
 #' track"). A run on annual x three-year products (--stage2-moment-window 3 --stage2-sigma-only) solves sigma without it.
 #' Every cell of `tab` takes that run's sigma: the shrunk value where its profile has a minimum, the level everywhere
 #' else. The gammas, their standard errors and tiers do not change; opt_tariff, opt_tariff_all and opt_tariff_total are
-#' recomputed at the new sigma (recompute_opt_tariff()). The sigma a row's gamma was estimated at stays in `sigma_gamma`.
+#' recomputed at the new sigma (recompute_opt_tariff()), and so are the elasticities where the table has them (patch 0188).
+#' The sigma a row's gamma was estimated at stays in `sigma_used_for_gamma` (`sigma_gamma` in v0.16.0).
 #' @param tab a published Stage-2b table; @param prof the sigma run's <prefix>_sigma_update_pass1.csv.
 #' @param shrink_b half-window reliability B; NULL takes the run's own shrunk sigma and level.
 #' @param target,product_k (patch 0179) "level" or "product" in place of a sigma per cell: sigma_targets().
@@ -286,7 +287,8 @@ apply_sigma_track <- function(tab, prof, shrink_b = NULL, target = "cell", produ
     d <- log(p$sigma[ok] - 1) - L; if (any(d != 0)) b <- sum(d * (log(s[ok] - 1) - L)) / sum(d^2)
   } else { b <- 2 * shrink_b / (1 + shrink_b); level <- 1 + exp(L); s <- ifelse(ok, 1 + exp(L + b * (log(p$sigma - 1) - L)), level) }
   m <- match(kt, kp); hit <- !is.na(m) & ok[m]; hit[is.na(hit)] <- FALSE
-  data.table::set(t, j = "sigma_gamma", value = as.numeric(t$sigma))
+  if ("sigma_gamma" %in% names(t)) data.table::set(t, j = "sigma_gamma", value = NULL)   # patch 0188: the column's name in v0.16.0
+  data.table::set(t, j = "sigma_used_for_gamma", value = as.numeric(t$sigma))
   data.table::set(t, j = "sigma_update", value = ifelse(hit, p$sigma[m], NA_real_))
   if (is.null(tg)) {
     data.table::set(t, j = "sigma", value = ifelse(hit, s[m], level))
@@ -296,9 +298,10 @@ apply_sigma_track <- function(tab, prof, shrink_b = NULL, target = "cell", produ
   }
   data.table::set(t, j = "sigma_source", value = src)
   ot <- recompute_opt_tariff(t)
+  if (all(c("demand_elasticity", "import_share") %in% names(t))) t <- attach_elasticities(t)   # patch 0188: they go with the published sigma
   bg <- if (is.null(tg)) NULL else data.table::copy(tg$by_good)
   if (!is.null(bg)) { gt <- unique(as.character(t$good)); i <- match(as.integer(bg$good), as.integer(gt)); bg[, good := ifelse(is.na(i), sprintf("%04d", as.integer(good)), gt[i])]; data.table::setorder(bg, good) }   # patch 0182: codes as in the table, "0101"
-  list(table = t, level = level, b_full = b, cells = unique(t[, .(importer, good, sigma, sigma_gamma, sigma_source)]), tariff = ot, by_good = bg)
+  list(table = t, level = level, b_full = b, cells = unique(t[, .(importer, good, sigma, sigma_used_for_gamma, sigma_source)]), tariff = ot, by_good = bg)
 }
 
 #' (patch 0181) The record of apply_sigma_track(): one row in the columns of the runner's _sigma_update_passes.csv, which

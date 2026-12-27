@@ -10,7 +10,7 @@
 # its own track".
 #
 # In the output table sigma, sigma_update, sigma_source and the three optimal
-# tariffs are new; sigma_gamma holds the sigma each row's gamma was estimated
+# tariffs are new; sigma_used_for_gamma holds the sigma each row's gamma was estimated
 # at; every other column is the input table's. apply_sigma_track() in
 # R/sigma_update.R does it.
 #

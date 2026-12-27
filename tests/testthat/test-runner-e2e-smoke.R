@@ -103,7 +103,16 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
                                 "obj_value", "tier", "avg_trade", "gamma_v_resid", "trim_reason", "sigma_source",
                                 "sigma_source_stage1", "sigma_update", "sigma_stage1",   # patch 0152/0154: the sigma update is the default since patch 0155
                                 "total_trade", "opt_tariff_total",   # patch 0139
-                                "sigma_gamma"))   # patch 0181
+                                "sigma_used_for_gamma",   # patch 0181
+                                "substitution_elasticity", "demand_elasticity", "supply_elasticity", "import_share"))   # patch 0188
+  expect_identical(names(s2b)[1:8], c("importer", "exporter", "good", "substitution_elasticity", "demand_elasticity", "supply_elasticity", "opt_tariff", "import_share"))
+  # (patch 0188) the elasticity of demand each exporter faces, at the published sigma and the exporter's share of the importer's imports
+  rcf <- data.table::as.data.table(readRDS(paste0(pre, "_country_hs4_raw_cache.rds"))); one <- s2b[c(1L, nrow(s2b))]; expect_false(anyNA(s2b$import_share))
+  for (i in 1:2) { m <- rcf[as.integer(importer) == as.integer(one$importer[i]) & as.integer(good) == as.integer(one$good[i])]; expect_equal(one$import_share[i], sum(m$cusval[as.integer(m$exporter) == as.integer(one$exporter[i])]) / sum(m$cusval)) }
+  expect_identical(s2b$substitution_elasticity, s2b$sigma); expect_equal(s2b$supply_elasticity, 1 / s2b$gamma); expect_equal(s2b$demand_elasticity, s2b$sigma - (s2b$sigma - 1) * s2b$import_share); expect_true(all(s2b[, sum(import_share), by = .(importer, good)]$V1 <= 1 + 1e-9))
+  expect_match(log, "elasticities, medians over rows: substitution (sigma) ", fixed = TRUE); expect_match(log, "; 0 rows without an import share", fixed = TRUE)
+  for (x in c(sprintf("  Values of sigma:      %d (one per product, the same for every importer and exporter)", data.table::uniqueN(s2b$good)), "what an exporter faces: sigma - (sigma - 1) x import_share", "what an importer faces: 1 / gamma", "Sigma is one number per product: an importer's sigma columns describe the")) expect_match(stxt, x, fixed = TRUE)
+  expect_false(grepl("Unique sigma", stxt, fixed = TRUE)); expect_equal(readRDS(f$s2b_sum)$global$elasticities$demand_elasticity$median, median(s2b[is.na(trim_reason)]$demand_elasticity))
   pub <- s2b[is.na(trim_reason)]
   # (patch 0139) the estimator writes total_trade and opt_tariff_total natively
   expect_true(all(c("total_trade", "opt_tariff_total") %in% names(s2b)))
@@ -123,7 +132,7 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   expect_true(all(s2b$sigma_source_stage1 %in% c("estimated", "fallback_no_estimate", "fallback_sigma_edge", "fallback_sigma_pole")))
   # (patch 0182) the default: one sigma per product, the same for all its importers, beside the one sigma the gammas are estimated at
   expect_true(all(s2b$sigma_source %in% c("updated_product", "updated_level"))); expect_gt(sum(s2b$sigma_source == "updated_product"), 0L)
-  expect_true(all(s2b[, data.table::uniqueN(sigma), by = good]$V1 == 1L)); expect_identical(data.table::uniqueN(s2b$sigma_gamma), 1L); expect_equal(s2b$sigma_gamma[1L], ulog$level_sigma[1L])
+  expect_true(all(s2b[, data.table::uniqueN(sigma), by = good]$V1 == 1L)); expect_identical(data.table::uniqueN(s2b$sigma_used_for_gamma), 1L); expect_equal(s2b$sigma_used_for_gamma[1L], ulog$level_sigma[1L])
   # every fallback row carries the one fallback sigma
   # under the shrunk update (patch 0154/0155) the one shared value is the level: fallback_* and updated_level rows carry it
   lvl <- pub[startsWith(sigma_source, "fallback_") | sigma_source == "updated_level", sigma]
@@ -211,7 +220,7 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   expect_equal(s2bj$sigma_provenance$n_fallback, sum(startsWith(pub$sigma_source, "fallback_")))   # patch 0155: an updated_* row is not a fallback
   expect_true(isTRUE(s2bj$sigma_update$present))                                                    # patch 0158: the update's block of the JSON
   expect_equal(s2bj$sigma_update$n_product, sum(pub$sigma_source == "updated_product")); expect_identical(s2bj$sigma_update$publish, "product"); expect_equal(s2bj$sigma_update$product_k, 5.3)   # patch 0182
-  expect_equal(s2bj$sigma_provenance$fallback_value, s2b$sigma_gamma[1L], tolerance = 1e-9)          # the one level, not the product with the most rows
+  expect_equal(s2bj$sigma_provenance$fallback_value, s2b$sigma_used_for_gamma[1L], tolerance = 1e-9)          # the one level, not the product with the most rows
   expect_equal(s2bj$imputed$n_rows, sum(!est_rows)); expect_equal(s2bj$imputed$trade_share, pub[, sum(total_trade[!est_rows]) / sum(total_trade)], tolerance = 1e-9)
   expect_true(is.finite(s2bj$sigma_update$level_sigma) && s2bj$sigma_update$cells_profiled > 0)
   # (patch 0168) the refreshes and the rules of the final pass reach the summary; (patch 0169) under the stop

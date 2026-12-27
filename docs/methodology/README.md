@@ -23,6 +23,13 @@ The combined contents are the paper's evidence base. Three pillars:
    the Stage-1 σ SEs are benchmarked separately by the exporter-cluster
    bootstrap (`bootstrap_se_summary.csv`, dated `bootstrap_se_cells_*.csv`)
 
+**Which number varies by what, and what it is called.** The substitution
+elasticity (σ) is one number per product; the demand elasticity an exporter faces
+and the supply elasticity an importer faces (1/γ) are by importer, exporter and
+product, the first through market shares alone. The table and the naming rule are
+in the repository README, "What each number is, and what it varies by"; the
+formulas in `stage2_country.md`, "The elasticities by pair".
+
 ## Methodology layer
 
 - `beyond_infinity_correction.md` — the v0.7.0 correction to the Feenstra
@@ -53,7 +60,7 @@ layout.
 | File | Coverage |
 |------|----------|
 | `stage1_liml.md` | Stage 1 (Grant-Soderbery 2024 HLIML): estimator, F-stat diagnostics, Stock-Yogo screening, status flags |
-| `stage2_country.md` | Stage 2b (country γ with fixed σ + shrinkage): output schema, σ provenance, SE status breakdown, downstream filtering policy |
+| `stage2_country.md` | Stage 2b (country γ with fixed σ + shrinkage): output schema, σ provenance, SE status breakdown, downstream filtering policy; the elasticities by pair |
 | `stage2_derivation.md` | Symbolic derivation of the residual Jacobian and Gauss-Newton variance formula used for γ standard errors |
 | `sigma_gamma_ridge.md` | σ–γ identification ridge diagnostic: IPW-weighted analysis on the LIML-only subsample |
 

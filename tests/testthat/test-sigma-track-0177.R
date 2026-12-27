@@ -29,14 +29,14 @@ test_that("apply_sigma_track(): the sigma run's sigma cell by cell, the level el
   L <- mean(log(c(3.2, 5) - 1)); b <- 0.255; sh <- function(s) 1 + exp(L + b * (log(s - 1) - L)); lev <- 1 + exp(L)
   # three cells profiled (one at the cap), the fourth not reached; importer and good as fread() would leave them
   prof <- data.table::data.table(importer = c(4L, 4L, 8L), good = c("101", "8703", "101"), sigma = c(3.2, 50, 5), status = c("ok", "ceiling", "ok"), sigma_shrunk = c(sh(3.2), lev, sh(5)))
-  r <- e$apply_sigma_track(t, prof); x <- r$table; cell <- function(i, g) unique(x[importer == i & good == g, .(sigma, sigma_update, sigma_source, sigma_gamma)])
+  r <- e$apply_sigma_track(t, prof); x <- r$table; cell <- function(i, g) unique(x[importer == i & good == g, .(sigma, sigma_update, sigma_source, sigma_used_for_gamma)])
   expect_identical(t, before)                                                                                   # the input is not touched
-  expect_equal(cell("4", "0101")$sigma, sh(3.2)); expect_equal(cell("4", "0101")$sigma_update, 3.2); expect_identical(cell("4", "0101")$sigma_source, "updated_import_shrunk"); expect_equal(cell("4", "0101")$sigma_gamma, 2.6)
+  expect_equal(cell("4", "0101")$sigma, sh(3.2)); expect_equal(cell("4", "0101")$sigma_update, 3.2); expect_identical(cell("4", "0101")$sigma_source, "updated_import_shrunk"); expect_equal(cell("4", "0101")$sigma_used_for_gamma, 2.6)
   expect_equal(cell("4", "8703")$sigma, lev); expect_true(is.na(cell("4", "8703")$sigma_update)); expect_identical(cell("4", "8703")$sigma_source, "updated_level")
   expect_identical(cell("8", "0101")$sigma_source, "updated_import_shrunk")                                     # a cell the first run could not update
   expect_equal(cell("8", "8703")$sigma, lev); expect_identical(cell("8", "8703")$sigma_source, "fallback_no_estimate")   # not reached: the level under its own label
   expect_equal(r$level, lev); expect_equal(r$b_full, b, tolerance = 1e-12)
-  same <- setdiff(names(t), c("sigma", "sigma_update", "sigma_source", "opt_tariff", "opt_tariff_all", "opt_tariff_total")); expect_identical(x[, ..same], t[, ..same]); expect_identical(setdiff(names(x), names(t)), "sigma_gamma")
+  same <- setdiff(names(t), c("sigma", "sigma_update", "sigma_source", "opt_tariff", "opt_tariff_all", "opt_tariff_total")); expect_identical(x[, ..same], t[, ..same]); expect_identical(setdiff(names(x), names(t)), "sigma_used_for_gamma")
   y <- x[importer == "4" & good == "0101"]; expect_equal(y$opt_tariff[1], e$optimal_tariff(y$gamma[1:3], sh(3.2), y$avg_trade[1:3])); expect_equal(y$opt_tariff_all[1], e$optimal_tariff(y$gamma, sh(3.2), y$avg_trade)); expect_equal(y$opt_tariff_total[1], e$optimal_tariff(y$gamma[1:3], sh(3.2), y$total_trade[1:3]))
   z <- e$apply_sigma_track(t, prof, shrink_b = 0); expect_equal(unique(z$table$sigma), lev)                     # B = 0: the level everywhere
   z <- e$apply_sigma_track(t, prof, shrink_b = 0.1); expect_equal(z$b_full, 0.2 / 1.1); expect_equal(unique(z$table[importer == "8" & good == "0101"]$sigma), 1 + exp(L + 0.2 / 1.1 * (log(4) - L)))
@@ -60,7 +60,7 @@ test_that("a run stops at its sigma with the full run's profile, and the script 
   sc <- function(...) .st_run(c(shQuote(file.path(root, "scripts/apply_sigma_track.R")), ...), td); o <- file.path(td, "track.rds")
   r <- sc("--table", shQuote(file.path(td, "pub")), "--sigma", shQuote(file.path(td, "only")), "--out", shQuote(o), "--md", shQuote(file.path(td, "track.md"))); expect_equal(r$status, 0L, info = r$out)
   a <- data.table::as.data.table(readRDS(f("pub", "_fixed_sigma.rds"))); b <- data.table::as.data.table(readRDS(f("full", "_fixed_sigma.rds"))); x <- data.table::as.data.table(readRDS(o))
-  expect_identical(x$gamma, a$gamma); expect_identical(x$sigma_gamma, a$sigma); cs <- function(t) unique(data.table::data.table(k = paste(t$importer, t$good), s = t$sigma)); m <- merge(cs(x), cs(b), by = "k"); expect_gt(nrow(m), 20L); expect_equal(m$s.x, m$s.y, tolerance = 1e-10)   # the full run's sigma
+  expect_identical(x$gamma, a$gamma); expect_identical(x$sigma_used_for_gamma, a$sigma); cs <- function(t) unique(data.table::data.table(k = paste(t$importer, t$good), s = t$sigma)); m <- merge(cs(x), cs(b), by = "k"); expect_gt(nrow(m), 20L); expect_equal(m$s.x, m$s.y, tolerance = 1e-10)   # the full run's sigma
   expect_match(r$out, "The gammas do not change.", fixed = TRUE); expect_match(paste(readLines(file.path(td, "track.md"), warn = FALSE), collapse = "\n"), sprintf("Level %.3f, shrinkage weight 0.255 (the sigma run's own)", lg$level_sigma), fixed = TRUE)
   expect_match(sc("--table", shQuote(o), "--sigma", shQuote(file.path(td, "only")), "--out", shQuote(o))$out, "--out is the input table"); one <- data.table::fread(f("only", "_sigma_update_pass1.csv")); dir.create(file.path(td, "one")); data.table::fwrite(one[good == one$good[1]], f("one", "_sigma_update_pass1.csv"))
   expect_match(sc("--table", shQuote(file.path(td, "pub")), "--sigma", shQuote(file.path(td, "one")), "--out", shQuote(o))$out, "pass --common-goods"); r1 <- sc("--table", shQuote(file.path(td, "pub")), "--sigma", shQuote(file.path(td, "one")), "--out", shQuote(o), "--common-goods"); expect_equal(r1$status, 0L, info = r1$out); expect_identical(data.table::uniqueN(readRDS(o)$good), 1L)

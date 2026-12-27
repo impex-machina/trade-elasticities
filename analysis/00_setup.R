@@ -340,7 +340,8 @@ stage2b_summary <- list(
   n_trim_flagged = nrow(stage2b_flagged),   # patch 0093
   n_importers  = data.table::uniqueN(stage2b_dt$importer),
   n_exporters  = data.table::uniqueN(stage2b_dt$exporter),
-  n_sigma      = nrow(unique(stage2b_dt[, .(importer, good)])),
+  # (patch 0188) the sigmas the table holds: one per product since v0.16.0, one per importer x product before
+  n_sigma      = if (stage2b_dt[, uniqueN(sigma), by = good][, all(V1 == 1L)]) uniqueN(stage2b_dt$good) else nrow(unique(stage2b_dt[, .(importer, good)])),
   sigma_median = median(stage2b_dt$sigma),
   sigma_q25    = as.numeric(quantile(stage2b_dt$sigma, 0.25)),
   sigma_q75    = as.numeric(quantile(stage2b_dt$sigma, 0.75)),
@@ -374,9 +375,10 @@ sigma_cap_value <- if ("sigma_capped" %in% names(stage1) && any(stage1$sigma_cap
 .sig_spikes <- stage2b_dt[sigma < sigma_cap_value - 1e-3, .N, by = sigma][order(-N)]
 sigma_fallback_value <- .sig_spikes$sigma[1]
 # (patch 0182) With one sigma per product (v0.16.0 on) the most common value is the product with the most rows. The one
-# level is then the sigma the passes ran at, in sigma_gamma, the same on every row.
-if (all(c("sigma_gamma", "sigma_source") %in% names(stage2b_dt)) && any(stage2b_dt$sigma_source %in% "updated_product") &&
-    data.table::uniqueN(stage2b_dt$sigma_gamma) == 1L) sigma_fallback_value <- stage2b_dt$sigma_gamma[1]
+# level is then the sigma the passes ran at, the same on every row, in sigma_used_for_gamma (patch 0188; sigma_gamma in v0.16.0).
+.sg_col <- intersect(c("sigma_used_for_gamma", "sigma_gamma"), names(stage2b_dt))
+if (length(.sg_col) && "sigma_source" %in% names(stage2b_dt) && any(stage2b_dt$sigma_source %in% "updated_product") &&
+    data.table::uniqueN(stage2b_dt[[.sg_col[1L]]]) == 1L) sigma_fallback_value <- stage2b_dt[[.sg_col[1L]]][1]
 stopifnot(sigma_fallback_value > 1, sigma_fallback_value < sigma_cap_value)
 # (patch 0121) n_fallback from the sigma_source column where the table has it
 # (v0.10.1+): the value spike also counts the rows of an ESTIMATED cell whose
@@ -402,7 +404,7 @@ rm(.sig_spikes, sigma_cap_value, sigma_fallback_value, .n_fb)
 .su_src <- if ("sigma_source" %in% names(stage2b_dt)) stage2b_dt$sigma_source else rep("estimated", nrow(stage2b_dt))
 .su_log <- file.path(DERIVED_S2B, "baci_hs92_v202601_elast_country_hs4_sigma_update_passes.csv")
 .su <- if (file.exists(.su_log)) { u <- data.table::fread(.su_log); as.list(u[which.max(u$update_pass), ]) } else list()
-.by_product <- "sigma_gamma" %in% names(stage2b_dt) && any(.su_src %in% "updated_product")   # patch 0182
+.by_product <- any(c("sigma_used_for_gamma", "sigma_gamma") %in% names(stage2b_dt)) && any(.su_src %in% "updated_product")   # patch 0182
 .tk_f <- file.path(DERIVED_S2B, "baci_hs92_v202601_elast_country_hs4_sigma_track.csv")        # the step that set the products' sigma
 .tk <- if (.by_product && file.exists(.tk_f)) { u <- data.table::fread(.tk_f); as.list(u[nrow(u), ]) } else list()
 if (.by_product && !length(.tk)) stop("the table carries one sigma per product: put the run's _sigma_track.csv beside it under data/derived/stage2b/")

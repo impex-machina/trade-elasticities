@@ -24,11 +24,247 @@ configs:
 <!--
   AUTHORITATIVE SOURCE (post-v0.4.1 audit): this repo copy is the source
   of truth for the HuggingFace dataset card. Edit it in the release
-  commit, then paste it wholesale to the hub at the release runbook's
-  card step. Do not draft changelog entries hub-side: hub-only edits are
-  what let this file fall four releases behind the live card
-  (v0.2.0 -> v0.4.1 changelogs existed only on the hub until this note).
+  commit; scripts/hf_tag_release.py --card pushes it to the hub. Do not
+  draft changelog entries hub-side: hub-only edits are what let this file
+  fall four releases behind the live card (v0.2.0 -> v0.4.1 changelogs
+  existed only on the hub until this note).
+  Order (patch 0188): what the numbers are, the columns, the files, loading;
+  then notes and corrections; then the releases, newest first.
 -->
+
+# Trade Elasticities -- BACI HS92 V202601
+
+Trade elasticities by HS4 product, importer and exporter, estimated from
+CEPII BACI bilateral trade data (1995–2024), following Soderbery (2018) and
+Grant & Soderbery (2024).
+
+This dataset holds the **published outputs** of the estimation pipeline.
+The code that produces them, full methodology, and replication
+instructions live in the GitHub repository:
+
+**https://github.com/impex-machina/trade-elasticities**
+
+## What each number is, and what it varies by
+
+The main table (`stage2b_country`) has one row per importer, exporter and
+product, but not every number in it differs from row to row. Its first columns
+are the pair, the product and these four:
+
+| Measure | Column | One value per | What it says |
+|---|---|---|---|
+| **Substitution elasticity**, σ | `substitution_elasticity` | **product** | How readily buyers switch between the exporters of a product when their prices change. The same number for every importer and every exporter. Often called the import-demand elasticity, but it is not what a single exporter faces: that is the next row. |
+| **Demand elasticity an exporter faces** | `demand_elasticity` | **importer × exporter × product** | By how many percent the importer buys less from this exporter when its price rises by 1%. It is σ − (σ − 1) × `import_share`, the exporter's share of the importer's imports of the product. Within a product it differs **only because the shares do**: nothing on the demand side is estimated for a pair. |
+| **Supply elasticity an importer faces**, 1/γ | `supply_elasticity` | **importer × exporter × product** | By how many percent this exporter ships more to the importer when the price it gets rises by 1%. Papers mostly report the inverse export supply elasticity instead: that is `gamma`. Estimated for the pair on 52.3% of rows, most of them pulled strongly toward the product's value; the other 47.7%, with 1.1% of trade, carry the product's value itself. |
+| **Optimal tariff** | `opt_tariff` | **importer × product** | What σ and the γ of the importer's exporters imply together. |
+
+**Who faces what.** Demand is the importer's own behavior: the exporter faces it,
+the importer does not. Supply is the exporter's own behavior: the importer faces
+it, the exporter does not.
+
+- *Demand* is made of σ and a market share, so it changes when the share does.
+  For a product from all its exporters together, an importer's demand has an
+  elasticity of 1. That is an assumption, not an estimate: the model fixes what
+  the importer spends on each imported product.
+- *Supply* is made of γ alone: one number for the whole period, whatever the
+  market share. The less elastic it is, the more market power the importer has:
+  buying less brings the price down, which is what the optimal tariff is built on.
+  For a product from all its exporters together, what an importer faces is in
+  `opt_tariff`, an average of their γ: 1 / `opt_tariff` can be read as that supply
+  elasticity. Here too there is an assumption: every pair has a supply curve of
+  its own, so what an exporter ships to one importer does not depend on what it
+  ships to the others.
+
+For a tariff the two assumptions mean this. Buyers who switch to other exporters
+(trade diversion) are in the model, through σ. Buyers who switch to home
+production, and exports redirected to third markets (trade deflection), are not.
+
+**How the columns are named.** The names keep the measures apart:
+
+- A name that ends in `_elasticity` is a result, and all three are read alike: by
+  how many percent a quantity changes when a price changes by 1%, as a positive
+  number.
+- `sigma` and `gamma` are the model's parameters, kept for its equations and for
+  code written for earlier releases. `sigma` is the substitution elasticity.
+  `gamma` is the *inverse* supply elasticity: by how many percent this exporter's
+  price rises when the importer buys 1% more from it. That is a response of the
+  price, not of the quantity, and it runs the other way: a large γ means that
+  supply hardly responds.
+- A name that begins with `sigma_` or `gamma_` is an ingredient or a diagnostic of
+  those two, never another elasticity to use.
+- A table without an `_elasticity` column (Stages 1 and 2a) holds ingredients only.
+  Its `sigma`, one per importer and product in the Stage-1 file, is where the
+  estimation starts, not a result.
+
+For one importer and one exporter use `demand_elasticity` and
+`supply_elasticity`. Read a difference in demand between two exporters of a
+product as a difference in market share, and do not read a difference in supply
+between them as information about those exporters (next paragraph). Soderbery
+(2018) has one σ per importer and product; here it is one per product, because
+what a single importer adds to it does not come back in other years. The
+`_elasticity` columns are new in v0.16.1; for an earlier release compute them
+from `sigma`, `gamma` and BACI.
+
+**What the estimates support.** Mainly comparisons between products. On
+synthetic data with known elasticities and with errors like BACI's, a product's
+σ, median γ and median `opt_tariff` correlate with the true ones at 0.87, 0.56
+and 0.77. Between the importers of a product γ and `opt_tariff` do so at 0.33
+and 0.24, and between the exporters of a market γ at 0.09: do not read the
+supply elasticity of a single exporter as information about that exporter. The
+repository's README has the limitations in full.
+
+## The columns of the main table
+
+Every column of `stage2b_country`, with the level at which it varies. **Keep the
+rows where `trim_reason` is missing**: the others were taken out of the results
+and are kept for the record only. The README of the repository has the long
+definitions.
+
+| Column | One value per | Meaning |
+|---|---|---|
+| `importer`, `exporter` | row (key) | Numeric country codes, as in BACI. |
+| `good` | row (key) | HS4 product code, text with leading zeros (`0302`). |
+| `substitution_elasticity` | product | The substitution elasticity between the exporters of the product. |
+| `demand_elasticity` | importer × exporter × product | The demand elasticity the exporter faces in this market, `sigma - (sigma - 1) * import_share`. No standard error. |
+| `supply_elasticity` | importer × exporter × product | The supply elasticity the importer faces from this exporter, `1 / gamma`. Use medians, not means, over rows. |
+| `import_share` | importer × exporter × product | The exporter's share of the importer's imports of the product, value summed over 1995–2024. |
+| `sigma` | product | The model's σ: the same number as `substitution_elasticity`. |
+| `gamma` | importer × exporter × product | The model's γ, the *inverse* supply elasticity (1 / `supply_elasticity`): by how many percent this exporter's price rises when the importer buys 1% more from it. The larger, the less supply responds. |
+| `gamma_se` | importer × exporter × product | The standard error of `gamma` (not of `supply_elasticity`), with σ held fixed; missing where `gamma` is the product's value or an extreme. |
+| `gamma_se_status` | importer × exporter × product | `ok`, or why there is no standard error. |
+| `gamma_shrink_wt` | importer × exporter × product | How much of `gamma` rests on the product's value: 0 none, 1 all; missing without a standard error. |
+| `tier` | importer × exporter × product | How `gamma` was obtained: 0 the market's reference exporter, 1 and 2 estimated, 3 set to the product's value. |
+| `gamma_exposure` | importer × exporter × product | Number of moment rows that involve this γ. |
+| `gamma_v_resid` | importer × exporter × product | How far the last pass of the estimation moved this γ. |
+| `avg_trade`, `total_trade` | importer × exporter × product | The pair's mean and total trade over the years the estimation uses, in thousand US dollars. |
+| `trim_reason` | importer × exporter × product | Missing on every published row; otherwise why the row was taken out. |
+| `opt_tariff` | importer × product | The optimal tariff σ and γ imply, over directly estimated exporters. |
+| `opt_tariff_all`, `opt_tariff_total` | importer × product | The same with the rows set to the product's value included, and with exporters weighted by `total_trade`. |
+| `ref_exporter` | importer × product | The exporter the others are compared with in the estimation. |
+| `sigma_update` | importer × product | An ingredient: the σ solved for this importer alone, before pooling. It does not come back in other years: use it to build another average, not as a result. |
+| `sigma_stage1`, `sigma_source_stage1` | importer × product | An ingredient: the first-stage σ the estimation started from, and where it came from. |
+| `obj_value` | importer × product | The minimum of the estimation's objective; missing on rows set to the product's value. |
+| `convergence` | importer × exporter × product | 0 converged, -1 a row set to the product's value, anything else not converged. |
+| `sigma_source` | product | Where `sigma` comes from; `updated_product` is the product's own. |
+| `sigma_used_for_gamma` | the whole table | An ingredient: the one σ at which every γ was estimated (called `sigma_gamma` in v0.16.0). |
+| `gamma_se_total`, `sigma_se`, `dgamma_dsigma`, `sigma_robust` | no value | A standard error that includes the uncertainty about σ, its parts and its flag. Since v0.12.0 there is none: the first three are missing throughout and the flag is never `TRUE`. |
+
+**Two other tables have a `sigma` column, and it is not this one.** In
+`stage1_country` it is the first-stage estimate for each importer and product:
+where the estimation starts, not a result. So is `omega` there: a first-stage
+inverse supply elasticity. In `stage2a_regional` `sigma` is the one value at
+which the γ were estimated (`sigma_used_for_gamma` above), and `gamma` is by
+region.
+
+The product table (`product_summary`) has one row per product:
+`substitution_elasticity` (the product's σ, also in `sigma_median`),
+`gamma_median` (the median γ over directly estimated rows) and
+`supply_elasticity_median` (1 divided by it), `opt_tariff_median` and
+`opt_tariff_total_median` (over its markets), `sigma_cells` and `sigma_weight`
+(how many importers the σ rests on, and how much of it is their own), `trade`
+and the counts `n_cells`, `n_rows` and `n_rows_estimated`. It has no demand
+elasticity, because that depends on the exporter's share of the market.
+
+## What's here
+
+Outputs are organized by pillar. The authoritative index -- including
+SHA-256 checksums and provenance -- is `data/manifest.csv` in the GitHub
+repo; the table below mirrors its human-readable view.
+
+| Path | Pillar | Description |
+|---|---|---|
+| `stage1/baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds` | 1 | Stage 1 sigma estimates (HLIML primary, Step 2 fallback) |
+| `stage2a/baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds` | 1 | Stage 2a regional gamma with fixed sigma (since v0.16.0 at the common level of the re-solved sigma) |
+| `stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` | 1 | The main table: by importer, exporter and product, the product's substitution elasticity, the demand elasticity the exporter faces and the supply elasticity the importer faces (plain names since v0.16.1), with sigma, gamma, its shrinkage and SE |
+| `stage2b/..._summary.rds` / `.txt` | 1 | Summary statistics of the main table and of the run (binary + human-readable) |
+| `stage2b/..._sigma_update_passes.csv` | 1 | The sigma update's pass log: cells profiled / updated / at the floor / at the cap, the level, B and b_full, the rules the pass ran under (since v0.12.0) |
+| `stage2b/..._gamma_v_refresh.csv` | 1 | The gamma_V refreshes after the update: each refresh's step in gamma and opt_tariff (since v0.13.0) |
+| `stage2b/..._sigma_by_product.csv` | 1 | Per product: cells solved, the median of their own sigma, the weight n / (n + K), the published sigma (since v0.16.0) |
+| `stage2b/..._sigma_track.csv` | 1 | The step that set one sigma per product: the common level, K, the products with a value of their own (since v0.16.0) |
+| `product/baci_hs92_v202601_elast_hs4_product_summary.csv` | 1 | Product-level (HS4) companion table: substitution elasticity, median supply elasticity and opt_tariff per product, counts (since v0.11.1) |
+| `stage1/`, `stage2a/`, `stage2b/`, `product/` `….parquet` | 1 | Parquet copies of the four tables above, checked value for value against them (since v0.11.2; the `.rds` / `.csv` are canonical) |
+| `validation/liml_validation_tier1a.csv` | 2 | Synthetic recovery: Tier 1a sigma grid |
+| `validation/liml_validation_tier1b.csv` | 2 | Synthetic recovery: Tier 1b sample-size convergence |
+| `validation/se_calibration_mc_summary.csv` | 3 | SE calibration Monte Carlo (4 regimes x 3 formulas) |
+| `validation/se_calibration_mc_per_param.csv` | 3 | Per-parameter calibration detail |
+| `validation/bootstrap_se_summary.csv` | 3 | Exporter-cluster bootstrap SE benchmark: ratio-by-stratum summary (2026-07-10 run) |
+| `validation/bootstrap_se_cells.csv` | 3 | Bootstrap SE benchmark: per-cell detail (736 reporting cells) |
+
+The viewer and `datasets.load_dataset()` read the four Parquet tables. The
+six files under `validation/` are read directly, for example with
+`pandas.read_csv("hf://datasets/impex-machina/trade-elasticities/validation/bootstrap_se_summary.csv")`.
+Until 2026-12-26 this card listed them as configurations too; those did not
+load, because `datasets` reads every configuration of a repository in one
+format, here Parquet.
+
+The three pillars: (1) the BACI HS4 empirical core, (2) synthetic
+recovery of the estimator, (3) standard-error calibration. See the
+repo's `docs/methodology/` for details.
+
+## Loading the outputs in R
+
+The recommended path is to clone the GitHub repo and use the bundled
+loader, which reads the manifest and verifies checksums:
+
+```r
+# from the repo root, after renv::restore()
+source("R/load_outputs.R")
+load_outputs()                       # downloads all manifested files to data/derived/
+x <- readRDS("data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds")
+head(x)
+```
+
+To pull a single file directly from this dataset without the repo:
+
+```r
+url <- paste0("https://huggingface.co/datasets/impex-machina/",
+              "trade-elasticities/resolve/main/",
+              "stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds")
+tmp <- tempfile(fileext = ".rds")
+download.file(url, tmp, mode = "wb")
+x <- readRDS(tmp)
+head(x)
+```
+
+`main` is the latest release. Each release is tagged here under its version
+(v0.3.0 to v0.11.0, from patch 0116's runbook; every release creates its own):
+put the tag in place of `main` (`resolve/v0.10.2/`) or pass `revision = "v0.10.2"`
+to `huggingface_hub`'s `hf_hub_download()` or `datasets.load_dataset()` to pin
+one.
+
+The validation CSVs' `good` column is an HS4 code with leading zeros (`0102`). The
+dataset viewer and `datasets` infer it as an integer (`102`), so read it as a
+string: `data.table::fread(path, colClasses = list(character = "good"))` in R,
+`pandas.read_csv(path, dtype={"good": str})` in Python.
+
+## Raw BACI data is NOT here
+
+The raw CEPII BACI HS92 V202601 trade data is **not** redistributed in
+this dataset (it is CEPII's to distribute, and it is large). Download it
+directly from CEPII:
+
+**https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37**
+
+Place it under `data/raw/` in your clone of the repo. The pipeline reads
+it from there.
+
+## License
+
+Data in this dataset: **CC BY 4.0**. The pipeline code (in the GitHub
+repo) is licensed separately under **MIT**.
+
+## Citation
+
+If you use these data, please cite the paper (DOI to be added on
+publication) and the underlying sources:
+
+- Soderbery, A. (2018). Trade elasticities, heterogeneity, and optimal
+  tariffs. *Journal of International Economics*, 114, 44-62.
+- Grant, M. & Soderbery, A. (2024). Heteroskedastic supply and demand
+  estimation: Analysis and testing. *Journal of International
+  Economics*, 150, 1-23. https://doi.org/10.1016/j.jinteco.2023.103817
+- CEPII BACI World Trade Database, HS92 V202601.
+
+## Notes and corrections
 
 **Note on the Stage-1 sample (2026-09-22; re-run at the shipped σ cap 2026-10-26).** σ is estimated
 on the untrimmed unit-value panel, while γ (Stage 2) drops differenced observations with
@@ -176,6 +412,28 @@ does not do better (patch 0129, `docs/results/routing_ab.md`): less biased but n
 known truth, and worse at predicting the other period's σ on real data; the route stays,
 and switching would have moved the fallback σ only from 2.473 to 2.486.
 
+## Releases
+
+> **v0.16.1 (2026-12-27).** No re-estimation; no existing number changes. The elasticities get plain names, first
+> in the Stage-2b table after the pair and the product. `substitution_elasticity` is σ, one per product.
+> `demand_elasticity` is what an exporter faces in a market, `sigma - (sigma - 1) * import_share`: the model's own
+> demand equation at the exporter's share of the importer's imports of the product over 1995–2024 (Soderbery
+> 2018, Eqs. (1) and (2)); nothing is estimated for it, and within a product it differs only because the shares
+> do. `supply_elasticity` is what an importer faces from an exporter, `1 / gamma`. The table had one σ per
+> product and an inverse, γ, and left it to the reader what a pair faces. `import_share` is new too. The product
+> table gains `substitution_elasticity` and `supply_elasticity_median`. `sigma_gamma`, a name one day old that reads
+> like a mixture of the two parameters, is now `sigma_used_for_gamma`. `sigma`, `gamma` and every other column
+> keep their names and values; the columns of both tables are in a new order. This card and the README now open
+> with what each number varies by and how the names work, and this card lists every column. Added by
+> `scripts/add_elasticities.R` (patch 0188; `docs/methodology/stage2_country.md`, "The elasticities by pair"), which
+> writes nothing unless every pair is found in the trade data, the shares of each market add up to 1 and every
+> other column is unchanged; the estimator writes them itself from now on. The Parquet copies follow, and so do
+> the two summary files (`…_summary.txt` / `.rds`): v0.16.0's gave the number of importer × product cells as the
+> number of "unique sigma" (232,240; σ has 1,240 values, one per product). The other files are those of v0.16.0.
+> How the elasticities behave in the table: `docs/results/elasticities_census_v0161.md`.
+> Data revision: `<fill>`. **v0.16.0 remains available pinned at revision
+> `0486ccd87c49c9bc27b2448e1e14ab265396430d`.**
+>
 > **v0.16.0 (2026-12-26).** Stage 2 estimated again on the v0.15.0 Stage-1 table, from moments that carry
 > no one-off error in the quantities, with one σ per product. (1) *Why.* BACI's quantities behave as if
 > they carried errors that last one year ("Corrections (2026-12-23)" above). Through v0.15.0 the second
@@ -1011,117 +1269,3 @@ and switching would have moved the fallback σ only from 2.473 to 2.486.
 > analytic sigma_se by identification stratum and estimator branch. See
 > `docs/methodology/validation_section_draft.md` (Section 4) in the
 > GitHub repo for results and interpretation.
-
-# Trade Elasticities -- BACI HS92 V202601
-
-Importer-product-exporter trade elasticity estimates: heterogeneous
-import-demand elasticities (sigma) and inverse export-supply
-elasticities (gamma) estimated
-from CEPII BACI bilateral trade data, following Soderbery (2018) and
-Grant & Soderbery (2024).
-
-This dataset holds the **published outputs** of the estimation pipeline.
-The code that produces them, full methodology, and replication
-instructions live in the GitHub repository:
-
-**https://github.com/impex-machina/trade-elasticities**
-
-## License
-
-Data in this dataset: **CC BY 4.0**. The pipeline code (in the GitHub
-repo) is licensed separately under **MIT**.
-
-## What's here
-
-Outputs are organized by pillar. The authoritative index -- including
-SHA-256 checksums and provenance -- is `data/manifest.csv` in the GitHub
-repo; the table below mirrors its human-readable view.
-
-| Path | Pillar | Description |
-|---|---|---|
-| `stage1/baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds` | 1 | Stage 1 sigma estimates (HLIML primary, Step 2 fallback) |
-| `stage2a/baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds` | 1 | Stage 2a regional gamma with fixed sigma (since v0.16.0 at the common level of the re-solved sigma) |
-| `stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` | 1 | Stage 2b country-level gamma with shrinkage + SE; since v0.16.0 one sigma per product (`sigma`) beside the common one the gammas were estimated at (`sigma_gamma`) |
-| `stage2b/..._summary.rds` / `.txt` | 1 | Country-pair summary table (binary + human-readable) |
-| `stage2b/..._sigma_update_passes.csv` | 1 | The sigma update's pass log: cells profiled / updated / at the floor / at the cap, the level, B and b_full, the rules the pass ran under (since v0.12.0) |
-| `stage2b/..._gamma_v_refresh.csv` | 1 | The gamma_V refreshes after the update: each refresh's step in gamma and opt_tariff (since v0.13.0) |
-| `stage2b/..._sigma_by_product.csv` | 1 | Per product: cells solved, the median of their own sigma, the weight n / (n + K), the published sigma (since v0.16.0) |
-| `stage2b/..._sigma_track.csv` | 1 | The step that set one sigma per product: the common level, K, the products with a value of their own (since v0.16.0) |
-| `product/baci_hs92_v202601_elast_hs4_product_summary.csv` | 1 | Product-level (HS4) companion table: median gamma and opt_tariff per product, sigma, counts (since v0.11.1) |
-| `stage1/`, `stage2a/`, `stage2b/`, `product/` `….parquet` | 1 | Parquet copies of the four tables above, checked value for value against them (since v0.11.2; the `.rds` / `.csv` are canonical) |
-| `validation/liml_validation_tier1a.csv` | 2 | Synthetic recovery: Tier 1a sigma grid |
-| `validation/liml_validation_tier1b.csv` | 2 | Synthetic recovery: Tier 1b sample-size convergence |
-| `validation/se_calibration_mc_summary.csv` | 3 | SE calibration Monte Carlo (4 regimes x 3 formulas) |
-| `validation/se_calibration_mc_per_param.csv` | 3 | Per-parameter calibration detail |
-| `validation/bootstrap_se_summary.csv` | 3 | Exporter-cluster bootstrap SE benchmark: ratio-by-stratum summary (2026-07-10 run) |
-| `validation/bootstrap_se_cells.csv` | 3 | Bootstrap SE benchmark: per-cell detail (736 reporting cells) |
-
-The viewer and `datasets.load_dataset()` read the four Parquet tables. The
-six files under `validation/` are read directly, for example with
-`pandas.read_csv("hf://datasets/impex-machina/trade-elasticities/validation/bootstrap_se_summary.csv")`.
-Until 2026-12-26 this card listed them as configurations too; those did not
-load, because `datasets` reads every configuration of a repository in one
-format, here Parquet.
-
-The three pillars: (1) the BACI HS4 empirical core, (2) synthetic
-recovery of the estimator, (3) standard-error calibration. See the
-repo's `docs/methodology/` for details.
-
-## Raw BACI data is NOT here
-
-The raw CEPII BACI HS92 V202601 trade data is **not** redistributed in
-this dataset (it is CEPII's to distribute, and it is large). Download it
-directly from CEPII:
-
-**https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37**
-
-Place it under `data/raw/` in your clone of the repo. The pipeline reads
-it from there.
-
-## Loading the outputs in R
-
-The recommended path is to clone the GitHub repo and use the bundled
-loader, which reads the manifest and verifies checksums:
-
-```r
-# from the repo root, after renv::restore()
-source("R/load_outputs.R")
-load_outputs()                       # downloads all manifested files to data/derived/
-x <- readRDS("data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds")
-head(x)
-```
-
-To pull a single file directly from this dataset without the repo:
-
-```r
-url <- paste0("https://huggingface.co/datasets/impex-machina/",
-              "trade-elasticities/resolve/main/",
-              "stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds")
-tmp <- tempfile(fileext = ".rds")
-download.file(url, tmp, mode = "wb")
-x <- readRDS(tmp)
-head(x)
-```
-
-`main` is the latest release. Each release is tagged here under its version
-(v0.3.0 to v0.11.0, from patch 0116's runbook; every release creates its own):
-put the tag in place of `main` (`resolve/v0.10.2/`) or pass `revision = "v0.10.2"`
-to `huggingface_hub`'s `hf_hub_download()` or `datasets.load_dataset()` to pin
-one.
-
-The validation CSVs' `good` column is an HS4 code with leading zeros (`0102`). The
-dataset viewer and `datasets` infer it as an integer (`102`), so read it as a
-string: `data.table::fread(path, colClasses = list(character = "good"))` in R,
-`pandas.read_csv(path, dtype={"good": str})` in Python.
-
-## Citation
-
-If you use these data, please cite the paper (DOI to be added on
-publication) and the underlying sources:
-
-- Soderbery, A. (2018). Trade elasticities, heterogeneity, and optimal
-  tariffs. *Journal of International Economics*, 114, 44-62.
-- Grant, M. & Soderbery, A. (2024). Heteroskedastic supply and demand
-  estimation: Analysis and testing. *Journal of International
-  Economics*, 150, 1-23. https://doi.org/10.1016/j.jinteco.2023.103817
-- CEPII BACI World Trade Database, HS92 V202601.

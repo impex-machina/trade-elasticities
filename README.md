@@ -1,8 +1,7 @@
 # trade-elasticities
 
-Heterogeneous import-demand elasticities (σ) and export-supply
-parameters (γ) estimated from CEPII BACI HS92 V202601 trade data
-(1995–present),
+Trade elasticities by HS4 product, importer and exporter, estimated from
+CEPII BACI HS92 V202601 trade data (1995–2024),
 following Soderbery (2018) with the Grant & Soderbery (2024) HLIML
 estimator for Stage 1.
 
@@ -13,15 +12,75 @@ estimator for Stage 1.
 [![Dataset on HuggingFace](https://img.shields.io/badge/HuggingFace-Dataset-yellow)](https://huggingface.co/datasets/impex-machina/trade-elasticities)
 [![Build](https://github.com/impex-machina/trade-elasticities/actions/workflows/test.yml/badge.svg)](https://github.com/impex-machina/trade-elasticities/actions)
 
+## What each number is, and what it varies by
+
+The main table has one row per importer, exporter and product, but not every
+number in it differs from row to row. Its first columns are the pair, the product
+and these four:
+
+| Measure | Column | One value per | What it says |
+|---|---|---|---|
+| **Substitution elasticity**, σ | `substitution_elasticity` | **product** | How readily buyers switch between the exporters of a product when their prices change. The same number for every importer and every exporter. Often called the import-demand elasticity, but it is not what a single exporter faces: that is the next row. |
+| **Demand elasticity an exporter faces** | `demand_elasticity` | **importer × exporter × product** | By how many percent the importer buys less from this exporter when its price rises by 1%. It is σ − (σ − 1) × `import_share`, the exporter's share of the importer's imports of the product. Within a product it differs **only because the shares do**: nothing on the demand side is estimated for a pair. |
+| **Supply elasticity an importer faces**, 1/γ | `supply_elasticity` | **importer × exporter × product** | By how many percent this exporter ships more to the importer when the price it gets rises by 1%. Papers mostly report the inverse export supply elasticity instead: that is `gamma`. Estimated for the pair on 52.3% of rows, most of them pulled strongly toward the product's value; the other 47.7%, with 1.1% of trade, carry the product's value itself. |
+| **Optimal tariff** | `opt_tariff` | **importer × product** | What σ and the γ of the importer's exporters imply together. |
+
+**Who faces what.** Demand is the importer's own behavior: the exporter faces it,
+the importer does not. Supply is the exporter's own behavior: the importer faces
+it, the exporter does not.
+
+- *Demand* is made of σ and a market share, so it changes when the share does.
+  For a product from all its exporters together, an importer's demand has an
+  elasticity of 1. That is an assumption, not an estimate: the model fixes what
+  the importer spends on each imported product.
+- *Supply* is made of γ alone: one number for the whole period, whatever the
+  market share. The less elastic it is, the more market power the importer has:
+  buying less brings the price down, which is what the optimal tariff is built on.
+  For a product from all its exporters together, what an importer faces is in
+  `opt_tariff`, an average of their γ: 1 / `opt_tariff` can be read as that supply
+  elasticity. Here too there is an assumption: every pair has a supply curve of
+  its own, so what an exporter ships to one importer does not depend on what it
+  ships to the others.
+
+For a tariff the two assumptions mean this. Buyers who switch to other exporters
+(trade diversion) are in the model, through σ. Buyers who switch to home
+production, and exports redirected to third markets (trade deflection), are not.
+
+**How the columns are named.** The names keep the measures apart:
+
+- A name that ends in `_elasticity` is a result, and all three are read alike: by
+  how many percent a quantity changes when a price changes by 1%, as a positive
+  number.
+- `sigma` and `gamma` are the model's parameters, kept for its equations and for
+  code written for earlier releases. `sigma` is the substitution elasticity.
+  `gamma` is the *inverse* supply elasticity: by how many percent this exporter's
+  price rises when the importer buys 1% more from it. That is a response of the
+  price, not of the quantity, and it runs the other way: a large γ means that
+  supply hardly responds.
+- A name that begins with `sigma_` or `gamma_` is an ingredient or a diagnostic of
+  those two, never another elasticity to use.
+- A table without an `_elasticity` column (Stages 1 and 2a) holds ingredients only.
+  Its `sigma`, one per importer and product in the Stage-1 file, is where the
+  estimation starts, not a result.
+
+For one importer and one exporter use `demand_elasticity` and
+`supply_elasticity`. Read a difference in demand between two exporters of a
+product as a difference in market share, and do not read a difference in supply
+between them as information about those exporters: the estimates support
+comparisons between products ([Known limitations](#known-limitations)).
+Soderbery (2018) has one σ per importer and product; here it is one per product,
+because what a single importer adds to it does not come back in other years. The
+formulas are in
+[`docs/methodology/stage2_country.md`](docs/methodology/stage2_country.md),
+"The elasticities by pair".
+
 ## Overview
 
-This repository contains the production code that produces a panel of
-heterogeneous trade elasticities at the (importer, exporter, HS4) cell
-level on 1995–present BACI trade data. It implements a three-stage
-pipeline:
+This repository contains the production code behind these numbers. It implements
+a three-stage pipeline on BACI trade data:
 
-- **Stage 1** — Heteroskedastic LIML estimation of σ per (importer, HS4),
-  following Grant & Soderbery (2024).
+- **Stage 1** — Heteroskedastic LIML estimation of a first σ per (importer, HS4),
+  following Grant & Soderbery (2024). It is not the published one (last item).
 - **Stage 2a** — Regional γ with fixed σ and light shrinkage (λ = 0.0085) toward
   good-level priors built from the Stage-1 ω.
 - **Stage 2b** — Country-level γ with fixed σ, a log-ridge pull (λ = 0.017) toward
@@ -111,18 +170,18 @@ library, or anywhere for want of a C++ toolchain), see
 ## A worked example
 
 The core output is the Stage 2b country-level table. Each row is one
-(importer, exporter, HS4-product) cell with its estimated inverse
-export-supply elasticity γ (defined below) and the σ of
-that product. To load it and
-read the first rows:
+importer, exporter and HS4 product, with the product's substitution elasticity,
+the demand elasticity the exporter faces there, the supply elasticity the importer
+faces from it, and what they were made from (defined above and below). To load it
+and read the first rows:
 
 ```r
 s2b <- readRDS("data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds")
 nrow(s2b)            # 6892008: published rows + rows the tail trim flagged
 s2b <- s2b[is.na(s2b$trim_reason), ]   # keep the published rows (`trim_reason` below)
 nrow(s2b)            # 6855804
-head(s2b[, c("exporter", "importer", "good", "sigma",
-             "gamma", "gamma_se", "gamma_se_status", "tier")], 5)
+head(s2b[, c("importer", "exporter", "good", "substitution_elasticity",
+             "demand_elasticity", "supply_elasticity", "opt_tariff", "tier")], 5)
 ```
 
 Columns:
@@ -131,9 +190,13 @@ Columns:
 |---|---|
 | `importer`, `exporter` | Numeric country codes (BACI/COMTRADE convention). |
 | `good` | **HS4 product code, stored as a character string with leading zeros** (e.g. `"0302"`, not `302`). Read it as character; coercing to integer drops the leading zero and silently mismatches chapters 01–09. |
-| `sigma` | Import-demand (substitution) elasticity of the product, **the same for every importer** since v0.16.0 (through v0.15.0 each importer × product cell had its own, shrunk toward one number). Each cell's σ is solved from the import block (Eq. (10)) of the Stage-2 objective at the estimated γ (`sigma_update`); the product's is the median of its n solutions in ln(σ − 1), moved toward the common level 3.538 by the weight K / (n + K) with K = 5.3, which leaves the median product 96% of its own value. Across products σ runs from 2.85 at the 10th percentile to 3.45 at the median and 4.55 at the 90th. One value per product is what reproduces: solved separately on 1995–2009 and on 2010–2024 the products' σ correlate at 0.93 (95% interval 0.82 to 0.97, 25 products), and between two halves of the importers at 0.82, while what a cell adds to its product does not carry over to the other period (`docs/results/sigma_product_census_0180.md`). At known truth, with errors of BACI's kind, the products' σ correlates with the true one at 0.87 and is off by 0.10 in ln(σ − 1) at the median product (`docs/results/known_truth_release.md`). Its level depends on the unit-value rule of the panel it is solved on, which drops changes with \|Δ ln p\| ≥ 2: with γ held at its final values the common σ is 3.93 with no such rule, 4.06 with a threshold of 3, 4.06 with 2 and 4.41 with 1.5 (2% subsample, `docs/results/sigma_update_sensitivity_census_0181.md`; solved at the first pass's γ with 2, as released, it is 3.62 there). It goes only weakly with outside measures of how easily buyers switch between origins: a loose guide to substitution, not a ranking (Known limitations). |
-| `gamma` | **Inverse export-supply elasticity** for the (importer, exporter, product) cell — the headline estimate, Soderbery's γ. Lower-bounded near 0 by the optimizer and **unbounded above**; the most extreme 0.5% at each end are flagged in `trim_reason` and belong to no statistic in this README. γ is the *inverse* of an elasticity: the implied export-supply elasticity is 1 / γ (median ≈ 1.290). Small γ means near-perfectly-elastic supply; large γ means strong importer market power. Most rows are shrunk toward a good-level prior — median `gamma_shrink_wt` 0.932, trade-weighted data share 0.262; see Known limitations. |
-| `gamma_se` | Sampling standard error of the shrinkage estimator for `gamma` (sandwich form `s² A⁻¹ J'WJ A⁻¹`, `A = J'WJ + λ/γ²`), with σ held at `sigma_gamma`. Read it together with `gamma_shrink_wt`: near 1, the estimate is mostly the good-level prior and a small `gamma_se` reflects that stability, not information about γ. |
+| `substitution_elasticity` | Since v0.16.1. **The substitution elasticity between the exporters of the product**, one number per product: the model's σ under a name that says what it is. The same value as `sigma`, where its estimation is described. |
+| `demand_elasticity` | Since v0.16.1. **The demand elasticity the row's exporter faces** in the row's market: by how many percent the importer buys less from it when its price rises by 1%, the other exporters' prices and the importer's spending on imports of the product given. It is `sigma - (sigma - 1) * import_share`: close to σ for a small supplier, close to 1 for one that supplies nearly everything. Nothing in it is estimated for the pair: within a product the rows differ only because the shares do, so a difference between two exporters is a difference in market share. It has no standard error, because the published σ has none. |
+| `supply_elasticity` | Since v0.16.1. **The supply elasticity the row's importer faces** from the row's exporter: by how many percent the exporter ships more to it when its price rises by 1%, the exporter's costs given. It is `1 / gamma`, whatever the exporter's market share and whatever it ships to other importers. It holds what `gamma` holds: the pair's estimate, mostly pulled toward the product's value, or that value itself (`tier` 3), and no guide to how one exporter of a product differs from another (Known limitations). Use medians: an average depends on whether this or `gamma` is averaged. `gamma_se` is the standard error of `gamma`; for an interval here, invert the ends of that one. |
+| `import_share` | Since v0.16.1. The exporter's share of the importer's imports of the product: its value in BACI summed over 1995–2024, over that of all exporters (flows with a recorded quantity, the data the estimation starts from). Exporters without a row in this table count in the total. For the elasticity in a single year put that year's share into the formula of `demand_elasticity`. |
+| `sigma` | Import-demand (substitution) elasticity of the product, **the same for every importer** since v0.16.0 (through v0.15.0 each importer × product cell had its own, shrunk toward one number) and, as in the model, for every exporter: the model's σ, also in `substitution_elasticity`. Each cell's σ is solved from the import block (Eq. (10)) of the Stage-2 objective at the estimated γ (`sigma_update`); the product's is the median of its n solutions in ln(σ − 1), moved toward the common level 3.538 by the weight K / (n + K) with K = 5.3, which leaves the median product 96% of its own value. Across products σ runs from 2.85 at the 10th percentile to 3.45 at the median and 4.55 at the 90th. One value per product is what reproduces: solved separately on 1995–2009 and on 2010–2024 the products' σ correlate at 0.93 (95% interval 0.82 to 0.97, 25 products), and between two halves of the importers at 0.82, while what a cell adds to its product does not carry over to the other period (`docs/results/sigma_product_census_0180.md`). At known truth, with errors of BACI's kind, the products' σ correlates with the true one at 0.87 and is off by 0.10 in ln(σ − 1) at the median product (`docs/results/known_truth_release.md`). Its level depends on the unit-value rule of the panel it is solved on, which drops changes with \|Δ ln p\| ≥ 2: with γ held at its final values the common σ is 3.93 with no such rule, 4.06 with a threshold of 3, 4.06 with 2 and 4.41 with 1.5 (2% subsample, `docs/results/sigma_update_sensitivity_census_0181.md`; solved at the first pass's γ with 2, as released, it is 3.62 there). It goes only weakly with outside measures of how easily buyers switch between origins: a loose guide to substitution, not a ranking (Known limitations). |
+| `gamma` | **Inverse export-supply elasticity** for the (importer, exporter, product) cell — the headline estimate, Soderbery's γ: by how many percent the exporter's price rises when the importer buys 1% more from it. Lower-bounded near 0 by the optimizer and **unbounded above**; the most extreme 0.5% at each end are flagged in `trim_reason` and belong to no statistic in this README. γ is the *inverse* of an elasticity: the supply elasticity is 1 / γ, in `supply_elasticity` (median ≈ 1.290). Small γ means near-perfectly-elastic supply; large γ means strong importer market power. Most rows are shrunk toward a good-level prior — median `gamma_shrink_wt` 0.932, trade-weighted data share 0.262; see Known limitations. |
+| `gamma_se` | Sampling standard error of the shrinkage estimator for `gamma` (sandwich form `s² A⁻¹ J'WJ A⁻¹`, `A = J'WJ + λ/γ²`), with σ held at `sigma_used_for_gamma`. Read it together with `gamma_shrink_wt`: near 1, the estimate is mostly the good-level prior and a small `gamma_se` reflects that stability, not information about γ. |
 | `gamma_shrink_wt` | The ridge's share of the curvature at the optimum: 0 = the row's γ rests on the data alone, 1 = on the good-level prior alone. `NA` where there is no standard error. It is measured at the estimate: where the data are flat there, it is near 1 even if they pull γ away from the prior. That is rare on published rows: of those with a weight of 0.9 or more, half lie within 2.7% of the prior and 2.4% are more than a factor of two away. Among the rows the tail trim took out (`trim_reason`) it is common. |
 | `gamma_se_status` | `"ok"` when the SE is usable. Otherwise `tier3_prior` (the row is the good-level prior; no SE), `non_converged` (the cell's optimizer did not converge; no SE), `boundary` (γ < 0.01) or `plateau` (γ > 5) — no SE is computed at either extreme —, or `insufficient_df`, `singular`, `negative_diag` or `not_computed` (the variance could not be formed). |
 | `gamma_se_total`, `sigma_robust`, `sigma_se`, `dgamma_dsigma` | The standard error with Stage 1's uncertainty about σ passed through, `sqrt(gamma_se² + (∂γ/∂σ · sigma_se)²)`, its two ingredients, and the flag that says whether it can be used. They need a standard error of σ, which Stage 1 gives and Stage 2's own solution does not. So since v0.12.0 the three numbers are `NA` on every row, and `sigma_robust` is `FALSE` on the estimated cells and `NA` on those imputed throughout. `gamma_se` is the standard error to read. |
@@ -147,7 +210,7 @@ Columns:
 | `gamma_v_resid` | How far the row's γ moved in the last pass of Stage 2b, \|ln γ − ln γ_prev\|. Each pass reads γ_V, the exporter's γ at its reference destination, from the table before it, and they run until one moves fewer than 1% of directly estimated rows and the `opt_tariff` of fewer than 1% of cells by more than 1%, at most twelve times; from the third on, a row that drops out of that lookup keeps its last value. Here the seventh met that rule: 27.9, 7.6, 2.8, 1.3, 0.8, 0.5 and 0.3% of rows and 53.7, 15.5, 6.1, 2.8, 1.7, 1.1 and 0.8% of cells moved by more than 1%, pass by pass (`docs/results/sigma_update_sensitivity_census_v0160.md`). The column is filled on the 3,583,833 directly estimated, converged, published rows: median 5.7e-08, 99th percentile 0.0019, below 0.01 on 99.7%. A large value marks a row that was still moving. |
 | `trim_reason` | `NA` on every published row. The rows the Stage-2 tail trim took out stay in the table with their reason here: `gamma_lo` and `gamma_hi` (the lowest and highest 0.5% of γ) and `na_sigma_or_gamma`; every statistic in this README, the summary and the product table reads the published rows only — **filter `is.na(trim_reason)` before use**. The rule looks at γ alone, not at trade. It reaches 15.4% of the cells with an estimate, takes out the largest supplier in 4.5% and moves `opt_tariff` by more than 10% in 11.4%; the median over all cells is 0.606 with it and 0.603 without (`docs/results/tail_trim_census_v0160.md`). The tariff columns of a flagged row hold its cell's value from before the trim, up to 490, where the published ones end at 11.8. |
 | `sigma_source` | Where the row's `sigma` comes from. `updated_product` on every row: the product's own σ (the `sigma` row). A product without a solved cell would carry the common level and read `updated_level`; this release has none. |
-| `sigma_gamma` | Since v0.16.0. The σ the row's γ was estimated at: the common level, 3.538, on every row. `gamma` and `gamma_se` go with this σ, `sigma` and the tariffs with the product's. Estimating γ at the products' own σ would carry their noise into it: at known truth the products then rank worse (`docs/results/known_truth_sigma_target.md`). |
+| `sigma_used_for_gamma` | Since v0.16.0, there under the name `sigma_gamma`. The σ the row's γ was estimated at: the common level, 3.538, on every row. `gamma` and `gamma_se` go with this σ, `sigma` and the tariffs with the product's. Estimating γ at the products' own σ would carry their noise into it: at known truth the products then rank worse (`docs/results/known_truth_sigma_target.md`). |
 | `sigma_update` | The σ solved for the row's own cell: the minimiser of the import-block objective over σ at the estimated γ, before it is pooled over the product's importers. `NA` where the minimum lies at the cap or the floor and where the cell has no estimated exporter to solve it from. A single cell's value does not carry over from one period to another (the `sigma` row); it is here to rebuild the product's σ, or another average, from. Constant within an `importer × good` cell. |
 | `sigma_stage1` | The σ the cell carried into the update: its Stage-1 σ, or the median of the usable Stage-1 estimates (≈ 2.47) where Stage 1 gave none. Constant within an `importer × good` cell. |
 | `sigma_source_stage1` | Where `sigma_stage1` comes from: `estimated`, or `fallback_no_estimate`, `fallback_sigma_edge`, `fallback_sigma_pole` (no converged Stage-1 σ > 1, a Stage-1 σ on an edge of the (σ, ω) box, or within one standard error of the pole at σ = 1). |
@@ -158,7 +221,7 @@ as it runs (`analysis/01_pillar1_empirical_overview.R`).
 
 ### The product-level table
 
-`data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv` has one row per HS4 product (1,240), built from the table above by `analysis/product_summary.R`: `sigma_median` (the product's σ), `sigma_cells` and `sigma_weight` (how many importers it rests on, and the weight of their value against the common level), `gamma_median` (the median γ over directly estimated rows), `opt_tariff_median` and `opt_tariff_total_median` (the medians over the product's cells), and the counts `n_cells`, `n_rows`, `n_rows_estimated` and `trade` (the sum of `avg_trade`). It is the level the estimates support (Known limitations). Estimated independently on 1995–2009 and on 2010–2024 (each period's own Stages 1, 2a and 2b, the same 25 products) product medians correlate at 0.60 for γ and 0.50 for `opt_tariff`, and the products' σ at 0.93: "reproduces" by the rule fixed in patch 0130 (`docs/results/product_window_census.md`). Between those periods a product's median γ differs by a median of 27% (98% at the 90th percentile) and its median `opt_tariff` by 17% (62%). Part of that is change over time, but it is the scale of uncertainty to read the table's values with: its ranking of products is better supported than its levels (for σ see Known limitations). Read `good` as character. The table carries no intervals: resampling its importers would leave the product prior, a product's main source of uncertainty, untouched and give far too narrow ones.
+`data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv` has one row per HS4 product (1,240), built from the table above by `analysis/product_summary.R`: `substitution_elasticity` (the product's σ, also in `sigma_median`), `sigma_cells` and `sigma_weight` (how many importers it rests on, and the weight of their value against the common level), `gamma_median` (the median γ over directly estimated rows) and `supply_elasticity_median` (1 / that), `opt_tariff_median` and `opt_tariff_total_median` (the medians over the product's cells), and the counts `n_cells`, `n_rows`, `n_rows_estimated` and `trade` (the sum of `avg_trade`). It has no demand elasticity, because that depends on the exporter's share of the market. It is the level the estimates support (Known limitations). Estimated independently on 1995–2009 and on 2010–2024 (each period's own Stages 1, 2a and 2b, the same 25 products) product medians correlate at 0.60 for γ and 0.50 for `opt_tariff`, and the products' σ at 0.93: "reproduces" by the rule fixed in patch 0130 (`docs/results/product_window_census.md`). Between those periods a product's median γ differs by a median of 27% (98% at the 90th percentile) and its median `opt_tariff` by 17% (62%). Part of that is change over time, but it is the scale of uncertainty to read the table's values with: its ranking of products is better supported than its levels (for σ see Known limitations). Read `good` as character. The table carries no intervals: resampling its importers would leave the product prior, a product's main source of uncertainty, untouched and give far too narrow ones.
 
 ### Parquet copies (since v0.11.2)
 
@@ -281,17 +344,17 @@ are not redistributed (see [Getting BACI](#replication-setup)).
 
 ## Known limitations
 
-Stated forthrightly, in short form. The long form — every measurement that bears on each point and the release in which each rule changed — is generated from the same `results/*.json` into [`docs/known_limitations_record.md`](docs/known_limitations_record.md), so its numbers are as current as these; the release-by-release history is the dataset card's changelog ([`docs/hf_dataset_card.md`](docs/hf_dataset_card.md)).
+In short form. The long form — every measurement that bears on each point and the release in which each rule changed — is generated from the same `results/*.json` into [`docs/known_limitations_record.md`](docs/known_limitations_record.md), so its numbers are as current as these; the release-by-release history is the dataset card's changelog ([`docs/hf_dataset_card.md`](docs/hf_dataset_card.md)).
 
 - **What the published numbers support.** On synthetic panels built to the estimator's own assumptions, with one-off errors in the quantities as BACI's show them (3 panels, 36 products, 45 importers), the published σ, median γ and median `opt_tariff` of a product correlate with the true ones at 0.87, 0.56 and 0.77; between the importers of a product γ and `opt_tariff` do so at 0.33 and 0.24, and between the exporters of a cell γ at 0.09. At the median product `opt_tariff` comes out 39% too high; without those errors the products' three correlations are 0.89, 0.92 and 0.92 (`docs/results/known_truth_release.md`). BACI has five times as many importers per product and a better Stage-1 prior than these panels, so the figures are not its own. Read the product-level table and the structural ratios as the result; read the bilateral table's exporter-level γ as a shrinkage-smoothed presentation, not as exporter-level supply information (record §1 and §4).
-- **σ is one number per product.** What a single cell adds to its product's σ does not carry over from one period to the other, so none is published as such; importers may differ, and these data do not show how. The products' order comes back in other years and with other importers (the `sigma` row), but it goes only weakly with outside measures of how easily buyers switch between origins: at 0.08 (95% interval 0.02 to 0.14) with CEPII's tariff-based elasticities and at 0.28 (0.22 to 0.33) with Rauch's classes, against 0.25 and 0.37 for v0.15.0's products, which hardly differed in σ (`docs/results/sigma_order_census.md`). Some of the spread need not be σ: simulated products that share one σ but differ in how volatile their demand and supply are spread by 0.16 in ln(σ − 1), BACI's by 0.26 (`docs/results/known_truth_shock_variances.md`). Read a product's σ as a loose guide to substitution, not as a ranking. σ is solved once, at the γ of the first pass. Solved again at the final γ the common σ would be 4.06 instead of 3.62 on the 2% subsample, and at known truth the first solution is the closer one (`docs/results/known_truth_sigma_second_update.md`), so its level is uncertain, too. The σ of a product rests on the cells whose solution lies inside the search range; of the 187,310 cells solved, 19.3% end at the upper limit of 50 and 0.0% at the lower, and are left out: with errors of BACI's kind counting them as high values makes the products' σ worse (`docs/results/known_truth_sigma_target.md`) (record §13).
+- **σ is one number per product.** What a single cell adds to its product's σ does not carry over from one period to the other, so none is published; importers may differ, but these data do not show how. `demand_elasticity` adds market shares to it, nothing else. The products' order comes back in other years and with other importers (the `sigma` row), but it goes only weakly with outside measures of how easily buyers switch between origins: at 0.08 (95% interval 0.02 to 0.14) with CEPII's tariff-based elasticities and at 0.28 (0.22 to 0.33) with Rauch's classes, against 0.25 and 0.37 for v0.15.0's products, which hardly differed in σ (`docs/results/sigma_order_census.md`). Some of the spread need not be σ: simulated products that share one σ but differ in how volatile their demand and supply are spread by 0.16 in ln(σ − 1), BACI's by 0.26 (`docs/results/known_truth_shock_variances.md`). Read a product's σ as a loose guide to substitution, not as a ranking. σ is solved once, at the γ of the first pass. Solved again at the final γ the common σ would be 4.06 instead of 3.62 on the 2% subsample, and at known truth the first solution is the closer one (`docs/results/known_truth_sigma_second_update.md`), so its level is uncertain, too. The σ of a product rests on the cells whose solution lies inside the search range; of the 187,310 cells solved, 19.3% end at the upper limit of 50 and 0.0% at the lower, and are left out: with errors of BACI's kind counting them as high values makes the products' σ worse (`docs/results/known_truth_sigma_target.md`) (record §13).
 - **σ at Stage 1: small-sample bias, weak instruments, the σ = 1 pole.** On the Pillar-2 grid the estimator returns an estimate in 80.0%–100.0% of replications (a yield, not a recovery rate) and, conditional on success, the median σ bias runs from -38.0% to 30.4%, so no upward bias of the Feenstra–Broda–Weinstein kind should be assumed. 93.7% of cells fail the Stock–Yogo 10% maximal-size screen and 38.5% pass Grant–Soderbery's 25% rule; per-cell flags ship in the Stage-1 table. Since v0.12.0 the Stage-1 σ is not the published one: it starts Stage 2, whose first pass takes the median of the usable estimates for a cell without one, on an edge of the box or within one standard error of the pole. The Step-2 route overstates σ at known truth; it stays because the alternative predicts the other period's σ worse (record §1, §6 and the Step-2 route bullet after §4).
 - **Estimator-provenance composition.** On the full universe, 28.9% of
   (importer, HS4) cells are identified at the HLIML interior and 16.1% (45,305 cells) by the
   Step 2 (Fuller LIML) fallback, of which 2.1% of the full universe (5,802 cells)
   are clamped at the σ/ω caps and report the cap, not an estimate; a further 20.1% (56,461 cells) are constrained boundary HLIML optima -- 15,490 on the ω floor, 6,399 at the σ cap, 34,572 at the ω cap -- routed where the closed-form HLIML point was inadmissible and Step 2 supplied no admissible ω (`final_source == "hliml_boundary"`; SEs from the HNCS sandwich projected onto the edge on 55,947 of them (σ on the ω edges, ω on the σ-cap edge); `edge_se_status` names the 514 where the projected curvature was not usable). Conditional on `status == "ok"` the interior rate is 44.4%. Headline σ medians are reported on the canonical 1,240-product universe (record §6).
 - **Supply-side boundaries: two ends of the ω axis.** A point whose ρ exceeds (σ−1)/σ has no positive ω (it is the continuation past ω = +∞); since v0.7.0 such points are inadmissible and take the constrained boundary optimum, mostly at the ω cap. The ω floor holds 5.5% of cells (15,490 floor-edge optima, `adjust` 6, `omega_floored`); 13,069 cells report a Step-2 σ with ω undetermined and 2,462 floor-edge optima were reached from a beyond-∞ point (`boundary_corner`; filter them for supply-side uses). Where ω is floored, γ and `opt_tariff` collapse toward zero — an identification artifact, not an interior estimate (record §8).
-- **Standard errors are conditional on σ.** `gamma_se` holds σ at the common level the γ's are estimated at (`sigma_gamma`). 51.5% of rows carry a clean cell-specific SE, 47.7% are the good-level prior with none (Tier 3, and reference rows of cells with nothing else to estimate) and 0.8% are extremes or non-converged fits. No row carries a standard error that includes the uncertainty about σ (the `gamma_se_total` row above): read `gamma_se` as a lower bound, and it is often as large as the estimate. Step-2 `sigma_se` is a composition-conditional lower bound; the exporter-cluster bootstrap is the check (record §9).
+- **Standard errors are conditional on σ.** `gamma_se` holds σ at the common level the γ's are estimated at (`sigma_used_for_gamma`). 51.5% of rows carry a clean cell-specific SE, 47.7% are the good-level prior with none (Tier 3, and reference rows of cells with nothing else to estimate) and 0.8% are extremes or non-converged fits. No row carries a standard error that includes the uncertainty about σ (the `gamma_se_total` row above): read `gamma_se` as a lower bound, and it is often as large as the estimate. Step-2 `sigma_se` is a composition-conditional lower bound; the exporter-cluster bootstrap is the check (record §9).
 - **γ within a cell is a λ-dependent presentation.** The log-ridge (λ = 0.017) keeps the median row at a data share of 0.068 (trade-weighted 0.262); the within-cell spread of γ scales with λ while its ordering does not, and at known truth that ordering does not follow the true one. The pattern of exporters within a cell reproduces weakly within a period and not between periods (r = 0.19 between odd and even years, 0.03 between 1995–2009 and 2010–2024, 2% subsample); a recent-window estimate was measured and not published (record §3 and §4).
 - **Specification choices, each measured and kept.** Eq. (11)'s export side on log export values rather than the printed shares; the Broda–Weinstein row weights as implemented rather than fn. 14 as printed; the reference-exporter rule; the σ-pole rule in the first pass; the Step-2 route over the boundary search; σ solved again in Stage 2 and Stage 2a re-run at it; since v0.16.0 the annual × three-year moments, the ridge weight that keeps the ridge's share under them, one σ per product, and the search in ln γ. Tested and not adopted: a precision-scaled ridge, damped refreshes, σ by cell. Each has its rule fixed before the numbers (record §2 to §5 and §13).
 - **Data and sample.** BACI reconciles the importer's and exporter's reports into one FOB flow, so both sets of moments share one unit value and identification rests on the difference between import and export shares alone; a share of BACI quantities is imputed and unflagged; HS4 unit values are weight-based composites of the constituent HS6 lines and move with product mix; BACI values are FOB, so unit values are shipped prices while demand responds to delivered prices: bilateral changes in tariffs and freight sit in the demand residual, a source of bias where trade policy responds to exporters' supply shocks; the published σ is identified on the Stage-2 panel, which drops differenced observations with |Δ ln p| ≥ 2: with γ held at its final values the common σ is 3.93 with no such rule, 4.06 with a threshold of 3, 4.06 with 2 and 4.41 with 1.5 (2% subsample, `docs/results/sigma_update_sensitivity_census_0181.md`; solved at the first pass's γ with 2, as released, it is 3.62 there); the panel is longer than Soderbery's; and on the Tier-4 comparison the HLIML σ agrees poorly with the legacy Feenstra-GMM σ in level and rank, so comparisons with GMM- or Broda–Weinstein-style estimates must account for the estimator, not only the sample and period (record §7, §10 and §11).

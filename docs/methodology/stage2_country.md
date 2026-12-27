@@ -13,7 +13,9 @@
 > describe the May-2026 legacy run (8.13M rows, 20 columns, 60.7% `ok`,
 > fallback σ 2.91) and are kept as its record. The shipped table's numbers
 > are the README's, regenerated from `results/*.json` at every release; the
-> schema is the README's column table (23 columns since v0.10.1). The dated
+> schema is the README's column table (33 columns since v0.16.1), and which
+> number varies by product, by importer and by exporter is the table the README
+> opens with. The dated
 > sections from "## Log-ridge domain" onward are the methodology record of
 > the releases from v0.7.4 on. From patch 0109 a census the README quotes is
 > checked against the shipped table's sha256 (`pick_census()` in
@@ -2025,7 +2027,7 @@ Ranks this close to the published ones are no evidence that the ranking is as go
 
 ## Sigma on its own track (patch 0177, `--stage2-sigma-only`)
 
-One-off error in the quantities does most of its harm to σ, and σ can be repaired without touching the γ's. A run with `--stage2-moment-window 3 --stage2-sigma-only`, from the published Stage 1, solves each cell's σ from annual × three-year products at γ's estimated on the same products, shrinks it, and stops. `scripts/apply_sigma_track.R` sets that σ every other column stays. No release sets a σ beside older γ's: v0.16.0 estimates the γ's again ("The defaults since v0.16.0", below). `sigma`, `sigma_update`, `sigma_source` and the optimal tariffs change; a new column, `sigma_gamma`, keeps the σ each row's γ was estimated at; every other column stays. No release has it yet.
+One-off error in the quantities does most of its harm to σ, and σ can be repaired without touching the γ's. A run with `--stage2-moment-window 3 --stage2-sigma-only`, from the published Stage 1, solves each cell's σ from annual × three-year products at γ's estimated on the same products, shrinks it, and stops. `scripts/apply_sigma_track.R` sets that σ every other column stays. No release sets a σ beside older γ's: v0.16.0 estimates the γ's again ("The defaults since v0.16.0", below). `sigma`, `sigma_update`, `sigma_source` and the optimal tariffs change; a new column, `sigma_used_for_gamma`, keeps the σ each row's γ was estimated at; every other column stays. No release has it yet.
 
 At known truth, means over the three worlds with error of BACI's kind (`docs/results/known_truth_sigma_track.md`; errors are median absolute ones, in logs):
 
@@ -2045,11 +2047,11 @@ No number is worse than the published table's in any of these worlds. The track 
 - γ re-estimated on annual products at that σ moves further from the truth: products' r of `opt_tariff` 0.53 against 0.65 as published, level +0.62 against +0.59.
 - γ on annual products with the squared price changes scaled to each product's lasting share, beside σ from the new moments: r 0.48, level +0.45; with both ridge weights cut to 0.3 of their size, 0.58 and +0.48.
 
-These were prototypes and are not in the code. Anyone who needs a σ and γ's from one set of moments has `sigma_gamma`.
+These were prototypes and are not in the code. Anyone who needs a σ and γ's from one set of moments has `sigma_used_for_gamma`.
 
 **One pass is enough.** The profile needs γ's, not γ's at their γ_V fixed point. From the published Stage 1, Stage 2a and a single Stage-2b pass on the new products give the level of the three-pass run within 0.003 in ln(σ − 1) in each of the three worlds, and the shrunk σ's error within 0.001. So the full-data run is Stage 2a, one Stage-2b pass and the profile.
 
-**Before a release.** Measured on two year windows, a cell's new σ gets no weight of its own ("One σ, one per product, or one per cell?", below), so the track sets one σ, or one per product, beside the published γ's; and the README has to say that a row's γ was estimated at `sigma_gamma`, not at `sigma`.
+**Before a release.** Measured on two year windows, a cell's new σ gets no weight of its own ("One σ, one per product, or one per cell?", below), so the track sets one σ, or one per product, beside the published γ's; and the README has to say that a row's γ was estimated at `sigma_used_for_gamma`, not at `sigma`.
 
 ## The ridge at a repaired σ (patch 0177, `--stage2a-lambda`)
 
@@ -2112,7 +2114,7 @@ The products' σ run from 2.5 (watch cases, 9111) to 5.5 (bananas, 0803). They d
 
 `--stage2-sigma-target product` gives every cell of a product one σ, 1 + exp(L + w (m − L)), with m the median of ln(σ − 1) over the product's n solved cells, L the median over all solved cells and w = n / (n + K). A product without a solved cell takes the level, 1 + exp(L). `--stage2-sigma-target level` gives that level to every cell. In both, every cell of the panel takes its value, fallback cells included, `--stage2-sigma-shrink` is not read, and the passes after the update run at it. The default, `cell`, is every release's rule.
 
-`scripts/apply_sigma_track.R --target product` sets the same σ in a finished table and recomputes the optimal tariffs: beside another run's γ, or beside the run's own. Rows are labelled `updated_product` (or `updated_level`), `sigma_update` keeps what the cell's own update solved, `sigma_gamma` holds the σ the γ was estimated at. Either way a log holds the target, K and the products' σ, and `analysis/gate_release.R` rebuilds the column from it.
+`scripts/apply_sigma_track.R --target product` sets the same σ in a finished table and recomputes the optimal tariffs: beside another run's γ, or beside the run's own. Rows are labelled `updated_product` (or `updated_level`), `sigma_update` keeps what the cell's own update solved, `sigma_used_for_gamma` holds the σ the γ was estimated at. Either way a log holds the target, K and the products' σ, and `analysis/gate_release.R` rebuilds the column from it.
 
 K is the number of solved cells at which a product's own σ and the level count alike (`--stage2-sigma-product-k`, `--product-k`; no default). `analysis/sigma_product_census.R` works it out from the two windows: the part of the medians' variance that does not carry over against the part that does. On BACI it is 18 for a window and 9.2 for the full period, which holds twice the years. A product with 150 solved cells then takes 0.94 of its own σ, one with 10 takes 0.52. (With the ridge at the published balance, `docs/results/sigma_product_census_0178.md`, product medians agree at 0.93 [0.81, 0.97], a product's σ gains 0.134 [0.077, 0.199] over one number, and K is 10.5 for a window and 5.3 for the full period.)
 
@@ -2137,7 +2139,7 @@ Set beside the published γ's instead, the same σ leaves what quantity error do
 
 **On BACI** (2% sample, patch 0179's trial of a release run; `docs/results/release_preview_2pct.md`, `docs/results/gate_0179_2pct.md`). The release gate passes, and the refreshes meet the stop rule at the sixth. The median product's σ is 3.53 (from 2.45 to 4.99) where the published table has 2.68. With every γ estimated again its `opt_tariff` is 0.84 of the published one and its γ 0.97, and the products keep their order (Spearman 0.93 and 0.97). With the published γ's beside the new σ `opt_tariff` is 0.99 of the published one.
 
-**A run can do it by itself** (patch 0181). `--stage2-sigma-target level --stage2-sigma-publish product --stage2-sigma-product-k K` estimates every γ at one number and then sets one σ per product in the finished table, as `scripts/apply_sigma_track.R --target product` does to a run without the option. `sigma_gamma` holds the σ the γ's were estimated at, `<prefix>_fixed_sigma_level.rds` keeps the table as the passes left it, and `<prefix>_sigma_track.csv` is the record that the release gate reads.
+**A run can do it by itself** (patch 0181). `--stage2-sigma-target level --stage2-sigma-publish product --stage2-sigma-product-k K` estimates every γ at one number and then sets one σ per product in the finished table, as `scripts/apply_sigma_track.R --target product` does to a run without the option. `sigma_used_for_gamma` holds the σ the γ's were estimated at, `<prefix>_fixed_sigma_level.rds` keeps the table as the passes left it, and `<prefix>_sigma_track.csv` is the record that the release gate reads.
 
 ## The search in ln gamma (patch 0180, `--stage2-gradient log`)
 
@@ -2211,3 +2213,41 @@ The v0.15.0 column has its moments and ridge, without its refreshes. The new set
 **What the products' σ measures.** Their order comes back in other years and with other importers. With outside measures of substitution it goes only weakly: 0.08 [0.02, 0.14] with CEPII's tariff-based elasticities and 0.28 [0.22, 0.33] with the share of a product's lines that Rauch classes as exchange-traded or reference-priced, against 0.25 [0.20, 0.31] and 0.37 [0.32, 0.41] for v0.15.0's products, whose σ hardly differed. Part of the gap is one-year error in unit values, which is not equally large in all products (`docs/results/sigma_order_census.md`: MIXED). At known truth the new order is the better one in every panel, but products that share one σ and differ in the volatility of their shocks spread by 0.16 in ln(σ − 1), against 0.26 on BACI (`docs/results/known_truth_shock_variances.md`: PARTLY). So a product's σ is published as a loose guide to substitution, not as a ranking of products by it.
 
 **On the full data** (`docs/results/gate_v0160.md`, `docs/results/release_preview_v0160.md`, `docs/results/sigma_update_sensitivity_census_v0160.md`). Seven refreshes, the seventh of which met the stop rule; they moved 27.9, 7.6, 2.8, 1.3, 0.77, 0.51 and 0.35% of the rows by more than 1% and the `opt_tariff` of 53.7, 15.5, 6.1, 2.8, 1.7, 1.1 and 0.81% of the cells. 151,135 of 187,310 cells have a solution between the bounds, 36,111 end at the cap; the common level is 3.538, and the products' σ run from 2.85 at the 10th percentile to 4.55 at the 90th. The median product's σ goes from 2.68 to 3.45, its `opt_tariff` is 0.82 of v0.15.0's and its γ 0.95, and the products keep their order (Spearman 0.96 and 0.97). A Stage-2b pass takes 3 minutes on 62 cores instead of 37 to 42.
+
+## The elasticities by pair (patch 0188, since v0.16.1)
+
+The model's two parameters do not say by themselves what an importer and an exporter face. σ is one number per product. γ is an inverse: the larger it is, the less supply responds. The table therefore starts with three elasticities under plain names, all read the same way: by how many percent a quantity changes when a price changes by 1%, as a positive number.
+
+| column | what it is | from | one value per |
+|---|---|---|---|
+| `substitution_elasticity` | between the exporters of a product | σ | product |
+| `demand_elasticity` | what exporter V faces in importer I's market | σ − (σ − 1) s_V | importer × exporter × product |
+| `supply_elasticity` | what importer I faces from exporter V | 1 / γ | importer × exporter × product |
+
+Demand is the importer's own behavior: the exporter faces it, the importer does not. Supply is the exporter's own behavior: the importer faces it, the exporter does not. (Section 3 of the paper says that an exporter "faces the same demand and supply elasticities in market I"; there it means that the two parameters of a market are the same from either side.)
+
+**Demand** (Soderbery 2018, Eqs. (1) and (2)). Importer I spends a fixed amount E on its imports of the product and spreads it over the exporters V with one elasticity of substitution σ. V's price p_V, its quantity x_V, its taste parameter b_V and the price index P then satisfy
+
+    x_V = E b_V p_V^(−σ) P^(σ − 1),   P^(1 − σ) = Σ_k b_k p_k^(1 − σ).
+
+V's own price is part of the index: d ln P / d ln p_V = s_V, V's share of E. With the other exporters' prices given,
+
+    − d ln x_V / d ln p_V = σ − (σ − 1) s_V.
+
+An exporter with hardly any of the market faces σ: buyers can turn to all the others. One that supplies nearly everything faces 1: its buyers have nobody to turn to, and what they spend is given.
+
+**Supply** (Eq. (3)). V ships x_V to I at the price p_V = exp(η_V) x_V^γ, so d ln x_V / d ln p_V = 1 / γ. γ itself is the inverse: by how many percent V's price rises when I buys 1% more from it, which is the importer's market power over V. The column holds what γ holds and no more: on about half of the rows an estimate for the pair, mostly pulled toward the product's value, on the others that value. Differences between the exporters of a market do not follow the true ones at known truth, in γ or in its inverse. What the importer faces from all its exporters together is in `opt_tariff`, an average of their γ with weights trade / (1 + γσ), so 1 / `opt_tariff` can be read as the supply elasticity of its imports of the product as a whole.
+
+Medians carry over from γ to its inverse, averages do not: the mean of 1 / γ lies above 1 divided by the mean of γ. `gamma_se` belongs to γ; an interval for the supply elasticity comes from inverting the ends of γ's.
+
+**What varies.** σ differs between products only. Between two importers or two exporters of a product `demand_elasticity` differs through the shares and through nothing else: the model has no demand parameter for a pair, and none is estimated. (The paper has one σ per importer and product; "One σ, one per product, or one per cell?" above says why this dataset has one per product.) The parameter of a pair is γ.
+
+**What the demand elasticity holds fixed.** The other exporters' prices and E. The model's importer spends a given share of its budget on the imports of each product, whatever they cost, so its demand for the product from all exporters together has an elasticity of 1: an assumption, not an estimate. If that spending fell when the imports get dearer, because buyers turn to home production or to other products, a large supplier would face a higher elasticity than the formula says, and a lower one if it rose; BACI has no domestic sales to measure this with. For a small supplier, the usual case, it does not matter: its price hardly moves P.
+
+**What the supply elasticity holds fixed.** V's costs, η_V. What V ships to other importers does not enter at all: Eq. (3) gives every pair a supply curve of its own. That is an assumption, the supply side's counterpart of the fixed spending. Under it a tariff in one market sends none of V's goods to another. Where such redirection (trade deflection) matters, an analysis has to add it. V's supply to all its importers together would be the average of its 1 / γ, weighted by what it ships to each; the table does not report it. Nor does the supply elasticity depend on V's market share or on the year: γ is one number for 1995–2024, while the demand elasticity moves with the share.
+
+**The share**, `import_share`. V's value in BACI summed over 1995–2024 over that of all exporters, from the flows the estimation starts from (value and quantity both recorded). It is not `total_trade` over its sum in the cell: that column counts the years of the estimation panel, which leaves out the first year of every run of trade, and the cell lists only the exporters that got a row. BACI's values are free on board, while the model's share is of what buyers pay, freight and duty included; where these differ much between exporters, so do the two shares. The share of one year, or one after a policy change, goes into the same formula.
+
+**The names.** A name that ends in `_elasticity` is a result. `sigma` and `gamma` are the model's parameters, kept for its equations and for code written for earlier releases. A name that begins with `sigma_` or `gamma_` is an ingredient or a diagnostic. v0.16.0 called the common σ of the γ passes `sigma_gamma`, which reads like a mixture of the two; it is `sigma_used_for_gamma` since v0.16.1.
+
+**In the code.** `import_shares()` and `attach_elasticities()` in `R/utils_general.R`. `scripts/run_estimation.R` adds the columns to its table; `apply_sigma_track()`, which sets the products' σ at the end of a run or in a finished table, recomputes them; `scripts/add_elasticities.R` added them to v0.16.0's table, which was not estimated again. `analysis/elasticities_census.R` records on each release how the three behave in the table and at which level each of its columns varies (`docs/results/elasticities_census_v0161.md` is the first).
