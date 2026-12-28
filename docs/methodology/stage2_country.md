@@ -2253,3 +2253,36 @@ Medians carry over from γ to its inverse, averages do not: the mean of 1 / γ l
 **The names.** A name that ends in `_elasticity` is a result. `sigma` and `gamma` are the model's parameters, kept for its equations and for code written for earlier releases. A name that begins with `sigma_` or `gamma_` is an ingredient or a diagnostic. v0.16.0 called the common σ of the γ passes `sigma_gamma`, which reads like a mixture of the two; it is `sigma_used_for_gamma` since v0.16.1.
 
 **In the code.** `import_shares()` and `attach_elasticities()` in `R/utils_general.R`. `scripts/run_estimation.R` adds the columns to its table; `apply_sigma_track()`, which sets the products' σ at the end of a run or in a finished table, recomputes them; `scripts/add_elasticities.R` added them to v0.16.0's table, which was not estimated again; it takes the years from the summary of the table's run. `analysis/elasticities_census.R` records on each release how the three behave in the table and at which level each of its columns varies (`docs/results/elasticities_census_v0161.md` is the first).
+
+## γ from one regression: a trial (patch 0190, `R/direct_supply.R`)
+
+Nothing in the pipeline calls this. Whether it goes further is decided by the rules in `docs/next_session_queue.md`, (f), which were written before the numbers they read.
+
+**The equation.** With R the trade value, Eqs. (2) and (3) give for the annual changes of exporter V in market (I, g)
+
+    D_V = Δ ln R_V + (σ − 1) Δ ln p_V = (what the market has in common) + Δ ln b_V,
+    Δ ln p_V = β_V D_V + Δ η_V / (1 + σ γ_V),   β_V = γ_V / (1 + σ γ_V).
+
+D is what the market would buy from V at an unchanged price, and it is observed once σ is given. Less the market-year's mean, D̃ holds V's own demand shock and nothing of its costs. The assumption every version of this estimator makes, that a pair's demand and cost shocks are unrelated, then says E[D̃ (Δ ln p − β D)] = 0: one regression per pair with one unknown, no reference exporter, no export side, no starting value. The products are of annual with three-year changes, as in Stages 2a and 2b, so a one-off error in a quantity drops out. The mean of a market-year gives more weight to exporters whose demand is calm.
+
+**Averaging.** One pair's regression says little. Its ln γ is taken to lie around its market's, the market's around its product's and the product's around an overall level, each with a spread estimated from the data (empirical Bayes, on a grid because β is not linear in ln γ). A pair with fewer than six usable years takes its market's value. This takes the place of the ridge, of Stage 1's prior and of the γ_V borrowed from other markets.
+
+**The level** is set apart from the order: one factor on all gammas, so that the median product has the γ of a plain regression pooled over its pairs. The averaging alone puts the level too high (by half and more at known truth), because the prices of steep-supply pairs are predicted better and count for more.
+
+**What it cannot do.** σ has to be given, and the level of γ hangs on it: σ is in D and again in the step from β to γ. On a synthetic panel (seed 20261021) σ − 1 30% lower makes the gammas a quarter as high, 40% higher four times as high. Products keep their order at rank correlations of 0.98 and 0.90, a product's importers at 0.89 and 0.83. The published γ moves far less with σ, not because it is better known but because the ridge holds it at a prior (README, `sigma_used_for_gamma`).
+
+**An outside check.** Something that comes back in other years can still be wrong, if the error comes back too. `analysis/direct_supply_trial.R` therefore reads tables of γ against variation that neither estimate uses. If the other exporters' sales in market I grow faster than in V's other markets, V faces more demand in I, for reasons that are not V's cost (V's costs that year are taken out by exporter × product × year effects). The rise in V's price over the rise in V's sales is then γ / (1 + γ): an instrumental-variable slope that needs no σ, and that one-off error in V's quantity does not bias. For a product there are observations enough for a slope of its own. For one market it is far too noisy; there, what is read is by how much the slope rises with a table's ln γ. A table that orders importers at random has no such gain, and of two tables the one nearer to the true order has the larger one. A table must not be read against prices of its own years, where its errors meet themselves; at known truth that raised the direct estimate's gain by a quarter. The check takes for granted that a growing market does not pay higher prices for another reason, such as a turn to better varieties.
+
+**At known truth** (`validation/known_truth_direct_supply.R`, `docs/results/known_truth_direct_supply.md`; three seeds that had not been run when the rule was fixed). Both columns of a pair have the same rows, the same σ and the same trade weights. On the harder panels market-wide demand moves, half of the variance of an exporter's cost shocks is common to its destinations, and demand and cost shocks are correlated at 0.2.
+
+| | released, assumptions hold | direct | released, harder panels | direct |
+|---|---|---|---|---|
+| products' r of γ | 0.41 | 0.89 | 0.48 | 0.93 |
+| products' r of `opt_tariff` | 0.68 | 0.89 | 0.72 | 0.92 |
+| products' level of `opt_tariff` | +38% | +44% | +59% | +33% |
+| importers within a product, r of γ | 0.35 | 0.50 | 0.39 | 0.53 |
+| importers within a product, r of `opt_tariff` | 0.26 | 0.48 | 0.25 | 0.51 |
+| exporters within a cell, r of γ | 0.09 | 0.13 | 0.08 | 0.14 |
+| error of cells' `opt_tariff` | 0.55 | 0.49 | 0.60 | 0.45 |
+
+The order of products, importers and exporters is nearer to the truth throughout. The level is not: the products' `opt_tariff` lies between 5% and 76% too high from panel to panel. σ is one reason: on the two panels where σ − 1 came out 12% and 14% too high, γ came out about half too high. These panels have 45 importers and a poorer Stage-1 prior than BACI's, which costs the released configuration and not the direct estimate, so the distance between the two on BACI can be smaller. The outside check sees the difference between the two tables' orders of products, but not of importers. A product's own slope on market-wide demand, which needs no σ, correlates with the true γ / (1 + γ) at 0.90 and lies 8 to 11% below it on the three harder panels. What BACI says is step 2 of (f) in `docs/next_session_queue.md`.

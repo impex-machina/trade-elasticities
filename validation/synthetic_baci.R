@@ -61,6 +61,22 @@
 # and the trade pattern are the same as the unstructured world of the same
 # seed; with both at 0 the world is the one patch 0121 generated, bit for bit.
 #
+# Three things BACI is likely to have and the model leaves out or holds fixed
+# (patch 0190), each off by default and drawn from a stream of its own, so that
+# a world without them is the earlier one, bit for bit:
+#   * demand_sd: a market's spending on a product, E_I in Eq. (2), is a random
+#     walk in logs with innovations of this s.d. (it was constant over time).
+#     All exporters of a market see it, so it drops out of every difference
+#     from the market's mean or from a reference exporter;
+#   * common_cost c: a share c^2 of the variance of an exporter's supply shocks
+#     is common to all of its destinations in the product;
+#   * shock_cor r: the correlation of a pair's demand and supply shocks (r > 0:
+#     what becomes costlier becomes more wanted, as with quality). The
+#     estimator assumes 0.
+# Quantities stop at 9e17 (patch 0190): fread() hands back a whole year's as text
+# if one of them has 19 digits. In the panel of seed 20261025 one pair's random
+# walk goes that far; no panel made before it does.
+#
 # CLI:
 #   Rscript validation/synthetic_baci.R --out DIR [--seed N] [--shock-scale S]
 #           [--goods G] [--countries C] [--years 1995:2024]
@@ -86,7 +102,7 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
   g <- unique(v$hs4); v[, ug := stats::rnorm(length(g), 0, good_sd)[match(hs4, g)]]; v[, s := sqrt(c0 * v^power * exp(ug + stats::rnorm(.N, 0, pair_sd)))]
   y <- merge(y[, .(hs4, i, j, t)], v[, .(hs4, i, j, s)], by = c("hs4", "i", "j"), all.x = TRUE); y[is.na(s), s := 0]
   b <- 1 / sqrt(1 - share + share * ratio^2); y[, e := s * b * fifelse(stats::runif(.N) < share, ratio, 1) * stats::rnorm(.N)]
-  d <- merge(d, y[, .(hs4, i, j, t, e)], by = c("hs4", "i", "j", "t"), sort = FALSE); d[, q := pmax(round(q * exp(e), 3), 0.001)]
+  d <- merge(d, y[, .(hs4, i, j, t, e)], by = c("hs4", "i", "j", "t"), sort = FALSE); d[, q := pmin(pmax(round(q * exp(e), 3), 0.001), 9e17)]
   dir.create(dst, recursive = TRUE, showWarnings = FALSE)
   for (f0 in unique(d$f)) fwrite(d[f == f0, .(t, i, j, k, v, q)], file.path(dst, f0), na = "")
   invisible(v[, .(hs4, i, j, v, n, s)])
@@ -115,6 +131,11 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
 #' @param shock_good_sd (patch 0182) s.d. of a good's effects on the logs of the
 #'   demand and of the supply shocks' s.d., drawn independently (0 = none, the
 #'   default: every good's shocks are drawn from one distribution).
+#' @param demand_sd (patch 0190) s.d. of the yearly innovation in the log of a
+#'   market's spending on a good (0 = constant spending, the default).
+#' @param common_cost,shock_cor (patch 0190) the loading of a pair's supply
+#'   shocks on a shock its exporter has in every destination of the good, and
+#'   the correlation of its demand and supply shocks (0 = none, the default).
 #' @return invisibly, list(sigma = (importer, good, sigma_true),
 #'   gamma = (importer, exporter, good, gamma_true)).
 make_synthetic_baci_dir <- function(out_dir,
@@ -124,8 +145,10 @@ make_synthetic_baci_dir <- function(out_dir,
                                     years = 1995:2024, seed = 20261015L,
                                     shock_scale = 1, p_trade = 0.75,
                                     good_sd = 0, importer_sd = 0, within_sd = 0.7,
-                                    uv_noise = 0, lines = NULL, sigma_good_sd = 0, shock_good_sd = 0) {
+                                    uv_noise = 0, lines = NULL, sigma_good_sd = 0, shock_good_sd = 0,
+                                    demand_sd = 0, common_cost = 0, shock_cor = 0) {
   if (!(length(uv_noise) == 1L && is.finite(uv_noise) && uv_noise >= 0)) stop("uv_noise must be one number >= 0")
+  if (!(is.finite(demand_sd) && demand_sd >= 0 && abs(common_cost) < 1 && abs(shock_cor) < 1)) stop("demand_sd must be >= 0, common_cost and shock_cor between -1 and 1")
   set.seed(seed)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   # (patch 0123) seven more goods appended after the original five, so a world
@@ -162,6 +185,13 @@ make_synthetic_baci_dir <- function(out_dir,
     set.seed(seed + 31013L); b_eff[] <- stats::rnorm(length(goods), 0, shock_good_sd); e_eff[] <- stats::rnorm(length(goods), 0, shock_good_sd)
     assign(".Random.seed", main_state, envir = .GlobalEnv)
   }
+  spend <- common <- NULL                              # patch 0190; separate streams: good x country x year
+  own_stream <- function(offset, sd) {
+    main_state <- get(".Random.seed", envir = .GlobalEnv); on.exit(assign(".Random.seed", main_state, envir = .GlobalEnv)); set.seed(seed + offset)
+    array(stats::rnorm(length(goods) * length(countries) * TT, 0, sd), c(length(goods), length(countries), TT), list(goods, as.character(countries), NULL))
+  }
+  if (demand_sd > 0) { spend <- own_stream(40009L, demand_sd); spend[, , 1L] <- 0; for (t in 2:TT) spend[, , t] <- spend[, , t] + spend[, , t - 1L] }
+  if (common_cost != 0) common <- own_stream(47017L, 1)
   for (g in goods) {
     for (I in countries) {
       sig <- 1.6 + rlnorm(1, log(1.2), 0.5)            # sigma_Ig > 1
@@ -178,9 +208,13 @@ make_synthetic_baci_dir <- function(out_dir,
       sd_b <- shock_scale * runif(J, 0.05, 0.45) * exp(b_eff[[g]]); sd_e <- shock_scale * runif(J, 0.05, 0.45) * exp(e_eff[[g]])
       lb <- matrix(rnorm(J, 0, 1), J, TT); le <- matrix(rnorm(J, 0, 0.5), J, TT)
       for (t in 2:TT) {
-        lb[, t] <- lb[, t - 1] + rnorm(J, 0, sd_b)
-        le[, t] <- le[, t - 1] + rnorm(J, 0, sd_e)
+        zb <- rnorm(J); ze <- rnorm(J)
+        if (!is.null(common)) ze <- sqrt(1 - common_cost^2) * ze + common_cost * common[g, as.character(ex), t]   # patch 0190
+        if (shock_cor != 0) zb <- sqrt(1 - shock_cor^2) * zb + shock_cor * ze
+        lb[, t] <- lb[, t - 1] + sd_b * zb
+        le[, t] <- le[, t - 1] + sd_e * ze
       }
+      lE <- if (is.null(spend)) rep(log(EI), TT) else log(EI) + spend[g, as.character(I), ]
       active <- matrix(TRUE, J, TT)                     # entry, exit and gaps
       pick <- function(x) x[sample.int(length(x), 1L)]  # sample() on a length-1 x would mean 1:x
       for (j in seq_len(J)) {
@@ -193,13 +227,13 @@ make_synthetic_baci_dir <- function(out_dir,
         a <- which(active[, t]); if (!length(a)) next
         lP <- 0
         for (it in 1:60) {                               # fixed point in ln P
-          lA <- lb[a, t] + (sig - 1) * lP + log(EI)
+          lA <- lb[a, t] + (sig - 1) * lP + lE[t]
           lp <- (le[a, t] + gam[a] * lA) / (1 + sig * gam[a])
           lP_new <- (1 / (1 - sig)) * log(sum(exp(lb[a, t] + (1 - sig) * lp)))
           if (abs(lP_new - lP) < 1e-12) { lP <- lP_new; break }
           lP <- 0.5 * lP + 0.5 * lP_new
         }
-        lA <- lb[a, t] + (sig - 1) * lP + log(EI)
+        lA <- lb[a, t] + (sig - 1) * lP + lE[t]
         lp <- (le[a, t] + gam[a] * lA) / (1 + sig * gam[a])
         lx <- lA - sig * lp
         rows[[length(rows) + 1L]] <- data.table(t = years[t], i = ex[a], j = I, hs4 = g,
@@ -212,7 +246,7 @@ make_synthetic_baci_dir <- function(out_dir,
   d[, n6 := .N, by = .(t, i, j, hs4)]
   d[, w := ifelse(n6 == 1L, 1, runif(.N, 0.35, 0.65))]
   d[, w := w / sum(w), by = .(t, i, j, hs4)]
-  d[, q := round(x * w / uv_rel * 1e3, 3)]
+  d[, q := pmin(round(x * w / uv_rel * 1e3, 3), 9e17)]
   if (uv_noise > 0) {                                  # patch 0175; separate stream, as the structure's
     main_state <- get(".Random.seed", envir = .GlobalEnv)
     set.seed(seed + 15881L)
@@ -231,7 +265,8 @@ make_synthetic_baci_dir <- function(out_dir,
                 meta = list(seed = seed, shock_scale = shock_scale, n_goods = length(goods),
                             countries = countries, years = range(years), n_hs6_rows = nrow(d),
                             good_sd = good_sd, importer_sd = importer_sd, within_sd = within_sd, uv_noise = uv_noise,
-                            good_effects = g_eff, importer_effects = i_eff, sigma_good_sd = sigma_good_sd, sigma_good_effects = s_eff, shock_good_sd = shock_good_sd, demand_shock_effects = b_eff, supply_shock_effects = e_eff))
+                            good_effects = g_eff, importer_effects = i_eff, sigma_good_sd = sigma_good_sd, sigma_good_effects = s_eff, shock_good_sd = shock_good_sd, demand_shock_effects = b_eff, supply_shock_effects = e_eff,
+                            demand_sd = demand_sd, common_cost = common_cost, shock_cor = shock_cor))
   invisible(truth)
 }
 
