@@ -2254,9 +2254,9 @@ Medians carry over from γ to its inverse, averages do not: the mean of 1 / γ l
 
 **In the code.** `import_shares()` and `attach_elasticities()` in `R/utils_general.R`. `scripts/run_estimation.R` adds the columns to its table; `apply_sigma_track()`, which sets the products' σ at the end of a run or in a finished table, recomputes them; `scripts/add_elasticities.R` added them to v0.16.0's table, which was not estimated again; it takes the years from the summary of the table's run. `analysis/elasticities_census.R` records on each release how the three behave in the table and at which level each of its columns varies (`docs/results/elasticities_census_v0161.md` is the first).
 
-## γ from one regression: a trial (patch 0190, `R/direct_supply.R`)
+## γ from one regression: a trial, not adopted (patch 0190, `R/direct_supply.R`)
 
-Nothing in the pipeline calls this. Whether it goes further is decided by the rules in `docs/next_session_queue.md`, (f), which were written before the numbers they read.
+Nothing in the pipeline calls this. It did better than the released configuration where the truth is known, but not on BACI (below), so by the rules in `docs/next_session_queue.md`, (f), which were written before the numbers they read, γ stays as it is.
 
 **The equation.** With R the trade value, Eqs. (2) and (3) give for the annual changes of exporter V in market (I, g)
 
@@ -2285,4 +2285,34 @@ D is what the market would buy from V at an unchanged price, and it is observed 
 | exporters within a cell, r of γ | 0.09 | 0.13 | 0.08 | 0.14 |
 | error of cells' `opt_tariff` | 0.55 | 0.49 | 0.60 | 0.45 |
 
-The order of products, importers and exporters is nearer to the truth throughout. The level is not: the products' `opt_tariff` lies between 5% and 76% too high from panel to panel. σ is one reason: on the two panels where σ − 1 came out 12% and 14% too high, γ came out about half too high. These panels have 45 importers and a poorer Stage-1 prior than BACI's, which costs the released configuration and not the direct estimate, so the distance between the two on BACI can be smaller. The outside check sees the difference between the two tables' orders of products, but not of importers. A product's own slope on market-wide demand, which needs no σ, correlates with the true γ / (1 + γ) at 0.90 and lies 8 to 11% below it on the three harder panels. What BACI says is step 2 of (f) in `docs/next_session_queue.md`.
+The order of products, importers and exporters is nearer to the truth throughout. The level is not: the products' `opt_tariff` lies between 5% and 76% too high from panel to panel. σ is one reason: on the two panels where σ − 1 came out 12% and 14% too high, γ came out about half too high. These panels have 45 importers and a poorer Stage-1 prior than BACI's, which costs the released configuration and not the direct estimate, so the distance between the two on BACI can be smaller. The outside check sees the difference between the two tables' orders of products, but not of importers. A product's own slope on market-wide demand, which needs no σ, correlates with the true γ / (1 + γ) at 0.90 and lies 8 to 11% below it on the three harder panels.
+
+**On BACI** (`docs/results/direct_supply_trial.md`; 2026-12-28). The direct estimate's order of products comes back better between 1995–2009 and 2010–2024 than the published one, at 0.71 against 0.60 for γ and 0.72 against 0.50 for `opt_tariff`. But it does not go with the products' own price response: 0.10 [−0.02, 0.23] over a fifth of the products. For the published γ it is 0.13 [0.00, 0.24]. So the trial ends here. For a product's importers and a cell's exporters the check sees the published order and hardly the direct one, but at known truth it could not tell which of two orders of importers was better, so that decides nothing.
+
+## The level of γ, seen from outside (open; patch 0191)
+
+The outside check of the last section also gives a level, and it is far from the published one. On Soderbery's supply curve, when a market spends 1% more on an exporter's goods because demand there has grown, their price rises by γ / (1 + γ) percent. At the published γ that is 0.42% at the median product. What prices did:
+
+| flows | change over | price response to 1% more spending (standard error) |
+|---|---|---|
+| all importers, HS92, 1995–2024: median of 201 products | 1 year | 0.04 |
+| imports of the United States and China, HS07, 2009–2023: 1,198 products together | 1 year | −0.026 (0.023) |
+| | 3 years | 0.011 (0.015) |
+| | 5 years | −0.007 (0.014) |
+| the same within HS6 lines, every second HS4 heading | 3 years | 0.020 (0.015) |
+| exports of the United States and China to their 30 largest other markets | 1 year | 0.016 (0.035) |
+| | 3 years | 0.046 (0.020) |
+| to the next 70 | 1 year | 0.002 (0.020) |
+| | 3 years | −0.002 (0.010) |
+| to the rest | 1 year | −0.066 (0.033) |
+| | 3 years | −0.050 (0.018) |
+
+The first row is from `docs/results/direct_supply_trial.md` and has no standard error. The others were read on 2026-12-28 from a public extract of BACI (`ngc443538/BACI_HS07_Y2009_Y2023_CHN_USA_iso3` on Hugging Face), as the same slope with the same limits (unit-value changes below 2 in logs, exporters below 20% of a market); their standard errors are clustered by product. For exports, the other country's sales in the same market stand in for demand there. These were quick queries, not a script of this repository.
+
+So small markets are not the reason, nor the time prices may need, nor the mixing of HS6 lines in one HS4 unit value. The result agrees with what the US tariffs of 2018 showed: the before-duty prices of the goods they hit did not fall, as if supply were flat (Fajgelbaum, Goldberg, Kennedy and Khandelwal, "The Return to Protectionism", *Quarterly Journal of Economics* 135(1), 2020; NBER working paper 25638).
+
+**What it leaves out.** An exporter's price in a market is compared with its prices elsewhere in the same year. Soderbery's curve belongs to one pair, so for γ this is the right comparison. A rise in all of an exporter's markets at once, as when a very large buyer bids up its costs, would not show. Nor would a rise that is hidden because a growing market turns to cheaper varieties within an HS6 line.
+
+**The published level is no evidence against flat supply.** The released configuration does not see flat supply as flat. On a synthetic panel with a true median γ of 0.04 (patch 0190's harder kind, seed 20261021, all γ scaled down) it gives 0.43 at the median product when demand and cost shocks are unrelated, and 0.53 when they correlate at 0.4. Errors in the quantities are one reason: without them it gives 0.19. The prior is another: it comes from Stage 2a, which starts from Stage 1's noisy ω, it stands at 0.47 there, and most rows lean on it. The direct estimate avoids both and gives 0.11 (at the true σ), but 0.66 with the correlated shocks: varieties that are better, cost more and are wanted more look to it like steep supply. All of this stays below what the two give on BACI (0.74 and 1.09), so it does not show that supply is flat, only that neither estimate would tell. The outside check does tell: it reads 0.05 to 0.06 on these panels, where the true response is 0.04. These runs are not a script of this repository either.
+
+**Until this is settled**, the levels of `gamma`, `supply_elasticity` and `opt_tariff` should not be relied on. The response has to be measured first: on all products, with standard errors, with what is common to an importer's year taken out, in both halves of the years, and for an exporter's markets together as well as against each other.
