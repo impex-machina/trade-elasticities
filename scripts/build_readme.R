@@ -933,6 +933,30 @@ sigma_order_record <- function(so, sv) {
           req(so, "reading"), e(o$cepii$new), e(o$cepii$old), e(o$cepii$new_given), e(o$cepii$old_given), e(o$rauch$new), e(o$rauch$old), e(o$rauch$new_given), e(o$rauch$old_given), k[["exchange-traded"]], k[["reference price"]], k[["differentiated"]], .r2(as.numeric(d$cepii_rauch)), as.numeric(f$est), as.numeric(f$lo), as.numeric(f$hi),
           .r2(as.numeric(sv$reading$diff_r_new)), .r2(as.numeric(sv$reading$diff_r_old)), m("new"), m("old"))
 }
+# (patch 0189) gamma's level depends on sigma, and the ridge hides it. When demand for an exporter's goods rises by 1%, its price rises by
+# gamma / (1 + sigma gamma) percent (demand x = b p^-sigma, supply p = x^gamma). same_response_gamma(): the gamma behind the same rise at another
+# sigma, g / (1 + (s - at) g); NA where none is.
+same_response_gamma <- function(g, s, at) { d <- 1 + (s - at) * g; ifelse(d > 0, g / d, NA_real_) }
+.gl_parts <- function(s2b, at) {
+  g <- as.numeric(req(s2b, "gamma_median")); s <- su_field(s2b, "level_sigma"); if (is.na(g) || is.na(s)) stop("README: the sentence on gamma's level needs the median gamma and the sigma the gammas were estimated at", call. = FALSE)
+  o <- same_response_gamma(g, s, at); list(g = format_num(g, 3L), s = format_num(s, 3L), rise = g / (1 + s * g), at = sprintf("%s at \u03c3 = %g", ifelse(is.na(o), "no finite one", paste("of", vapply(o, .r2, ""))), at), gamma = g)
+}
+gamma_level_text <- function(s2b) {
+  z <- .gl_parts(s2b, c(2.5, 4))
+  sprintf(paste0(" The level of \u03b3 depends on it, and neither `gamma_se` nor the published \u03b3 shows how much. An exporter's prices and values tie \u03b3 and \u03c3 together without fixing either: behind the median \u03b3, %s, stands a price that rises by %.2f%% when demand rises by 1%%, \u03b3 / (1 + \u03c3\u03b3), and the same rise would mean a \u03b3 %s and %s. ",
+                 "At another \u03c3 the published \u03b3's would move far less than that, because the ridge keeps them near their product's prior. Read the level of `gamma`, `supply_elasticity` and the tariffs as less certain than `gamma_se` says (record \u00a79)."),
+          z$g, z$rise, z$at[1], z$at[2])
+}
+gamma_level_record <- function(s2b, shrink, ktu) {
+  z <- .gl_parts(s2b, c(2.5, 3, 4)); m <- function(a, x, k) { v <- vapply(Filter(function(q) identical(q$arm, a) && (is.null(q[["solution"]]) || q$solution %in% c("first", "second")), x), function(q) as.numeric(req(q, k)), 1); mean(v) }
+  kt <- if (is.null(ktu)) "" else { a <- m("u1", ktu$levels, "level_sigma"); b <- m("u2", ktu$levels, "level_sigma")
+    sprintf(" At known truth \u03b3's estimated at a common \u03c3 of %s instead of %s raise the products' median \u03b3 by %s; at a \u03b3 of %s the same price response would mean %s (`results/known_truth_sigma_second_update.json`).", .r2(b), .r2(a),
+            .pct1(exp(m("u2", ktu$runs, "products_gamma_level") - m("u1", ktu$runs, "products_gamma_level")) - 1), z$g, .pct1(same_response_gamma(z$gamma, a, b) / z$gamma - 1)) }
+  sprintf(paste0(" **The level of \u03b3 depends on \u03c3 as well**, and no standard error here shows it. When demand for an exporter's goods rises by 1%%, its price rises by \u03b3 / (1 + \u03c3\u03b3) percent. At the median \u03b3 (%s) and the common \u03c3 (%s) that is %.3f, and the same number means a \u03b3 %s, %s and %s: ",
+                 "an exporter's prices and values tie its \u03b3 to \u03c3 and fix neither. The published \u03b3's follow \u03c3 far less than that, because the ridge keeps them near their product's prior (median `gamma_shrink_wt` %s) and, in Stage 2a, that prior near Stage 1's. When v0.12.0 solved \u03c3 again, a directly estimated row's \u03b3 moved by 3.6%% at the median and by 48%% at the 90th percentile, and the median \u03b3 from 0.804 to 0.822 (`docs/results/known_truth_eq11.md`, section 11).%s ",
+                 "A level of \u03b3 that stays where it is when \u03c3 moves comes from the prior; the data do not confirm it."),
+          z$g, z$s, z$rise, z$at[1], z$at[2], z$at[3], format_num(req(shrink$data$q1$shrink_wt, "p50")), kt)
+}
 # sigma is solved once, at the first pass's gammas: what a second solution would give, on BACI and at known truth (validation/known_truth_sigma_second_update.R)
 # (patch 0183) what the tail trim does to a cell, and how far from the prior a ridge weight near 1 can be: analysis/tail_trim_census.R
 .pct1 <- function(v) sprintf("%.1f%%", 100 * as.numeric(v))
@@ -1140,6 +1164,7 @@ for (.f in c("overview_sigma_text", "release_truth_overview", "release_truth_sup
              "truth_order_sentence", "within_reliability_sentence", "within_short", "truth_within_sentence", "moments_record_text", "ridge_record_text", "sigma_product_record_text", "release_truth_record"))   # patch 0182
   assign(.f, get(.f), envir = render_env)
 render_env$trim_cells_text <- trim_cells_text; render_env$shrink_wt_text <- shrink_wt_text   # patch 0183
+render_env$gamma_level_text <- gamma_level_text; render_env$gamma_level_record <- gamma_level_record   # patch 0189
 render_env$ELC <- pick_census_opt("elasticities_census")                # patch 0188: the elasticities under plain names; NULL until committed
 render_env$TRIMC <- pick_census_opt("tail_trim_census")                 # patch 0183: what the tail trim does to a cell; NULL until committed
 render_env$KTU <- r[["known_truth_sigma_second_update"]]                # patch 0182: sigma solved once or twice

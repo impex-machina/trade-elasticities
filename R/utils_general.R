@@ -236,11 +236,16 @@ is_estimated_row <- function(tier, convergence) {
 #' re-applied --minyear / --maxyear to it (patch 0072), so Stage 1 honoured
 #' --minyear (through run_stage1_liml()'s min_year) but never --maxyear -- a
 #' 1995-2009 run estimated sigma on data through the cache's last year.
-#' Bit-preserving for the production window (the cache's own).
+#' Since patch 0189 also on the flows behind the import shares, in the runner
+#' and in scripts/add_elasticities.R. Anything else that reads the raw cache
+#' for a run should take the run's years from here.
+#' Where no year is dropped the table itself comes back, not a copy of it: the
+#' cache of the full period is large.
 year_window <- function(dt, minyear, maxyear = NULL, col = "year") {
   if (!col %in% names(dt)) stop("year_window(): no column ", col)
   keep <- dt[[col]] >= minyear
   if (!is.null(maxyear) && length(maxyear) == 1L && !is.na(maxyear)) keep <- keep & dt[[col]] <= maxyear
+  if (isTRUE(all(keep))) return(dt)
   if (inherits(dt, "data.table")) dt[keep] else dt[keep, , drop = FALSE]
 }
 
@@ -362,8 +367,8 @@ recompute_opt_tariff <- function(dt) {
 
 
 #' Each exporter's share of an importer's imports of a product (patch 0188).
-#' @param flows the trade data the estimation starts from (prepare_raw_data()): importer, exporter, good and `cusval`,
-#'   one row per year or one per pair.
+#' @param flows the trade data the estimation starts from (prepare_raw_data(); of a raw cache, the run's years only:
+#'   year_window()): importer, exporter, good and `cusval`, one row per year or one per pair.
 #' @return data.table(importer, exporter, good (integers), value, import_share): the value summed over the years, and its
 #'   share in the importer's total for the product. The shares of a market add up to 1.
 import_shares <- function(flows) {

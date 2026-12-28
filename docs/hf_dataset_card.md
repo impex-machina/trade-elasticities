@@ -131,7 +131,7 @@ definitions.
 | `gamma` | importer × exporter × product | The model's γ, the *inverse* supply elasticity (1 / `supply_elasticity`): by how many percent this exporter's price rises when the importer buys 1% more from it. The larger, the less supply responds. |
 | `gamma_se` | importer × exporter × product | The standard error of `gamma` (not of `supply_elasticity`), with σ held fixed; missing where `gamma` is the product's value or an extreme. |
 | `gamma_se_status` | importer × exporter × product | `ok`, or why there is no standard error. |
-| `gamma_shrink_wt` | importer × exporter × product | How much of `gamma` rests on the product's value: 0 none, 1 all; missing without a standard error. |
+| `gamma_shrink_wt` | importer × exporter × product | How much of `gamma` rests on the product's value: 0 none, 1 all; missing where `gamma` is that value, where the estimation did not converge and where it had too few moment rows for a variance. |
 | `tier` | importer × exporter × product | How `gamma` was obtained: 0 the market's reference exporter, 1 and 2 estimated, 3 set to the product's value. |
 | `gamma_exposure` | importer × exporter × product | Number of moment rows that involve this γ. |
 | `gamma_v_resid` | importer × exporter × product | How far the last pass of the estimation moved this γ. |
@@ -284,6 +284,16 @@ Stage-2 update, re-solved from the import block of the Stage-2 panel, and that p
 the |Δ ln p| ≥ 2 rule; how the updated σ moves with the threshold has not been measured.*
 *Measured since (2026-11-11, patch 0166): see "Measurements" below; on the full panel, the v0.13.0 entry.*
 *The sentence on identifying price variance is withdrawn: see (3) of the next paragraph.*
+
+**Corrections (2026-12-28, patch 0189; no estimate changes).** (1) The column table above said that
+`gamma_shrink_wt` is missing without a standard error. It is not: the 41,528 published rows with
+γ above 5 (`gamma_se_status` `plateau`) have the weight and no standard error. It is missing where γ
+is the product's value, where the estimation did not converge and where it had too few moment rows
+for a variance. (2) The level of `gamma`, and with it that of `supply_elasticity` and the tariffs, is
+less certain than `gamma_se` says, because it depends on σ: the price response behind v0.16.1's
+median γ, 0.775 at a σ of 3.538, would mean a γ of 0.43 at σ = 2.5 and of 1.21 at σ = 4. The published
+γ follows σ far less than that, because it is held near its product's value (README, the
+`sigma_used_for_gamma` row).
 
 **Corrections (2026-12-23, patches 0175–0176; no estimate changes).** (1) This card and the
 README said that the published σ − 1 is likely overstated by 5–9%. That figure comes from

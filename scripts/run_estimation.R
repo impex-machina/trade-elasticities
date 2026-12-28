@@ -1162,7 +1162,9 @@ if (should_run("2b", opts, paths)) {
     # (patch 0188) the elasticities under plain names: substitution (sigma), the demand each exporter faces (sigma and its
     # share of the importer's imports over the run's years), the supply each importer faces (1 / gamma). The step below
     # sets another sigma and takes them along (apply_sigma_track()), so the table before it is still that of a run without it.
-    country_results <- attach_elasticities(country_results, import_shares(raw_cache))
+    # (patch 0189) the cache can hold more years than --minyear / --maxyear keep. Patch 0188 took the shares over all of
+    # it, so import_share and demand_elasticity of a run on part of the period were not that period's.
+    country_results <- attach_elasticities(country_results, import_shares(year_window(raw_cache, config_country$minyear, config_country$maxyear)))
     # (patch 0181) --stage2-sigma-publish product: every gamma above was estimated at one sigma; the table takes one per
     # product from the run's own profile (R/sigma_update.R apply_sigma_track(), the step scripts/apply_sigma_track.R makes on a
     # finished run). The table before it stays on disk, for a run that continues this one's refreshes.

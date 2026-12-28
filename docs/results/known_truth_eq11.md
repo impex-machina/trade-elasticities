@@ -57,7 +57,7 @@ Observation level (good 2709, 3,868 (j, i, t) rows, residuals of Eqs. (8) and (9
 | random draw | +0.0011 (0.3) | +0.0014 (0.1) | +0.0075 (2.5) | 0.050 |
 | random draw, 30-country world | +0.0024 (1.2) | -0.0029 (-0.5) | +0.0096 (7.3) | 0.061 |
 
-**Reading (rule 3): E[u^J] = 0 fails in equilibrium data, and it decomposes.** About half is the reference-destination rule: the largest market selects on the realized cost and demand paths (a random-walk path that is low on average has innovations that are negative on average, so E[d le_v] < 0 and E[q^J] > 0); with a random V both residuals are centred. The other half is a positive correlation of q^J and eps^J that survives a random V and does not fall from 10 to 22 exporters per market; eps co-moves with the destination price indices (cor with a dln P_i proxy 0.6) but the channel is not pinned down. Ruled out as causes: within-cell gamma heterogeneity (the homogeneous world shows it), composite HS4 unit values (the single-line good shows it), fn. 14's contemporaneous weights, plug-in sigma_V / gamma_V, the Eq. (10)/(11) algebra (sympy-verified) and the panel construction (differences match a direct recomputation to machine precision).
+**Reading (rule 3): E[u^J] = 0 fails in equilibrium data, and it decomposes.** About half is the reference-destination rule: the largest market selects on the realized cost and demand paths (a random-walk path that is low on average has innovations that are negative on average, so E[d le_v] < 0 and E[q^J] > 0); with a random V both residuals are centred. The other half is a positive correlation of q^J and eps^J that survives a random V and does not fall from 10 to 22 exporters per market; eps co-moves with the destination price indices (cor with a dln P_i proxy 0.6) but the channel is not pinned down (it is since patch 0189: section 16). Ruled out as causes: within-cell gamma heterogeneity (the homogeneous world shows it), composite HS4 unit values (the single-line good shows it), fn. 14's contemporaneous weights, plug-in sigma_V / gamma_V, the Eq. (10)/(11) algebra (sympy-verified) and the panel construction (differences match a direct recomputation to machine precision).
 
 ## 4. Not the algebra, not the data
 
@@ -239,4 +239,17 @@ At lambda 0.01 the gamma-hats barely move (median 0.676 against 0.666) and nothi
 
 ## 15. Open, and next
 
-Open: the residual bias of the published sigma (section 14) -- a research question, not a patch; the unexplained half of E[q^J eps^J] (section 3); an export-side constant arm; whether B should be read per good. The Eq. (11) variants (sections 1-12) are closed at the pipeline level; the `2a2b` scope (section 13) is measured, inert on BACI, and queued as the default for the next re-estimation rather than a release of its own.
+Open: the residual bias of the published sigma (section 14) -- a research question, not a patch; the unexplained half of E[q^J eps^J] (section 3; explained since, section 16); an export-side constant arm; whether B should be read per good. The Eq. (11) variants (sections 1-12) are closed at the pipeline level; the `2a2b` scope (section 13) is measured, inert on BACI, and queued as the default for the next re-estimation rather than a release of its own.
+
+## 16. What survives a random V is the price index (patch 0189, 2026-12-28)
+
+`known_truth_eq11_price_index.R` (no estimation; good 2709, whose one HS6 line makes the unit value the price; within_sd 0.7; ten worlds a size, seeds 20261015 to 20261024, five random draws of V in each; t over the worlds, which are independent). Eq. (9)'s error for an exporter in destination i is its taste shock there plus (sigma_i - 1) dln P_i, the change of i's price index. P_i holds the exporter's own price with its market share as the weight, and that price carries the supply shock that is in q^J. All exporters of a market share its dln P_i, so taking the market-year mean out of dln(value) + (sigma_i - 1) dln p removes the index and leaves taste shocks.
+
+| countries | rows a world | E[q eps] | exporters with small shares | with large | the price index out: E[q eps] | small | large |
+|---|---|---|---|---|---|---|---|
+| 15 | 3,459 | +0.0152 (t 7.1) | +0.0078 (t 4.7) | +0.0224 (t 7.9) | -0.0003 (t -0.4) | -0.0003 (t -0.5) | -0.0002 (t -0.3) |
+| 30 | 14,248 | +0.0087 (t 14.4) | +0.0053 (t 9.7) | +0.0122 (t 16.5) | -0.0001 (t -0.3) | +0.0001 (t 0.4) | -0.0003 (t -0.8) |
+
+Small and large: below and above the median of the exporter's mean share of the destination's imports, on average 0.02 and 0.19 with 15 countries, 0.01 and 0.09 with 30.
+
+**Reading: it is the price index and nothing else.** With the index out the mean is zero, for exporters with small and with large shares. With it the mean is two to three times as large where shares are large, and it falls by two fifths from 15 to 30 countries. (Section 3 saw no fall: it had one world a size, with a t of 2.5 in the smaller one.) So in equilibrium E[u^J] = 0 does not hold for an exporter whose share is not negligible, whichever destination is the reference: that is a property of the moment condition, not of the code. Nothing in the pipeline changes. An Eq. (11) with each destination's market-year mean taken out would be free of it; whether that helps the estimates has not been tried.
