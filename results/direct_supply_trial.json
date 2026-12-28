@@ -1,0 +1,2093 @@
+{
+  "meta": {
+    "script": "analysis/direct_supply_trial.R",
+    "early": "..\\te_p0181\\early",
+    "late": "..\\te_p0181\\late",
+    "published": "v0.16.1's",
+    "share": 0.2,
+    "seed": 20261228,
+    "git_rev": "9d21ebc",
+    "timestamp": "2026-12-28 13:54:59 EST",
+    "minutes": 23.6
+  },
+  "products": 25,
+  "reading": {
+    "comes_back": "reproduces",
+    "check_sees_direct": false,
+    "better": [],
+    "worse": [],
+    "periods_disagree": false,
+    "check_used_for": "products",
+    "result": "DOES NOT ADVANCE"
+  },
+  "between": [
+    {
+      "what": "release",
+      "r": 0.60461538,
+      "lo": 0.30333773,
+      "hi": 0.80419181,
+      "measure": "gamma"
+    },
+    {
+      "what": "direct",
+      "r": 0.71,
+      "lo": 0.38181323,
+      "hi": 0.89945959,
+      "measure": "gamma"
+    },
+    {
+      "what": "difference",
+      "r": 0.10538462,
+      "lo": -0.20255934,
+      "hi": 0.40404412,
+      "measure": "gamma"
+    },
+    {
+      "what": "release",
+      "r": 0.50076923,
+      "lo": 0.12401159,
+      "hi": 0.77161614,
+      "measure": "tariff"
+    },
+    {
+      "what": "direct",
+      "r": 0.72,
+      "lo": 0.4071969,
+      "hi": 0.89609579,
+      "measure": "tariff"
+    },
+    {
+      "what": "difference",
+      "r": 0.21923077,
+      "lo": -0.08751977,
+      "hi": 0.54747467,
+      "measure": "tariff"
+    },
+    {
+      "what": "release",
+      "r": 0.08231509,
+      "lo": 0.02741653,
+      "hi": 0.13209046,
+      "measure": "importers"
+    },
+    {
+      "what": "direct",
+      "r": 0.18513825,
+      "lo": 0.15492154,
+      "hi": 0.21537637,
+      "measure": "importers"
+    },
+    {
+      "what": "difference",
+      "r": 0.10282317,
+      "lo": 0.04351696,
+      "hi": 0.16423624,
+      "measure": "importers"
+    },
+    {
+      "what": "release",
+      "r": 0.03028262,
+      "lo": 0.01743589,
+      "hi": 0.04463265,
+      "measure": "exporters"
+    },
+    {
+      "what": "direct",
+      "r": 0.06869689,
+      "lo": 0.05472679,
+      "hi": 0.0850395,
+      "measure": "exporters"
+    },
+    {
+      "what": "difference",
+      "r": 0.03841427,
+      "lo": 0.01737846,
+      "hi": 0.06039835,
+      "measure": "exporters"
+    }
+  ],
+  "gains": [
+    {
+      "part": "markets",
+      "what": "release",
+      "gain": 0.00805358,
+      "lo": -0.01344734,
+      "hi": 0.02590569,
+      "products": 17
+    },
+    {
+      "part": "markets",
+      "what": "direct",
+      "gain": -0.00225073,
+      "lo": -0.01425687,
+      "hi": 0.00730017,
+      "products": 17
+    },
+    {
+      "part": "markets",
+      "what": "difference",
+      "gain": -0.01030431,
+      "lo": -0.0370656,
+      "hi": 0.01835717,
+      "products": 17
+    },
+    {
+      "part": "pairs",
+      "what": "release",
+      "gain": 0.01179129,
+      "lo": -0.00527604,
+      "hi": 0.02789588,
+      "products": 17
+    },
+    {
+      "part": "pairs",
+      "what": "direct",
+      "gain": -0.00473428,
+      "lo": -0.01351672,
+      "hi": 0.00368657,
+      "products": 17
+    },
+    {
+      "part": "pairs",
+      "what": "difference",
+      "gain": -0.01652556,
+      "lo": -0.03210053,
+      "hi": 0.00036438,
+      "products": 17
+    }
+  ],
+  "published": {
+    "products": 201,
+    "of": 1240,
+    "cells": 37589,
+    "rows": 725092,
+    "gains": [
+      {
+        "part": "markets",
+        "what": "release",
+        "gain": 0.0225994,
+        "lo": 0.01236094,
+        "hi": 0.03276661,
+        "products": 190
+      },
+      {
+        "part": "markets",
+        "what": "direct",
+        "gain": 0.0036365,
+        "lo": 0.00007819,
+        "hi": 0.00745593,
+        "products": 190
+      },
+      {
+        "part": "markets",
+        "what": "difference",
+        "gain": -0.01896289,
+        "lo": -0.03015804,
+        "hi": -0.00739474,
+        "products": 190
+      },
+      {
+        "part": "pairs",
+        "what": "release",
+        "gain": 0.01161424,
+        "lo": 0.00770566,
+        "hi": 0.0157136,
+        "products": 190
+      },
+      {
+        "part": "pairs",
+        "what": "direct",
+        "gain": -0.00039128,
+        "lo": -0.00373267,
+        "hi": 0.00288727,
+        "products": 190
+      },
+      {
+        "part": "pairs",
+        "what": "difference",
+        "gain": -0.01200552,
+        "lo": -0.01638685,
+        "hi": -0.00771113,
+        "products": 190
+      }
+    ],
+    "by_product": [
+      {
+        "what": "release",
+        "r": 0.1256099,
+        "lo": 0.00477237,
+        "hi": 0.24262123
+      },
+      {
+        "what": "direct",
+        "r": 0.10409941,
+        "lo": -0.01548228,
+        "hi": 0.22583484
+      },
+      {
+        "what": "difference",
+        "r": -0.0215105,
+        "lo": -0.1059093,
+        "hi": 0.06011844
+      }
+    ],
+    "products_read": [147, 156],
+    "agree": {
+      "gamma": 0.8079533,
+      "tariff": 0.77027634,
+      "importers": 0.08535984
+    },
+    "medians": [
+      {
+        "good": "0101",
+        "response": 0.23744502,
+        "gamma_release": 1.36459402,
+        "gamma_direct": 2.5625739,
+        "opt_tariff_release": 0.99031781,
+        "opt_tariff_direct": 2.54751591,
+        "sigma": 3.00977277
+      },
+      {
+        "good": "0105",
+        "response": 0.10466969,
+        "gamma_release": 0.80485141,
+        "gamma_direct": 1.0493741,
+        "opt_tariff_release": 0.75112329,
+        "opt_tariff_direct": 1.04035619,
+        "sigma": 3.0752048
+      },
+      {
+        "good": "0106",
+        "response": 0.11940329,
+        "gamma_release": 1.9736845,
+        "gamma_direct": 3.8143139,
+        "opt_tariff_release": 0.86222559,
+        "opt_tariff_direct": 3.73904641,
+        "sigma": 2.83175156
+      },
+      {
+        "good": "0206",
+        "response": 0.09190118,
+        "gamma_release": 0.42162217,
+        "gamma_direct": 0.61370878,
+        "opt_tariff_release": 0.39146254,
+        "opt_tariff_direct": 0.59787255,
+        "sigma": 4.41759115
+      },
+      {
+        "good": "0301",
+        "response": 0.06583245,
+        "gamma_release": 1.09045648,
+        "gamma_direct": 2.02838276,
+        "opt_tariff_release": 0.95508481,
+        "opt_tariff_direct": 1.98040149,
+        "sigma": 2.94841809
+      },
+      {
+        "good": "0303",
+        "response": 0.08217026,
+        "gamma_release": 0.48183686,
+        "gamma_direct": 0.53677199,
+        "opt_tariff_release": 0.45171553,
+        "opt_tariff_direct": 0.50602532,
+        "sigma": 4.11510917
+      },
+      {
+        "good": "0307",
+        "response": 0.04099501,
+        "gamma_release": 0.49127817,
+        "gamma_direct": 0.60484513,
+        "opt_tariff_release": 0.49345433,
+        "opt_tariff_direct": 0.59363268,
+        "sigma": 3.74531913
+      },
+      {
+        "good": "0401",
+        "response": -0.03827884,
+        "gamma_release": 0.38123393,
+        "gamma_direct": 0.31659149,
+        "opt_tariff_release": 0.36800731,
+        "opt_tariff_direct": 0.31418748,
+        "sigma": 3.9173562
+      },
+      {
+        "good": "0406",
+        "response": 0.05101711,
+        "gamma_release": 0.48149951,
+        "gamma_direct": 0.66295462,
+        "opt_tariff_release": 0.47459284,
+        "opt_tariff_direct": 0.68390738,
+        "sigma": 5.34324064
+      },
+      {
+        "good": "0601",
+        "response": 0.03378298,
+        "gamma_release": 0.65540367,
+        "gamma_direct": 0.75738583,
+        "opt_tariff_release": 0.70814657,
+        "opt_tariff_direct": 0.75738583,
+        "sigma": 2.87324952
+      },
+      {
+        "good": "0702",
+        "response": 0.06259307,
+        "gamma_release": 0.59919195,
+        "gamma_direct": 0.29986745,
+        "opt_tariff_release": 0.56620624,
+        "opt_tariff_direct": 0.29986745,
+        "sigma": 4.1425971
+      },
+      {
+        "good": "0703",
+        "response": -0.00824162,
+        "gamma_release": 0.38152642,
+        "gamma_direct": 0.69608634,
+        "opt_tariff_release": 0.42350346,
+        "opt_tariff_direct": 0.70524837,
+        "sigma": 3.86905593
+      },
+      {
+        "good": "0709",
+        "response": 0.05446072,
+        "gamma_release": 0.65372591,
+        "gamma_direct": 0.72447677,
+        "opt_tariff_release": 0.65722648,
+        "opt_tariff_direct": 0.69361096,
+        "sigma": 3.87786415
+      },
+      {
+        "good": "0805",
+        "response": 0.14667919,
+        "gamma_release": 0.511561,
+        "gamma_direct": 0.38821512,
+        "opt_tariff_release": 0.49969663,
+        "opt_tariff_direct": 0.38819688,
+        "sigma": 4.9459252
+      },
+      {
+        "good": "0808",
+        "response": 0.09288098,
+        "gamma_release": 0.53116362,
+        "gamma_direct": 0.54228027,
+        "opt_tariff_release": 0.52224514,
+        "opt_tariff_direct": 0.52241929,
+        "sigma": 6.00249228
+      },
+      {
+        "good": "0809",
+        "response": 0.11149981,
+        "gamma_release": 0.37984704,
+        "gamma_direct": 0.48642771,
+        "opt_tariff_release": 0.38900504,
+        "opt_tariff_direct": 0.48642771,
+        "sigma": 3.83005986
+      },
+      {
+        "good": "0902",
+        "response": 0.03528024,
+        "gamma_release": 0.72248257,
+        "gamma_direct": 0.80633003,
+        "opt_tariff_release": 0.67893383,
+        "opt_tariff_direct": 0.8488208,
+        "sigma": 3.29867707
+      },
+      {
+        "good": "1001",
+        "response": -0.0221131,
+        "gamma_release": 0.39076076,
+        "gamma_direct": 0.49950099,
+        "opt_tariff_release": 0.3523928,
+        "opt_tariff_direct": 0.49590753,
+        "sigma": 6.28970858
+      },
+      {
+        "good": "1004",
+        "response": -0.14604249,
+        "gamma_release": 0.49441001,
+        "gamma_direct": 0.5281962,
+        "opt_tariff_release": 0.42435871,
+        "opt_tariff_direct": 0.5281962,
+        "sigma": 4.48978514
+      },
+      {
+        "good": "1006",
+        "response": -0.04496785,
+        "gamma_release": 0.41473771,
+        "gamma_direct": 0.50734253,
+        "opt_tariff_release": 0.37111135,
+        "opt_tariff_direct": 0.48937705,
+        "sigma": 5.30421184
+      },
+      {
+        "good": "1108",
+        "response": 0.12287682,
+        "gamma_release": 0.42109448,
+        "gamma_direct": 0.59959935,
+        "opt_tariff_release": 0.3980004,
+        "opt_tariff_direct": 0.5867377,
+        "sigma": 4.31243722
+      },
+      {
+        "good": "1207",
+        "response": 0.09176114,
+        "gamma_release": 0.72176865,
+        "gamma_direct": 0.6861327,
+        "opt_tariff_release": 0.58753662,
+        "opt_tariff_direct": 0.6857832,
+        "sigma": 3.6421091
+      },
+      {
+        "good": "2005",
+        "response": 0.06886554,
+        "gamma_release": 0.70811077,
+        "gamma_direct": 0.85852726,
+        "opt_tariff_release": 0.70153467,
+        "opt_tariff_direct": 0.8739482,
+        "sigma": 4.11551175
+      },
+      {
+        "good": "2103",
+        "response": 0.10738053,
+        "gamma_release": 0.68687377,
+        "gamma_direct": 1.11152062,
+        "opt_tariff_release": 0.693173,
+        "opt_tariff_direct": 1.08845205,
+        "sigma": 4.21945731
+      },
+      {
+        "good": "2104",
+        "response": -0.01423308,
+        "gamma_release": 0.7005943,
+        "gamma_direct": 0.76853577,
+        "opt_tariff_release": 0.63623154,
+        "opt_tariff_direct": 0.74774262,
+        "sigma": 4.2873806
+      },
+      {
+        "good": "2105",
+        "response": 0.01512001,
+        "gamma_release": 0.42134509,
+        "gamma_direct": 0.36542942,
+        "opt_tariff_release": 0.41221991,
+        "opt_tariff_direct": 0.37243076,
+        "sigma": 4.29666447
+      },
+      {
+        "good": "2201",
+        "response": -0.06062794,
+        "gamma_release": 0.59741387,
+        "gamma_direct": 0.64442687,
+        "opt_tariff_release": 0.58492134,
+        "opt_tariff_direct": 0.61199622,
+        "sigma": 3.31901792
+      },
+      {
+        "good": "2205",
+        "response": 0.06110236,
+        "gamma_release": 0.54531105,
+        "gamma_direct": 0.46246141,
+        "opt_tariff_release": 0.50651316,
+        "opt_tariff_direct": 0.4579684,
+        "sigma": 3.67138985
+      },
+      {
+        "good": "2401",
+        "response": 0.08411545,
+        "gamma_release": 0.42045639,
+        "gamma_direct": 0.69820764,
+        "opt_tariff_release": 0.39390734,
+        "opt_tariff_direct": 0.69820764,
+        "sigma": 5.60420371
+      },
+      {
+        "good": "2403",
+        "response": 0.0071809,
+        "gamma_release": 0.51102656,
+        "gamma_direct": 0.29311248,
+        "opt_tariff_release": 0.44218851,
+        "opt_tariff_direct": 0.29060428,
+        "sigma": 3.71095384
+      },
+      {
+        "good": "2509",
+        "response": 0.01901732,
+        "gamma_release": 0.66762115,
+        "gamma_direct": 0.47327925,
+        "opt_tariff_release": 0.5776346,
+        "opt_tariff_direct": 0.47327925,
+        "sigma": 3.06769475
+      },
+      {
+        "good": "2519",
+        "response": 0.08684142,
+        "gamma_release": 0.54976095,
+        "gamma_direct": 0.49626499,
+        "opt_tariff_release": 0.51571494,
+        "opt_tariff_direct": 0.49240414,
+        "sigma": 3.20754298
+      },
+      {
+        "good": "2703",
+        "response": 0.09361384,
+        "gamma_release": 0.70404732,
+        "gamma_direct": 0.55588583,
+        "opt_tariff_release": 0.68467298,
+        "opt_tariff_direct": 0.5459587,
+        "sigma": 4.01638139
+      },
+      {
+        "good": "2707",
+        "response": -0.0824349,
+        "gamma_release": 0.40014619,
+        "gamma_direct": 0.36973601,
+        "opt_tariff_release": 0.33397353,
+        "opt_tariff_direct": 0.36973601,
+        "sigma": 4.40245202
+      },
+      {
+        "good": "2711",
+        "response": 0.10023501,
+        "gamma_release": 0.49778466,
+        "gamma_direct": 0.57371139,
+        "opt_tariff_release": 0.40800021,
+        "opt_tariff_direct": 0.57371139,
+        "sigma": 4.16885381
+      },
+      {
+        "good": "2712",
+        "response": -0.06574299,
+        "gamma_release": 0.4314712,
+        "gamma_direct": 0.65422535,
+        "opt_tariff_release": 0.39740126,
+        "opt_tariff_direct": 0.62699092,
+        "sigma": 4.42746983
+      },
+      {
+        "good": "2832",
+        "response": -0.02216041,
+        "gamma_release": 0.38175333,
+        "gamma_direct": 0.78737804,
+        "opt_tariff_release": 0.37309509,
+        "opt_tariff_direct": 0.78407664,
+        "sigma": 3.38679653
+      },
+      {
+        "good": "2837",
+        "response": -0.07631881,
+        "gamma_release": 0.45848671,
+        "gamma_direct": 1.48585849,
+        "opt_tariff_release": 0.40945457,
+        "opt_tariff_direct": 1.48585849,
+        "sigma": 4.04801087
+      },
+      {
+        "good": "2840",
+        "response": 0.0720538,
+        "gamma_release": 0.65099309,
+        "gamma_direct": 0.48103985,
+        "opt_tariff_release": 0.51495042,
+        "opt_tariff_direct": 0.47984804,
+        "sigma": 3.65403262
+      },
+      {
+        "good": "2842",
+        "response": 0.01703084,
+        "gamma_release": 0.71119153,
+        "gamma_direct": 1.06172796,
+        "opt_tariff_release": 0.52810649,
+        "opt_tariff_direct": 1.0421131,
+        "sigma": 2.90483401
+      },
+      {
+        "good": "2901",
+        "response": -0.08168018,
+        "gamma_release": 0.54571534,
+        "gamma_direct": 0.59666833,
+        "opt_tariff_release": 0.42551117,
+        "opt_tariff_direct": 0.59666833,
+        "sigma": 3.27222857
+      },
+      {
+        "good": "2915",
+        "response": 0.06002258,
+        "gamma_release": 0.73004529,
+        "gamma_direct": 0.86170096,
+        "opt_tariff_release": 0.68755704,
+        "opt_tariff_direct": 0.84040562,
+        "sigma": 3.47672122
+      },
+      {
+        "good": "2917",
+        "response": 0.0349291,
+        "gamma_release": 0.52719651,
+        "gamma_direct": 0.39463418,
+        "opt_tariff_release": 0.42860289,
+        "opt_tariff_direct": 0.38894554,
+        "sigma": 4.120841
+      },
+      {
+        "good": "2923",
+        "response": 0.1587664,
+        "gamma_release": 0.36986739,
+        "gamma_direct": 0.71658991,
+        "opt_tariff_release": 0.39534883,
+        "opt_tariff_direct": 0.70090389,
+        "sigma": 2.7955958
+      },
+      {
+        "good": "2930",
+        "response": 0.18460233,
+        "gamma_release": 0.36507738,
+        "gamma_direct": 0.92257963,
+        "opt_tariff_release": 0.38734568,
+        "opt_tariff_direct": 0.88132903,
+        "sigma": 3.49545448
+      },
+      {
+        "good": "3004",
+        "response": 0.095713,
+        "gamma_release": 1.22270067,
+        "gamma_direct": 5.03970076,
+        "opt_tariff_release": 1.26706785,
+        "opt_tariff_direct": 5.04784182,
+        "sigma": 2.67346527
+      },
+      {
+        "good": "3005",
+        "response": 0.03884837,
+        "gamma_release": 1.16714518,
+        "gamma_direct": 2.00926485,
+        "opt_tariff_release": 1.06989336,
+        "opt_tariff_direct": 2.00564114,
+        "sigma": 3.55504222
+      },
+      {
+        "good": "3202",
+        "response": 0.05766785,
+        "gamma_release": 0.42533637,
+        "gamma_direct": 0.34616273,
+        "opt_tariff_release": 0.41536764,
+        "opt_tariff_direct": 0.33294977,
+        "sigma": 4.01401846
+      },
+      {
+        "good": "3209",
+        "response": 0.00733887,
+        "gamma_release": 0.81228085,
+        "gamma_direct": 1.09921187,
+        "opt_tariff_release": 0.8092603,
+        "opt_tariff_direct": 1.09431136,
+        "sigma": 3.41471069
+      },
+      {
+        "good": "3210",
+        "response": -0.02720372,
+        "gamma_release": 0.60107432,
+        "gamma_direct": 1.01625626,
+        "opt_tariff_release": 0.56461112,
+        "opt_tariff_direct": 0.99806474,
+        "sigma": 3.64366645
+      },
+      {
+        "good": "3506",
+        "response": 0.02901326,
+        "gamma_release": 0.74747902,
+        "gamma_direct": 1.44247591,
+        "opt_tariff_release": 0.77843438,
+        "opt_tariff_direct": 1.44630712,
+        "sigma": 2.86788903
+      },
+      {
+        "good": "3801",
+        "response": 0.00253735,
+        "gamma_release": 0.86209781,
+        "gamma_direct": 0.86601356,
+        "opt_tariff_release": 0.72938792,
+        "opt_tariff_direct": 0.85358923,
+        "sigma": 2.64280911
+      },
+      {
+        "good": "3813",
+        "response": 0.03930733,
+        "gamma_release": 0.91457783,
+        "gamma_direct": 1.17268362,
+        "opt_tariff_release": 0.74787191,
+        "opt_tariff_direct": 1.17268362,
+        "sigma": 3.27843018
+      },
+      {
+        "good": "3814",
+        "response": -0.00146876,
+        "gamma_release": 0.6550697,
+        "gamma_direct": 1.10238769,
+        "opt_tariff_release": 0.67283059,
+        "opt_tariff_direct": 1.06633063,
+        "sigma": 3.25251032
+      },
+      {
+        "good": "3815",
+        "response": 0.1201911,
+        "gamma_release": 0.99109639,
+        "gamma_direct": 1.2842654,
+        "opt_tariff_release": 0.71079242,
+        "opt_tariff_direct": 1.22953115,
+        "sigma": 3.37674358
+      },
+      {
+        "good": "3819",
+        "response": -0.00257321,
+        "gamma_release": 0.67346385,
+        "gamma_direct": 0.82968949,
+        "opt_tariff_release": 0.64575678,
+        "opt_tariff_direct": 0.81667659,
+        "sigma": 4.02784611
+      },
+      {
+        "good": "3901",
+        "response": 0.04056013,
+        "gamma_release": 0.19768884,
+        "gamma_direct": 0.40183515,
+        "opt_tariff_release": 0.1992543,
+        "opt_tariff_direct": 0.39696961,
+        "sigma": 6.26635743
+      },
+      {
+        "good": "3904",
+        "response": 0.0537976,
+        "gamma_release": 0.40250214,
+        "gamma_direct": 0.35395885,
+        "opt_tariff_release": 0.37834029,
+        "opt_tariff_direct": 0.34196664,
+        "sigma": 3.9751269
+      },
+      {
+        "good": "3906",
+        "response": 0.03765165,
+        "gamma_release": 0.41405767,
+        "gamma_direct": 0.5481242,
+        "opt_tariff_release": 0.40931399,
+        "opt_tariff_direct": 0.53864448,
+        "sigma": 3.58395093
+      },
+      {
+        "good": "3915",
+        "response": 0.03667131,
+        "gamma_release": 0.41013152,
+        "gamma_direct": 0.6959839,
+        "opt_tariff_release": 0.33476911,
+        "opt_tariff_direct": 0.7120583,
+        "sigma": 4.15347539
+      },
+      {
+        "good": "3916",
+        "response": -0.01733462,
+        "gamma_release": 0.62180091,
+        "gamma_direct": 1.0881697,
+        "opt_tariff_release": 0.57741387,
+        "opt_tariff_direct": 1.05735138,
+        "sigma": 3.39062067
+      },
+      {
+        "good": "3919",
+        "response": 0.05396738,
+        "gamma_release": 1.3442574,
+        "gamma_direct": 2.33134705,
+        "opt_tariff_release": 1.21712338,
+        "opt_tariff_direct": 2.28095995,
+        "sigma": 3.34991253
+      },
+      {
+        "good": "3920",
+        "response": 0.05841924,
+        "gamma_release": 0.50782586,
+        "gamma_direct": 0.78920044,
+        "opt_tariff_release": 0.51332709,
+        "opt_tariff_direct": 0.78254665,
+        "sigma": 3.7952257
+      },
+      {
+        "good": "4014",
+        "response": 0.06908546,
+        "gamma_release": 0.84418279,
+        "gamma_direct": 0.98444052,
+        "opt_tariff_release": 0.67795691,
+        "opt_tariff_direct": 0.96319107,
+        "sigma": 3.64527247
+      },
+      {
+        "good": "4015",
+        "response": 0.05543072,
+        "gamma_release": 0.80895476,
+        "gamma_direct": 1.8199935,
+        "opt_tariff_release": 0.69175926,
+        "opt_tariff_direct": 1.7889775,
+        "sigma": 4.01528892
+      },
+      {
+        "good": "4016",
+        "response": -0.00546217,
+        "gamma_release": 1.03788695,
+        "gamma_direct": 4.5877947,
+        "opt_tariff_release": 0.98342042,
+        "opt_tariff_direct": 4.47405283,
+        "sigma": 2.83255711
+      },
+      {
+        "good": "4103",
+        "response": -0.04177949,
+        "gamma_release": 0.44766539,
+        "gamma_direct": 0.86719537,
+        "opt_tariff_release": 0.35456474,
+        "opt_tariff_direct": 0.86140962,
+        "sigma": 2.96720874
+      },
+      {
+        "good": "4106",
+        "response": -0.02919734,
+        "gamma_release": 0.44497289,
+        "gamma_direct": 0.49943427,
+        "opt_tariff_release": 0.42856599,
+        "opt_tariff_direct": 0.45823355,
+        "sigma": 3.708519
+      },
+      {
+        "good": "4202",
+        "response": 0.03194064,
+        "gamma_release": 1.08513216,
+        "gamma_direct": 2.33083993,
+        "opt_tariff_release": 1.20845599,
+        "opt_tariff_direct": 2.32673181,
+        "sigma": 3.25703335
+      },
+      {
+        "good": "4203",
+        "response": -0.01570452,
+        "gamma_release": 1.16669157,
+        "gamma_direct": 2.84441333,
+        "opt_tariff_release": 1.09092596,
+        "opt_tariff_direct": 2.84325243,
+        "sigma": 3.18010175
+      },
+      {
+        "good": "4304",
+        "response": -0.05388548,
+        "gamma_release": 0.69601058,
+        "gamma_direct": 1.13072807,
+        "opt_tariff_release": 0.57549857,
+        "opt_tariff_direct": 1.13072807,
+        "sigma": 3.18455948
+      },
+      {
+        "good": "4402",
+        "response": 0.17455731,
+        "gamma_release": 0.48112691,
+        "gamma_direct": 0.29765098,
+        "opt_tariff_release": 0.4539227,
+        "opt_tariff_direct": 0.29765098,
+        "sigma": 3.57558782
+      },
+      {
+        "good": "4407",
+        "response": 0.0564772,
+        "gamma_release": 0.35850181,
+        "gamma_direct": 0.60183923,
+        "opt_tariff_release": 0.35975052,
+        "opt_tariff_direct": 0.5820476,
+        "sigma": 3.91050052
+      },
+      {
+        "good": "4415",
+        "response": -0.02262485,
+        "gamma_release": 1.11949983,
+        "gamma_direct": 1.40443842,
+        "opt_tariff_release": 0.71712283,
+        "opt_tariff_direct": 1.37543951,
+        "sigma": 3.72732322
+      },
+      {
+        "good": "4601",
+        "response": 0.09193166,
+        "gamma_release": 0.71148497,
+        "gamma_direct": 1.30384906,
+        "opt_tariff_release": 0.65782994,
+        "opt_tariff_direct": 1.30084004,
+        "sigma": 3.52136422
+      },
+      {
+        "good": "4703",
+        "response": 0.07330828,
+        "gamma_release": 0.17794098,
+        "gamma_direct": 0.20753549,
+        "opt_tariff_release": 0.17783523,
+        "opt_tariff_direct": 0.2042203,
+        "sigma": 7.54710412
+      },
+      {
+        "good": "4803",
+        "response": -0.05747013,
+        "gamma_release": 0.44578702,
+        "gamma_direct": 0.55391572,
+        "opt_tariff_release": 0.37792154,
+        "opt_tariff_direct": 0.51572581,
+        "sigma": 5.1486101
+      },
+      {
+        "good": "4809",
+        "response": -0.04179948,
+        "gamma_release": 0.72712651,
+        "gamma_direct": 0.45492393,
+        "opt_tariff_release": 0.60467972,
+        "opt_tariff_direct": 0.44738962,
+        "sigma": 3.76277992
+      },
+      {
+        "good": "4812",
+        "response": -0.03691945,
+        "gamma_release": 0.76535234,
+        "gamma_direct": 1.09565588,
+        "opt_tariff_release": 0.66013871,
+        "opt_tariff_direct": 1.09565588,
+        "sigma": 3.36738636
+      },
+      {
+        "good": "4819",
+        "response": 0.02120305,
+        "gamma_release": 1.19180913,
+        "gamma_direct": 1.48032296,
+        "opt_tariff_release": 0.96993486,
+        "opt_tariff_direct": 1.36679874,
+        "sigma": 4.19171415
+      },
+      {
+        "good": "4821",
+        "response": 0.07847696,
+        "gamma_release": 1.20150995,
+        "gamma_direct": 1.56932388,
+        "opt_tariff_release": 0.99644298,
+        "opt_tariff_direct": 1.49697563,
+        "sigma": 2.93710962
+      },
+      {
+        "good": "4905",
+        "response": 0.09631561,
+        "gamma_release": 1.29591603,
+        "gamma_direct": 1.8594241,
+        "opt_tariff_release": 0.94201512,
+        "opt_tariff_direct": 1.8594241,
+        "sigma": 3.12789404
+      },
+      {
+        "good": "4906",
+        "response": 0.2240296,
+        "gamma_release": 1.1322136,
+        "gamma_direct": 7.68633226,
+        "opt_tariff_release": 0.69081638,
+        "opt_tariff_direct": 7.91577419,
+        "sigma": 3.00453047
+      },
+      {
+        "good": "4908",
+        "response": 0.14323194,
+        "gamma_release": 1.18148697,
+        "gamma_direct": 1.81926701,
+        "opt_tariff_release": 0.94050644,
+        "opt_tariff_direct": 1.8032891,
+        "sigma": 2.89064869
+      },
+      {
+        "good": "5106",
+        "response": -0.02005321,
+        "gamma_release": 0.57891821,
+        "gamma_direct": 0.39273646,
+        "opt_tariff_release": 0.49803532,
+        "opt_tariff_direct": 0.37537207,
+        "sigma": 4.69449321
+      },
+      {
+        "good": "5107",
+        "response": 0.10378978,
+        "gamma_release": 0.5193487,
+        "gamma_direct": 0.40434791,
+        "opt_tariff_release": 0.46517615,
+        "opt_tariff_direct": 0.39129193,
+        "sigma": 5.45752625
+      },
+      {
+        "good": "5111",
+        "response": 0.01115805,
+        "gamma_release": 0.57341215,
+        "gamma_direct": 0.87277766,
+        "opt_tariff_release": 0.54620708,
+        "opt_tariff_direct": 0.85513276,
+        "sigma": 4.87614526
+      },
+      {
+        "good": "5113",
+        "response": 0.00124521,
+        "gamma_release": 0.70385416,
+        "gamma_direct": 1.60491089,
+        "opt_tariff_release": 0.58585506,
+        "opt_tariff_direct": 1.60491089,
+        "sigma": 3.53871785
+      },
+      {
+        "good": "5206",
+        "response": 0.02133404,
+        "gamma_release": 0.49221333,
+        "gamma_direct": 0.5064879,
+        "opt_tariff_release": 0.42218936,
+        "opt_tariff_direct": 0.5064879,
+        "sigma": 5.20177323
+      },
+      {
+        "good": "5211",
+        "response": 0.04545936,
+        "gamma_release": 0.55714762,
+        "gamma_direct": 0.38023567,
+        "opt_tariff_release": 0.51736829,
+        "opt_tariff_direct": 0.37957559,
+        "sigma": 3.59898641
+      },
+      {
+        "good": "5307",
+        "response": 0.11351636,
+        "gamma_release": 0.35650185,
+        "gamma_direct": 0.71009553,
+        "opt_tariff_release": 0.34999783,
+        "opt_tariff_direct": 0.71009553,
+        "sigma": 4.26179644
+      },
+      {
+        "good": "5503",
+        "response": 0.10014014,
+        "gamma_release": 0.51407517,
+        "gamma_direct": 0.31823476,
+        "opt_tariff_release": 0.45461184,
+        "opt_tariff_direct": 0.31823476,
+        "sigma": 4.62516313
+      },
+      {
+        "good": "5602",
+        "response": 0.02847421,
+        "gamma_release": 0.89828052,
+        "gamma_direct": 0.92669612,
+        "opt_tariff_release": 0.78458972,
+        "opt_tariff_direct": 0.90991792,
+        "sigma": 3.08404979
+      },
+      {
+        "good": "5807",
+        "response": 0.05235041,
+        "gamma_release": 1.52767501,
+        "gamma_direct": 1.36309769,
+        "opt_tariff_release": 1.18336214,
+        "opt_tariff_direct": 1.33043492,
+        "sigma": 2.89143365
+      },
+      {
+        "good": "5903",
+        "response": 0.10398073,
+        "gamma_release": 0.5751671,
+        "gamma_direct": 0.78202511,
+        "opt_tariff_release": 0.63679346,
+        "opt_tariff_direct": 0.76874014,
+        "sigma": 3.27067449
+      },
+      {
+        "good": "5906",
+        "response": -0.06483163,
+        "gamma_release": 1.08747798,
+        "gamma_direct": 1.12327573,
+        "opt_tariff_release": 0.85776471,
+        "opt_tariff_direct": 1.08983669,
+        "sigma": 3.85073702
+      },
+      {
+        "good": "6102",
+        "response": -0.13004784,
+        "gamma_release": 0.67945943,
+        "gamma_direct": 0.56433799,
+        "opt_tariff_release": 0.6262331,
+        "opt_tariff_direct": 0.55194264,
+        "sigma": 3.40742186
+      },
+      {
+        "good": "6107",
+        "response": 0.04602564,
+        "gamma_release": 0.55314763,
+        "gamma_direct": 0.63477716,
+        "opt_tariff_release": 0.55496665,
+        "opt_tariff_direct": 0.65087838,
+        "sigma": 3.7978757
+      },
+      {
+        "good": "6117",
+        "response": 0.05930425,
+        "gamma_release": 0.86139776,
+        "gamma_direct": 1.23381832,
+        "opt_tariff_release": 0.85483512,
+        "opt_tariff_direct": 1.21767945,
+        "sigma": 3.35970412
+      },
+      {
+        "good": "6201",
+        "response": 0.00588092,
+        "gamma_release": 0.73120006,
+        "gamma_direct": 0.71791089,
+        "opt_tariff_release": 0.69145569,
+        "opt_tariff_direct": 0.70996013,
+        "sigma": 3.40021319
+      },
+      {
+        "good": "6202",
+        "response": 0.07196007,
+        "gamma_release": 0.88321869,
+        "gamma_direct": 1.15606933,
+        "opt_tariff_release": 0.84976657,
+        "opt_tariff_direct": 1.12741725,
+        "sigma": 3.70542243
+      },
+      {
+        "good": "6207",
+        "response": -0.0622747,
+        "gamma_release": 0.7035605,
+        "gamma_direct": 1.05868278,
+        "opt_tariff_release": 0.67901245,
+        "opt_tariff_direct": 1.08273905,
+        "sigma": 3.80339317
+      },
+      {
+        "good": "6405",
+        "response": -0.00437853,
+        "gamma_release": 0.9914369,
+        "gamma_direct": 1.04744801,
+        "opt_tariff_release": 0.80879184,
+        "opt_tariff_direct": 1.03109572,
+        "sigma": 3.49485816
+      },
+      {
+        "good": "6601",
+        "response": 0.10483406,
+        "gamma_release": 0.8912486,
+        "gamma_direct": 1.48367412,
+        "opt_tariff_release": 0.93057872,
+        "opt_tariff_direct": 1.50694702,
+        "sigma": 3.83786826
+      },
+      {
+        "good": "6702",
+        "response": 0.10468769,
+        "gamma_release": 0.6009873,
+        "gamma_direct": 1.39041052,
+        "opt_tariff_release": 0.81490772,
+        "opt_tariff_direct": 1.44286717,
+        "sigma": 3.50475734
+      },
+      {
+        "good": "6704",
+        "response": 0.1576618,
+        "gamma_release": 1.02834532,
+        "gamma_direct": 1.93314235,
+        "opt_tariff_release": 0.9786451,
+        "opt_tariff_direct": 1.92028946,
+        "sigma": 3.20201962
+      },
+      {
+        "good": "6804",
+        "response": 0.10635143,
+        "gamma_release": 0.78895478,
+        "gamma_direct": 2.43747322,
+        "opt_tariff_release": 0.86578442,
+        "opt_tariff_direct": 2.42526402,
+        "sigma": 2.7924386
+      },
+      {
+        "good": "6806",
+        "response": -0.00368531,
+        "gamma_release": 0.60722202,
+        "gamma_direct": 0.72025361,
+        "opt_tariff_release": 0.6231283,
+        "opt_tariff_direct": 0.71303916,
+        "sigma": 2.96468215
+      },
+      {
+        "good": "6807",
+        "response": 0.01485159,
+        "gamma_release": 0.53104528,
+        "gamma_direct": 0.48077744,
+        "opt_tariff_release": 0.52920981,
+        "opt_tariff_direct": 0.47748121,
+        "sigma": 3.87653661
+      },
+      {
+        "good": "6810",
+        "response": 0.02729761,
+        "gamma_release": 0.67700794,
+        "gamma_direct": 0.57148909,
+        "opt_tariff_release": 0.63848687,
+        "opt_tariff_direct": 0.56826353,
+        "sigma": 2.79581888
+      },
+      {
+        "good": "6812",
+        "response": 0.11547416,
+        "gamma_release": 0.65435095,
+        "gamma_direct": 1.46001737,
+        "opt_tariff_release": 0.51441296,
+        "opt_tariff_direct": 1.45314859,
+        "sigma": 2.89938367
+      },
+      {
+        "good": "6815",
+        "response": -0.03871698,
+        "gamma_release": 0.92105007,
+        "gamma_direct": 3.9909565,
+        "opt_tariff_release": 0.66982426,
+        "opt_tariff_direct": 3.8620953,
+        "sigma": 2.55641628
+      },
+      {
+        "good": "6901",
+        "response": -0.00075003,
+        "gamma_release": 0.57985965,
+        "gamma_direct": 1.39432826,
+        "opt_tariff_release": 0.49247177,
+        "opt_tariff_direct": 1.39432826,
+        "sigma": 3.42128452
+      },
+      {
+        "good": "6906",
+        "response": 0.00396535,
+        "gamma_release": 0.85258657,
+        "gamma_direct": 1.14779206,
+        "opt_tariff_release": 0.58441222,
+        "opt_tariff_direct": 1.1442057,
+        "sigma": 2.70449135
+      },
+      {
+        "good": "6907",
+        "response": 0.01668625,
+        "gamma_release": 0.58829599,
+        "gamma_direct": 0.79347832,
+        "opt_tariff_release": 0.52976015,
+        "opt_tariff_direct": 0.77569254,
+        "sigma": 4.63700584
+      },
+      {
+        "good": "6912",
+        "response": 0.03102698,
+        "gamma_release": 0.76373056,
+        "gamma_direct": 1.52192371,
+        "opt_tariff_release": 0.69869649,
+        "opt_tariff_direct": 1.48190565,
+        "sigma": 3.49521705
+      },
+      {
+        "good": "7009",
+        "response": 0.03052546,
+        "gamma_release": 0.76920702,
+        "gamma_direct": 1.96830159,
+        "opt_tariff_release": 0.85761778,
+        "opt_tariff_direct": 2.00125207,
+        "sigma": 2.68971193
+      },
+      {
+        "good": "7010",
+        "response": -0.01476953,
+        "gamma_release": 0.82086972,
+        "gamma_direct": 0.72018607,
+        "opt_tariff_release": 0.74942854,
+        "opt_tariff_direct": 0.705359,
+        "sigma": 3.24780511
+      },
+      {
+        "good": "7011",
+        "response": -0.06625964,
+        "gamma_release": 0.93438914,
+        "gamma_direct": 0.81498001,
+        "opt_tariff_release": 0.56372841,
+        "opt_tariff_direct": 0.81498001,
+        "sigma": 2.93463146
+      },
+      {
+        "good": "7017",
+        "response": 0.05103527,
+        "gamma_release": 1.257483,
+        "gamma_direct": 8.25178415,
+        "opt_tariff_release": 1.06452328,
+        "opt_tariff_direct": 8.39164725,
+        "sigma": 3.04535005
+      },
+      {
+        "good": "7020",
+        "response": 0.030429,
+        "gamma_release": 1.02338472,
+        "gamma_direct": 3.38540846,
+        "opt_tariff_release": 0.74323671,
+        "opt_tariff_direct": 3.3556541,
+        "sigma": 3.13886502
+      },
+      {
+        "good": "7116",
+        "response": 0.12850444,
+        "gamma_release": 1.70905616,
+        "gamma_direct": 8.30698615,
+        "opt_tariff_release": 0.92297281,
+        "opt_tariff_direct": 8.67133111,
+        "sigma": 2.73146036
+      },
+      {
+        "good": "7202",
+        "response": 0.04974968,
+        "gamma_release": 0.65508092,
+        "gamma_direct": 0.79485799,
+        "opt_tariff_release": 0.51544042,
+        "opt_tariff_direct": 0.73662768,
+        "sigma": 4.1373541
+      },
+      {
+        "good": "7207",
+        "response": 0.01129372,
+        "gamma_release": 0.28622388,
+        "gamma_direct": 0.31426488,
+        "opt_tariff_release": 0.2474589,
+        "opt_tariff_direct": 0.31426488,
+        "sigma": 4.00621892
+      },
+      {
+        "good": "7208",
+        "response": 0.00297263,
+        "gamma_release": 0.33646321,
+        "gamma_direct": 0.28595309,
+        "opt_tariff_release": 0.30015476,
+        "opt_tariff_direct": 0.28595309,
+        "sigma": 5.75987103
+      },
+      {
+        "good": "7315",
+        "response": 0.0099589,
+        "gamma_release": 0.73672562,
+        "gamma_direct": 2.73390872,
+        "opt_tariff_release": 0.72839132,
+        "opt_tariff_direct": 2.70563242,
+        "sigma": 3.32946152
+      },
+      {
+        "good": "7316",
+        "response": 0.11251404,
+        "gamma_release": 0.65545239,
+        "gamma_direct": 1.18951895,
+        "opt_tariff_release": 0.53772381,
+        "opt_tariff_direct": 1.18951895,
+        "sigma": 3.47669914
+      },
+      {
+        "good": "7317",
+        "response": 0.00795027,
+        "gamma_release": 0.93292924,
+        "gamma_direct": 1.66684441,
+        "opt_tariff_release": 0.88136012,
+        "opt_tariff_direct": 1.63010353,
+        "sigma": 3.46423239
+      },
+      {
+        "good": "7322",
+        "response": 0.00650561,
+        "gamma_release": 0.67005579,
+        "gamma_direct": 0.96286651,
+        "opt_tariff_release": 0.62871289,
+        "opt_tariff_direct": 0.95180436,
+        "sigma": 3.05466248
+      },
+      {
+        "good": "7404",
+        "response": 0.08443605,
+        "gamma_release": 0.81819652,
+        "gamma_direct": 0.6158318,
+        "opt_tariff_release": 0.60195493,
+        "opt_tariff_direct": 0.57923226,
+        "sigma": 6.82756705
+      },
+      {
+        "good": "7408",
+        "response": 0.01413567,
+        "gamma_release": 0.62630846,
+        "gamma_direct": 0.54133456,
+        "opt_tariff_release": 0.45829472,
+        "opt_tariff_direct": 0.53764672,
+        "sigma": 4.91156372
+      },
+      {
+        "good": "7502",
+        "response": 0.04092855,
+        "gamma_release": 0.38630864,
+        "gamma_direct": 0.41634773,
+        "opt_tariff_release": 0.34017378,
+        "opt_tariff_direct": 0.41634773,
+        "sigma": 4.99351737
+      },
+      {
+        "good": "7601",
+        "response": 0.0009212,
+        "gamma_release": 0.16241455,
+        "gamma_direct": 0.10886428,
+        "opt_tariff_release": 0.15274305,
+        "opt_tariff_direct": 0.10886428,
+        "sigma": 5.45886602
+      },
+      {
+        "good": "7604",
+        "response": 0.03449588,
+        "gamma_release": 0.79409495,
+        "gamma_direct": 0.76616559,
+        "opt_tariff_release": 0.62371792,
+        "opt_tariff_direct": 0.75007736,
+        "sigma": 4.85117166
+      },
+      {
+        "good": "7606",
+        "response": 0.017957,
+        "gamma_release": 0.43973396,
+        "gamma_direct": 0.35700779,
+        "opt_tariff_release": 0.40791275,
+        "opt_tariff_direct": 0.36145566,
+        "sigma": 4.66911877
+      },
+      {
+        "good": "8101",
+        "response": -0.11244899,
+        "gamma_release": 1.16949822,
+        "gamma_direct": 1.13533455,
+        "opt_tariff_release": 0.80917899,
+        "opt_tariff_direct": 1.13533455,
+        "sigma": 2.79577372
+      },
+      {
+        "good": "8112",
+        "response": 0.38499763,
+        "gamma_release": 1.13543261,
+        "gamma_direct": 1.80690003,
+        "opt_tariff_release": 0.81773371,
+        "opt_tariff_direct": 1.7817128,
+        "sigma": 2.74782579
+      },
+      {
+        "good": "8205",
+        "response": -0.00648967,
+        "gamma_release": 1.30986042,
+        "gamma_direct": 6.49953205,
+        "opt_tariff_release": 1.32988591,
+        "opt_tariff_direct": 6.40703049,
+        "sigma": 3.20680791
+      },
+      {
+        "good": "8213",
+        "response": 0.10441309,
+        "gamma_release": 1.35903518,
+        "gamma_direct": 3.44128116,
+        "opt_tariff_release": 1.39848522,
+        "opt_tariff_direct": 3.56861515,
+        "sigma": 3.19064297
+      },
+      {
+        "good": "8306",
+        "response": 0.12196887,
+        "gamma_release": 1.2137056,
+        "gamma_direct": 2.71533821,
+        "opt_tariff_release": 1.02494968,
+        "opt_tariff_direct": 2.66882522,
+        "sigma": 3.22891415
+      },
+      {
+        "good": "8309",
+        "response": 0.07147769,
+        "gamma_release": 0.87572279,
+        "gamma_direct": 1.00955769,
+        "opt_tariff_release": 0.68909528,
+        "opt_tariff_direct": 0.96622239,
+        "sigma": 3.94145771
+      },
+      {
+        "good": "8403",
+        "response": -0.0165219,
+        "gamma_release": 0.82423369,
+        "gamma_direct": 0.60542802,
+        "opt_tariff_release": 0.71477932,
+        "opt_tariff_direct": 0.60501012,
+        "sigma": 3.34775349
+      },
+      {
+        "good": "8407",
+        "response": 0.0253819,
+        "gamma_release": 1.8940908,
+        "gamma_direct": 1.82105456,
+        "opt_tariff_release": 1.12529286,
+        "opt_tariff_direct": 1.89246963,
+        "sigma": 3.963668
+      },
+      {
+        "good": "8411",
+        "response": 0.04101377,
+        "gamma_release": 1.04597415,
+        "gamma_direct": 2.42428747,
+        "opt_tariff_release": 0.65836803,
+        "opt_tariff_direct": 2.33242527,
+        "sigma": 3.06275792
+      },
+      {
+        "good": "8413",
+        "response": -0.04573747,
+        "gamma_release": 1.05696809,
+        "gamma_direct": 2.75314387,
+        "opt_tariff_release": 0.9876226,
+        "opt_tariff_direct": 2.71807041,
+        "sigma": 3.35910413
+      },
+      {
+        "good": "8417",
+        "response": 0.00472327,
+        "gamma_release": 0.71592089,
+        "gamma_direct": 2.69841639,
+        "opt_tariff_release": 0.51657337,
+        "opt_tariff_direct": 2.7139342,
+        "sigma": 4.12301044
+      },
+      {
+        "good": "8421",
+        "response": 0.00248199,
+        "gamma_release": 0.83169977,
+        "gamma_direct": 3.12572175,
+        "opt_tariff_release": 0.79724517,
+        "opt_tariff_direct": 3.13085802,
+        "sigma": 3.98894184
+      },
+      {
+        "good": "8424",
+        "response": -0.02571668,
+        "gamma_release": 0.76595611,
+        "gamma_direct": 3.23253208,
+        "opt_tariff_release": 0.81456613,
+        "opt_tariff_direct": 3.18411337,
+        "sigma": 3.36113945
+      },
+      {
+        "good": "8434",
+        "response": -0.04332686,
+        "gamma_release": 0.71910032,
+        "gamma_direct": 1.51649297,
+        "opt_tariff_release": 0.57466025,
+        "opt_tariff_direct": 1.51649297,
+        "sigma": 3.52399849
+      },
+      {
+        "good": "8435",
+        "response": 0.03886997,
+        "gamma_release": 0.72144861,
+        "gamma_direct": 1.10677352,
+        "opt_tariff_release": 0.50450118,
+        "opt_tariff_direct": 1.10677352,
+        "sigma": 3.44188952
+      },
+      {
+        "good": "8443",
+        "response": 0.01474324,
+        "gamma_release": 0.79783859,
+        "gamma_direct": 1.60307062,
+        "opt_tariff_release": 0.70776315,
+        "opt_tariff_direct": 1.57805337,
+        "sigma": 3.15915227
+      },
+      {
+        "good": "8444",
+        "response": -0.04323113,
+        "gamma_release": 0.42222176,
+        "gamma_direct": 0.49219534,
+        "opt_tariff_release": 0.46320495,
+        "opt_tariff_direct": 0.49219534,
+        "sigma": 3.13419733
+      },
+      {
+        "good": "8446",
+        "response": 0.05704008,
+        "gamma_release": 0.62853532,
+        "gamma_direct": 2.38188944,
+        "opt_tariff_release": 0.53272001,
+        "opt_tariff_direct": 2.40529349,
+        "sigma": 3.85955101
+      },
+      {
+        "good": "8451",
+        "response": 0.03615996,
+        "gamma_release": 0.87710704,
+        "gamma_direct": 1.84199561,
+        "opt_tariff_release": 0.73586596,
+        "opt_tariff_direct": 1.83350376,
+        "sigma": 3.76143212
+      },
+      {
+        "good": "8461",
+        "response": -0.0182209,
+        "gamma_release": 1.08785248,
+        "gamma_direct": 4.45133,
+        "opt_tariff_release": 0.82259776,
+        "opt_tariff_direct": 4.53736518,
+        "sigma": 3.99351861
+      },
+      {
+        "good": "8472",
+        "response": 0.11153244,
+        "gamma_release": 0.90836081,
+        "gamma_direct": 2.13556152,
+        "opt_tariff_release": 0.63354052,
+        "opt_tariff_direct": 2.14570398,
+        "sigma": 3.49820357
+      },
+      {
+        "good": "8482",
+        "response": -0.01241447,
+        "gamma_release": 0.79752769,
+        "gamma_direct": 1.15476429,
+        "opt_tariff_release": 0.77512248,
+        "opt_tariff_direct": 1.1152583,
+        "sigma": 3.0138467
+      },
+      {
+        "good": "8503",
+        "response": -0.03697364,
+        "gamma_release": 1.1516674,
+        "gamma_direct": 2.58972568,
+        "opt_tariff_release": 0.65728387,
+        "opt_tariff_direct": 2.58730788,
+        "sigma": 3.27293929
+      },
+      {
+        "good": "8510",
+        "response": 0.06844091,
+        "gamma_release": 0.78641911,
+        "gamma_direct": 0.67264574,
+        "opt_tariff_release": 0.75391531,
+        "opt_tariff_direct": 0.67264574,
+        "sigma": 3.22258762
+      },
+      {
+        "good": "8516",
+        "response": 0.01846763,
+        "gamma_release": 1.24408798,
+        "gamma_direct": 3.12065818,
+        "opt_tariff_release": 1.16948452,
+        "opt_tariff_direct": 3.1527173,
+        "sigma": 4.10743724
+      },
+      {
+        "good": "8517",
+        "response": 0.05872854,
+        "gamma_release": 1.26124243,
+        "gamma_direct": 2.24310641,
+        "opt_tariff_release": 0.84365169,
+        "opt_tariff_direct": 2.11084345,
+        "sigma": 3.48453058
+      },
+      {
+        "good": "8521",
+        "response": 0.14830832,
+        "gamma_release": 1.98610012,
+        "gamma_direct": 2.20633253,
+        "opt_tariff_release": 1.04134476,
+        "opt_tariff_direct": 2.2486056,
+        "sigma": 3.35488041
+      },
+      {
+        "good": "8526",
+        "response": 0.00189774,
+        "gamma_release": 1.46802394,
+        "gamma_direct": 1.3452865,
+        "opt_tariff_release": 0.79449853,
+        "opt_tariff_direct": 1.35335345,
+        "sigma": 3.0858038
+      },
+      {
+        "good": "8529",
+        "response": 0.09582158,
+        "gamma_release": 1.43837885,
+        "gamma_direct": 3.37053302,
+        "opt_tariff_release": 0.87395514,
+        "opt_tariff_direct": 3.31709321,
+        "sigma": 3.05663707
+      },
+      {
+        "good": "8530",
+        "response": 0.03679877,
+        "gamma_release": 1.03451381,
+        "gamma_direct": 1.34975041,
+        "opt_tariff_release": 0.69494267,
+        "opt_tariff_direct": 1.3202095,
+        "sigma": 3.13245927
+      },
+      {
+        "good": "8532",
+        "response": 0.07435429,
+        "gamma_release": 0.97602193,
+        "gamma_direct": 1.9230864,
+        "opt_tariff_release": 0.77037936,
+        "opt_tariff_direct": 1.9230864,
+        "sigma": 3.04263097
+      },
+      {
+        "good": "8538",
+        "response": -0.00708219,
+        "gamma_release": 1.54623206,
+        "gamma_direct": 5.30013177,
+        "opt_tariff_release": 1.07666594,
+        "opt_tariff_direct": 5.18743454,
+        "sigma": 3.12216638
+      },
+      {
+        "good": "8542",
+        "response": 0.08976037,
+        "gamma_release": 1.50253217,
+        "gamma_direct": 3.51113619,
+        "opt_tariff_release": 0.85259059,
+        "opt_tariff_direct": 3.43136719,
+        "sigma": 2.85280044
+      },
+      {
+        "good": "8607",
+        "response": 0.07792918,
+        "gamma_release": 0.53239132,
+        "gamma_direct": 0.91595453,
+        "opt_tariff_release": 0.55861578,
+        "opt_tariff_direct": 0.89603308,
+        "sigma": 2.81308457
+      },
+      {
+        "good": "8701",
+        "response": 0.07679217,
+        "gamma_release": 1.116615,
+        "gamma_direct": 0.83435767,
+        "opt_tariff_release": 0.8467241,
+        "opt_tariff_direct": 0.79394662,
+        "sigma": 4.87286758
+      },
+      {
+        "good": "8703",
+        "response": 0.00567076,
+        "gamma_release": 2.11139069,
+        "gamma_direct": 0.74236865,
+        "opt_tariff_release": 1.50861919,
+        "opt_tariff_direct": 0.74924589,
+        "sigma": 6.11148954
+      },
+      {
+        "good": "8709",
+        "response": 0.01079919,
+        "gamma_release": 0.51605159,
+        "gamma_direct": 1.23083567,
+        "opt_tariff_release": 0.41729134,
+        "opt_tariff_direct": 1.21896352,
+        "sigma": 3.5452093
+      },
+      {
+        "good": "8713",
+        "response": 0.08450175,
+        "gamma_release": 1.13016148,
+        "gamma_direct": 0.96922716,
+        "opt_tariff_release": 1.01869875,
+        "opt_tariff_direct": 0.96922716,
+        "sigma": 3.19059985
+      },
+      {
+        "good": "8901",
+        "response": 0.09769671,
+        "gamma_release": 0.71450651,
+        "gamma_direct": 1.47313412,
+        "opt_tariff_release": 0.56933547,
+        "opt_tariff_direct": 1.45415265,
+        "sigma": 3.26472709
+      },
+      {
+        "good": "8907",
+        "response": 0.05754874,
+        "gamma_release": 0.7332382,
+        "gamma_direct": 2.0677194,
+        "opt_tariff_release": 0.55699411,
+        "opt_tariff_direct": 2.06598082,
+        "sigma": 3.24308455
+      },
+      {
+        "good": "9007",
+        "response": 0.0345079,
+        "gamma_release": 1.12802537,
+        "gamma_direct": 3.98296703,
+        "opt_tariff_release": 0.74511111,
+        "opt_tariff_direct": 3.96477352,
+        "sigma": 3.43008805
+      },
+      {
+        "good": "9012",
+        "response": 0.02211854,
+        "gamma_release": 1.78042986,
+        "gamma_direct": 2.02116393,
+        "opt_tariff_release": 0.69502671,
+        "opt_tariff_direct": 2.02111956,
+        "sigma": 3.16250916
+      },
+      {
+        "good": "9014",
+        "response": 0.20623456,
+        "gamma_release": 2.59605052,
+        "gamma_direct": 6.08419602,
+        "opt_tariff_release": 1.12217621,
+        "opt_tariff_direct": 6.04349773,
+        "sigma": 3.29245919
+      },
+      {
+        "good": "9027",
+        "response": 0.02202453,
+        "gamma_release": 1.2437588,
+        "gamma_direct": 5.47036872,
+        "opt_tariff_release": 1.07496037,
+        "opt_tariff_direct": 5.43019226,
+        "sigma": 3.41227217
+      },
+      {
+        "good": "9028",
+        "response": 0.05763883,
+        "gamma_release": 0.8338484,
+        "gamma_direct": 0.97616821,
+        "opt_tariff_release": 0.61531129,
+        "opt_tariff_direct": 0.9648476,
+        "sigma": 3.46839252
+      },
+      {
+        "good": "9031",
+        "response": 0.03492309,
+        "gamma_release": 1.35802865,
+        "gamma_direct": 8.12256283,
+        "opt_tariff_release": 0.98068882,
+        "opt_tariff_direct": 8.12693225,
+        "sigma": 2.93800324
+      },
+      {
+        "good": "9102",
+        "response": 0.11520985,
+        "gamma_release": 1.29320086,
+        "gamma_direct": 2.73209722,
+        "opt_tariff_release": 1.14157528,
+        "opt_tariff_direct": 2.7695387,
+        "sigma": 2.86820284
+      },
+      {
+        "good": "9105",
+        "response": 0.10382332,
+        "gamma_release": 1.61108444,
+        "gamma_direct": 5.04304437,
+        "opt_tariff_release": 1.36277172,
+        "opt_tariff_direct": 5.1379794,
+        "sigma": 3.36080861
+      },
+      {
+        "good": "9107",
+        "response": 0.04856595,
+        "gamma_release": 0.76757657,
+        "gamma_direct": 1.00363586,
+        "opt_tariff_release": 0.74523584,
+        "opt_tariff_direct": 0.99588424,
+        "sigma": 3.16728223
+      },
+      {
+        "good": "9112",
+        "response": 0.03968886,
+        "gamma_release": 0.89823008,
+        "gamma_direct": 1.69455505,
+        "opt_tariff_release": 0.76641222,
+        "opt_tariff_direct": 1.68669369,
+        "sigma": 2.90316549
+      },
+      {
+        "good": "9114",
+        "response": 0.20534254,
+        "gamma_release": 1.28649169,
+        "gamma_direct": 6.93252461,
+        "opt_tariff_release": 1.0856001,
+        "opt_tariff_direct": 7.10397423,
+        "sigma": 2.75650497
+      },
+      {
+        "good": "9205",
+        "response": 0.13417101,
+        "gamma_release": 1.81211048,
+        "gamma_direct": 3.36979665,
+        "opt_tariff_release": 0.95594088,
+        "opt_tariff_direct": 3.38025783,
+        "sigma": 2.91782485
+      },
+      {
+        "good": "9209",
+        "response": 0.0008998,
+        "gamma_release": 0.96298221,
+        "gamma_direct": 1.99891918,
+        "opt_tariff_release": 0.94611502,
+        "opt_tariff_direct": 1.99891918,
+        "sigma": 2.71101347
+      },
+      {
+        "good": "9302",
+        "response": 0.07628655,
+        "gamma_release": 0.60787985,
+        "gamma_direct": 0.56195808,
+        "opt_tariff_release": 0.48001627,
+        "opt_tariff_direct": 0.56195808,
+        "sigma": 4.6328521
+      },
+      {
+        "good": "9303",
+        "response": 0.07034933,
+        "gamma_release": 0.85873003,
+        "gamma_direct": 1.02582583,
+        "opt_tariff_release": 0.73796775,
+        "opt_tariff_direct": 1.02582583,
+        "sigma": 3.30497996
+      },
+      {
+        "good": "9306",
+        "response": 0.14991929,
+        "gamma_release": 0.68662834,
+        "gamma_direct": 1.1528707,
+        "opt_tariff_release": 0.56821397,
+        "opt_tariff_direct": 1.12569971,
+        "sigma": 3.62226381
+      },
+      {
+        "good": "9402",
+        "response": 0.07388925,
+        "gamma_release": 0.87419955,
+        "gamma_direct": 1.51738245,
+        "opt_tariff_release": 0.78383292,
+        "opt_tariff_direct": 1.5324513,
+        "sigma": 3.60313364
+      },
+      {
+        "good": "9406",
+        "response": 0.00259538,
+        "gamma_release": 0.83574293,
+        "gamma_direct": 1.20648,
+        "opt_tariff_release": 0.5829433,
+        "opt_tariff_direct": 1.18032864,
+        "sigma": 4.36612256
+      },
+      {
+        "good": "9504",
+        "response": 0.08297923,
+        "gamma_release": 0.86622691,
+        "gamma_direct": 1.70170829,
+        "opt_tariff_release": 0.87806142,
+        "opt_tariff_direct": 1.76429485,
+        "sigma": 3.326028
+      },
+      {
+        "good": "9505",
+        "response": -0.00011681,
+        "gamma_release": 1.17601911,
+        "gamma_direct": 2.68363559,
+        "opt_tariff_release": 1.16226576,
+        "opt_tariff_direct": 2.70560242,
+        "sigma": 3.86996715
+      },
+      {
+        "good": "9609",
+        "response": 0.03087154,
+        "gamma_release": 1.05755531,
+        "gamma_direct": 2.04262719,
+        "opt_tariff_release": 0.99887001,
+        "opt_tariff_direct": 2.09251175,
+        "sigma": 3.77221751
+      },
+      {
+        "good": "9613",
+        "response": 0.0872949,
+        "gamma_release": 0.84601546,
+        "gamma_direct": 0.96048658,
+        "opt_tariff_release": 0.74692547,
+        "opt_tariff_direct": 0.9640613,
+        "sigma": 3.18446514
+      },
+      {
+        "good": "9615",
+        "response": 0.1141155,
+        "gamma_release": 1.15341947,
+        "gamma_direct": 1.22709159,
+        "opt_tariff_release": 1.21203818,
+        "opt_tariff_direct": 1.24975229,
+        "sigma": 2.95857232
+      },
+      {
+        "good": "9616",
+        "response": 0.20147953,
+        "gamma_release": 1.01818281,
+        "gamma_direct": 1.25012773,
+        "opt_tariff_release": 0.81925697,
+        "opt_tariff_direct": 1.25930014,
+        "sigma": 3.2685119
+      },
+      {
+        "good": "9702",
+        "response": 0.11410947,
+        "gamma_release": 1.04562396,
+        "gamma_direct": 5.79097939,
+        "opt_tariff_release": 0.85405608,
+        "opt_tariff_direct": 5.92780434,
+        "sigma": 2.98359712
+      },
+      {
+        "good": "9704",
+        "response": 0.04528763,
+        "gamma_release": 1.8461305,
+        "gamma_direct": 4.06972358,
+        "opt_tariff_release": 1.03181177,
+        "opt_tariff_direct": 4.19232687,
+        "sigma": 2.72259483
+      }
+    ]
+  },
+  "levels": [
+    {
+      "what": "published table's, all years",
+      "response": 0.03886997,
+      "g_release": 0.42420381,
+      "g_direct": 0.52111172,
+      "t_release": 0.66982426,
+      "t_direct": 1.06633063,
+      "own": 0.80002538,
+      "sd_products": 0.83232054,
+      "sd_markets": 0.44604015,
+      "sd_pairs": 0.87541119,
+      "level_factor": 0.67260675
+    },
+    {
+      "what": "2% sample, 1995-2009",
+      "response": 0.00613026,
+      "g_release": 0.36812329,
+      "g_direct": 0.48510175,
+      "t_release": 0.5673776,
+      "t_direct": 0.94076842,
+      "own": 0.72063091,
+      "sd_products": 0.80728024,
+      "sd_markets": 0.46350158,
+      "sd_pairs": 0.96991312,
+      "level_factor": 0.48886857
+    },
+    {
+      "what": "2% sample, 2010-2024",
+      "response": 0.0414034,
+      "g_release": 0.3977803,
+      "g_direct": 0.51774847,
+      "t_release": 0.61409507,
+      "t_direct": 1.05649401,
+      "own": 0.77421676,
+      "sd_products": 0.91392523,
+      "sd_markets": 0.46184277,
+      "sd_pairs": 1.02862963,
+      "level_factor": 0.58149077
+    }
+  ]
+}
