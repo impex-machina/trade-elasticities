@@ -475,7 +475,7 @@ and switching would have moved the fallback σ only from 2.473 to 2.486.
 > supply file as well, or stay on v0.16.1. In R, `read_country_table()` (`R/country_table.R` in the repository) puts the two
 > country files together. The summary files (`…_summary.txt` / `.rds`) are the earlier ones with a note on the supply
 > side; Stages 1 and 2a and the validation files are those of v0.16.1.
-> Data revision: `<fill>`. **v0.16.1 remains available pinned at revision `cdbb3f3ba50c7490e53759a3b42f602e0b375eef`.**
+> Data revision: `f5d16c2c11ee8df73a6aef2e21a33c35564e7ea6`. **v0.16.1 remains available pinned at revision `cdbb3f3ba50c7490e53759a3b42f602e0b375eef`.**
 >
 > **v0.16.1 (2026-12-27).** No re-estimation; no existing number changes. The elasticities get plain names, first
 > in the Stage-2b table after the pair and the product. `substitution_elasticity` is σ, one per product.
