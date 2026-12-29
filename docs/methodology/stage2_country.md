@@ -2289,30 +2289,46 @@ The order of products, importers and exporters is nearer to the truth throughout
 
 **On BACI** (`docs/results/direct_supply_trial.md`; 2026-12-28). The direct estimate's order of products comes back better between 1995–2009 and 2010–2024 than the published one, at 0.71 against 0.60 for γ and 0.72 against 0.50 for `opt_tariff`. But it does not go with the products' own price response: 0.10 [−0.02, 0.23] over a fifth of the products. For the published γ it is 0.13 [0.00, 0.24]. So the trial ends here. For a product's importers and a cell's exporters the check sees the published order and hardly the direct one, but at known truth it could not tell which of two orders of importers was better, so that decides nothing.
 
-## The level of γ, seen from outside (open; patch 0191)
+## The level of γ, seen from outside (open; patches 0191 and 0192)
 
 The outside check of the last section also gives a level, and it is far from the published one. On Soderbery's supply curve, when a market spends 1% more on an exporter's goods because demand there has grown, their price rises by γ / (1 + γ) percent. At the published γ that is 0.42% at the median product. What prices did:
 
 | flows | change over | price response to 1% more spending (standard error) |
 |---|---|---|
 | all importers, HS92, 1995–2024: median of 201 products | 1 year | 0.04 |
-| imports of the United States and China, HS07, 2009–2023: 1,198 products together | 1 year | −0.026 (0.023) |
-| | 3 years | 0.011 (0.015) |
-| | 5 years | −0.007 (0.014) |
-| the same within HS6 lines, every second HS4 heading | 3 years | 0.020 (0.015) |
-| exports of the United States and China to their 30 largest other markets | 1 year | 0.016 (0.035) |
-| | 3 years | 0.046 (0.020) |
-| to the next 70 | 1 year | 0.002 (0.020) |
-| | 3 years | −0.002 (0.010) |
-| to the rest | 1 year | −0.066 (0.033) |
-| | 3 years | −0.050 (0.018) |
+| imports of the United States and China, HS07, 2009–2023, all products together | 1 year | −0.018 (0.051) |
+| | 3 years | 0.005 (0.022) |
+| | 5 years | −0.022 (0.015) |
+| the same with importer × year effects | 1 year | −0.054 (0.043) |
+| | 3 years | −0.025 (0.026) |
+| | 5 years | −0.038 (0.011) |
+| within HS6 lines, every second HS4 heading | 3 years | 0.020 (0.030) |
+| exports of the United States and China to their 30 largest other markets | 1 year | 0.037 (0.025) |
+| | 3 years | 0.067 (0.016) |
+| to the next 70 | 1 year | 0.006 (0.018) |
+| | 3 years | 0.009 (0.015) |
+| to the rest | 1 year | −0.031 (0.047) |
+| | 3 years | −0.040 (0.031) |
 
-The first row is from `docs/results/direct_supply_trial.md` and has no standard error. The others were read on 2026-12-28 from a public extract of BACI (`ngc443538/BACI_HS07_Y2009_Y2023_CHN_USA_iso3` on Hugging Face), as the same slope with the same limits (unit-value changes below 2 in logs, exporters below 20% of a market); their standard errors are clustered by product. For exports, the other country's sales in the same market stand in for demand there. These were quick queries, not a script of this repository.
+The first row is from `docs/results/direct_supply_trial.md` and has no standard error. The others were read on 2026-12-28 from a public extract of BACI (`ngc443538/BACI_HS07_Y2009_Y2023_CHN_USA_iso3` on Hugging Face), as the same slope with the same limits (unit-value changes below 2 in logs, exporters below 20% of a market). Their standard errors allow for what a whole year shares: the slope moves from year to year by up to twice what this table's first version (patch 0191) allowed for, whose errors were clustered by product. For exports, the other country's sales in the same market stand in for demand there, and no limit is set on the share. These were quick queries, not a script of this repository.
 
-So small markets are not the reason, nor the time prices may need, nor the mixing of HS6 lines in one HS4 unit value. The result agrees with what the US tariffs of 2018 showed: the before-duty prices of the goods they hit did not fall, as if supply were flat (Fajgelbaum, Goldberg, Kennedy and Khandelwal, "The Return to Protectionism", *Quarterly Journal of Economics* 135(1), 2020; NBER working paper 25638).
+So small markets are not the reason, nor the time prices may need, nor the mixing of HS6 lines in one HS4 unit value. Nor are weights that BACI fills in from standard unit values: products recorded in kilograms (HS 01–40 and 72–83) respond no more than the others, 0.04 at the median of 85 and of 116 products in the first row, and in the public extract only 4% of China's import flows and 7% of the United States' have the same unit value, to within 0.05%, as another exporter's of that product in that year. The result agrees with what the US tariffs of 2018 showed: the before-duty prices of the goods they hit did not fall, as if supply were flat (Fajgelbaum, Goldberg, Kennedy and Khandelwal, "The Return to Protectionism", *Quarterly Journal of Economics* 135(1), 2020; NBER working paper 25638).
 
 **What it leaves out.** An exporter's price in a market is compared with its prices elsewhere in the same year. Soderbery's curve belongs to one pair, so for γ this is the right comparison. A rise in all of an exporter's markets at once, as when a very large buyer bids up its costs, would not show. Nor would a rise that is hidden because a growing market turns to cheaper varieties within an HS6 line.
 
-**The published level is no evidence against flat supply.** The released configuration does not see flat supply as flat. On a synthetic panel with a true median γ of 0.04 (patch 0190's harder kind, seed 20261021, all γ scaled down) it gives 0.43 at the median product when demand and cost shocks are unrelated, and 0.53 when they correlate at 0.4. Errors in the quantities are one reason: without them it gives 0.19. The prior is another: it comes from Stage 2a, which starts from Stage 1's noisy ω, it stands at 0.47 there, and most rows lean on it. The direct estimate avoids both and gives 0.11 (at the true σ), but 0.66 with the correlated shocks: varieties that are better, cost more and are wanted more look to it like steep supply. All of this stays below what the two give on BACI (0.74 and 1.09), so it does not show that supply is flat, only that neither estimate would tell. The outside check does tell: it reads 0.05 to 0.06 on these panels, where the true response is 0.04. These runs are not a script of this repository either.
+**The published level is no evidence against flat supply.** The released configuration does not see flat supply as flat. On a synthetic panel with a true median γ of 0.04 (patch 0190's harder kind, seed 20261021, all γ scaled down) it gives 0.43 at the median product when demand and cost shocks are unrelated, and 0.53 when they correlate at 0.4. Errors in the quantities are one reason: without them it gives 0.19. The prior is another: it comes from Stage 2a, which starts from Stage 1's noisy ω, it stands at 0.47 there, and most rows lean on it. The direct estimate avoids both and gives 0.11 (at the true σ), but 0.66 with the correlated shocks: varieties that are better, cost more and are wanted more look to it like steep supply. All of this stays below what the two give on BACI (0.74 and 1.09), so it does not show that supply is flat, only that neither estimate would tell. The outside check does tell: it reads 0.05 to 0.06 on these panels, where the true response is 0.04. The panel can be made with `validation/synthetic_baci.R` (`gamma_level = 0.042`).
 
-**Until this is settled**, the levels of `gamma`, `supply_elasticity` and `opt_tariff` should not be relied on. The response has to be measured first: on all products, with standard errors, with what is common to an importer's year taken out, in both halves of the years, and for an exporter's markets together as well as against each other.
+**Measuring it** (patch 0192, `analysis/price_response_census.R`). All products, with standard errors, over 1, 3 and 5 years, in two readings. (a) A pair's own market: the slope above, with importer × year effects as well. (b) An exporter's markets together: its average price of a product against its total sales of it, compared with the product's other exporters in the same year, by how much its markets have grown. (a) is Soderbery's γ / (1 + γ). (b) also sees a supply curve that belongs to the exporter and not to the pair, on which more demand in one market raises the price in all. Beside each stands what the published γ would give in the same regression on the same rows, and for (a) over 3 years the factor by which all published γ would have to be multiplied to give what prices show.
+
+Where the truth is known (`validation/known_truth_price_response.R`, `docs/results/known_truth_price_response.md`; three seeds that had not been used to choose the measure; demand and cost shocks correlated at 0.4 throughout), over 3 years:
+
+| supply | (a) | truth | (b) | truth | the rule's verdict on a table that claims a median γ of 0.7 |
+|---|---|---|---|---|---|
+| flat, median γ 0.042 | 0.07 | 0.05 | 0.03 | 0.07 | TOO HIGH, FLAT AS WELL |
+| one curve per exporter, 0.7 | 0.08 | 0 | 0.36 | 0.42 | TOO HIGH, SLOPES UP |
+| middling, 0.25 | 0.22 | 0.20 | 0.21 | 0.25 | UNCLEAR, SLOPES UP |
+| steep, 0.7 | 0.38 | 0.37 | 0.45 | 0.48 | IN LINE, SLOPES UP |
+
+(a) errs upward, by up to 0.08, because an exporter's cost in a market moves the others' sales there. So it can make flat supply look a little steep, and not the other way round. What BACI says is step 2 of (g) in `docs/next_session_queue.md`.
+
+**Until this is settled**, the levels of `gamma`, `supply_elasticity` and `opt_tariff` should not be relied on.

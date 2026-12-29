@@ -77,6 +77,16 @@
 # if one of them has 19 digits. In the panel of seed 20261025 one pair's random
 # walk goes that far; no panel made before it does.
 #
+# The level and the kind of supply (patch 0192), again off by default:
+#   * gamma_level: the median gamma, 0.7 through patch 0190. Every other draw
+#     stays the same, so two levels of a seed differ in ln gamma by a constant;
+#   * shared_supply: an exporter has one supply curve for a product, in what it
+#     sells of it to all markets together, p = exp(eta) X^gamma with
+#     X = sum over markets, in place of one per pair. gamma is then the
+#     exporter's (drawn from a stream of its own; the truth gives it for each of
+#     its pairs). More demand in one market raises the exporter's price in all of
+#     them alike.
+#
 # CLI:
 #   Rscript validation/synthetic_baci.R --out DIR [--seed N] [--shock-scale S]
 #           [--goods G] [--countries C] [--years 1995:2024]
@@ -108,6 +118,23 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
   invisible(v[, .(hs4, i, j, v, n, s)])
 }
 
+#' (patch 0192) One good's markets when each exporter has one supply curve in its sales to all of them: every year's prices and quantities.
+#' @param markets per importer: I, ex, sig, gam, lb, le (exporters x years), lE, active. @return data.tables t, i, j, hs4, p, x.
+.shared_markets <- function(markets, g, years) {
+  V <- sort(unique(unlist(lapply(markets, `[[`, "ex"))))
+  lapply(seq_along(years), function(t) {
+    m <- lapply(markets, function(k) { a <- which(k$active[, t]); list(I = k$I, at = match(k$ex[a], V), sig = k$sig, gam = k$gam[a], lb = k$lb[a, t], le = k$le[a, t], lE = k$lE[t]) }); m <- m[vapply(m, function(k) length(k$at) > 0L, NA)]
+    gam <- step <- rep(NA_real_, length(V)); for (k in m) { gam[k$at] <- k$gam; step[k$at] <- pmax(step[k$at], 1 + k$sig * k$gam, na.rm = TRUE) }; lX <- ifelse(is.na(gam), NA_real_, 0)      # ln of what an exporter sells in all
+    for (it in 1:500) {
+      z <- lapply(m, function(k) { lp <- k$le + k$gam * lX[k$at]; lP <- log(sum(exp(k$lb + (1 - k$sig) * lp))) / (1 - k$sig); list(lp = lp, lx = k$lb + (k$sig - 1) * lP + k$lE - k$sig * lp) })
+      new <- rowsum(exp(unlist(lapply(z, `[[`, "lx"))), unlist(lapply(m, `[[`, "at"))); at <- as.integer(rownames(new)); d <- log(new[, 1L]) - lX[at]; if (max(abs(d)) < 1e-11) break
+      lX[at] <- lX[at] + d / step[at]                                        # a Newton step where an exporter's sales fall by sigma gamma per unit of ln X
+    }
+    if (max(abs(d)) > 1e-6) stop("the markets of good ", g, " did not clear in year ", years[t])
+    rbindlist(lapply(seq_along(m), function(k) data.table(t = years[t], i = V[m[[k]]$at], j = m[[k]]$I, hs4 = g, p = exp(z[[k]]$lp), x = exp(z[[k]]$lx))))
+  })
+}
+
 #' Write a synthetic BACI directory and return the true parameters.
 #'
 #' @param out_dir directory to hold the BACI_HS92_Y####_V202601.csv files.
@@ -136,6 +163,9 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
 #' @param common_cost,shock_cor (patch 0190) the loading of a pair's supply
 #'   shocks on a shock its exporter has in every destination of the good, and
 #'   the correlation of its demand and supply shocks (0 = none, the default).
+#' @param gamma_level (patch 0192) the median gamma (0.7, the default).
+#' @param shared_supply (patch 0192) one supply curve per exporter and good, in
+#'   its sales to all markets, in place of one per pair (see the header).
 #' @return invisibly, list(sigma = (importer, good, sigma_true),
 #'   gamma = (importer, exporter, good, gamma_true)).
 make_synthetic_baci_dir <- function(out_dir,
@@ -146,9 +176,11 @@ make_synthetic_baci_dir <- function(out_dir,
                                     shock_scale = 1, p_trade = 0.75,
                                     good_sd = 0, importer_sd = 0, within_sd = 0.7,
                                     uv_noise = 0, lines = NULL, sigma_good_sd = 0, shock_good_sd = 0,
-                                    demand_sd = 0, common_cost = 0, shock_cor = 0) {
+                                    demand_sd = 0, common_cost = 0, shock_cor = 0,
+                                    gamma_level = 0.7, shared_supply = FALSE) {
   if (!(length(uv_noise) == 1L && is.finite(uv_noise) && uv_noise >= 0)) stop("uv_noise must be one number >= 0")
   if (!(is.finite(demand_sd) && demand_sd >= 0 && abs(common_cost) < 1 && abs(shock_cor) < 1)) stop("demand_sd must be >= 0, common_cost and shock_cor between -1 and 1")
+  if (!(length(gamma_level) == 1L && is.finite(gamma_level) && gamma_level > 0)) stop("gamma_level must be one number > 0")
   set.seed(seed)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   # (patch 0123) seven more goods appended after the original five, so a world
@@ -192,6 +224,7 @@ make_synthetic_baci_dir <- function(out_dir,
   }
   if (demand_sd > 0) { spend <- own_stream(40009L, demand_sd); spend[, , 1L] <- 0; for (t in 2:TT) spend[, , t] <- spend[, , t] + spend[, , t - 1L] }
   if (common_cost != 0) common <- own_stream(47017L, 1)
+  own_gamma <- if (shared_supply) own_stream(53003L, within_sd)[, , 1L, drop = FALSE]; markets <- list()   # patch 0192: an exporter's own deviation, one per good; the markets, solved together below
   for (g in goods) {
     for (I in countries) {
       sig <- 1.6 + rlnorm(1, log(1.2), 0.5)            # sigma_Ig > 1
@@ -201,8 +234,9 @@ make_synthetic_baci_dir <- function(out_dir,
       ex  <- ex[runif(length(ex)) < p_trade]
       if (length(ex) < 3) next
       J <- length(ex)
-      gam <- if (structured) exp(log(0.7) + g_eff[[g]] + i_eff[[as.character(I)]] + rnorm(J, 0, within_sd))
-             else rlnorm(J, log(0.7), within_sd)        # inverse supply elasticities
+      gam <- if (structured) exp(log(gamma_level) + g_eff[[g]] + i_eff[[as.character(I)]] + rnorm(J, 0, within_sd))
+             else rlnorm(J, log(gamma_level), within_sd)   # inverse supply elasticities
+      if (shared_supply) gam <- exp(log(gamma_level) + g_eff[[g]] + own_gamma[g, as.character(ex), 1L])
       truth_sig[[length(truth_sig) + 1L]] <- data.table(importer = I, good = g, sigma_true = sig)
       truth_gam[[length(truth_gam) + 1L]] <- data.table(importer = I, exporter = ex, good = g, gamma_true = gam)
       sd_b <- shock_scale * runif(J, 0.05, 0.45) * exp(b_eff[[g]]); sd_e <- shock_scale * runif(J, 0.05, 0.45) * exp(e_eff[[g]])
@@ -223,6 +257,7 @@ make_synthetic_baci_dir <- function(out_dir,
         active[j, ] <- seq_len(TT) >= s & seq_len(TT) <= e
         if (runif(1) < 0.15) active[j, sample(seq_len(TT), 2)] <- FALSE
       }
+      if (shared_supply) { markets[[length(markets) + 1L]] <- list(I = I, ex = ex, sig = sig, gam = gam, lb = lb, le = le, lE = lE, active = active); next }
       for (t in seq_len(TT)) {
         a <- which(active[, t]); if (!length(a)) next
         lP <- 0
@@ -240,6 +275,7 @@ make_synthetic_baci_dir <- function(out_dir,
                                                 p = exp(lp), x = exp(lx))
       }
     }
+    if (shared_supply) { rows <- c(rows, .shared_markets(markets, g, years)); markets <- list() }
   }
   d <- rbindlist(rows)
   d <- hs6[d, on = "hs4", allow.cartesian = TRUE]
@@ -266,7 +302,7 @@ make_synthetic_baci_dir <- function(out_dir,
                             countries = countries, years = range(years), n_hs6_rows = nrow(d),
                             good_sd = good_sd, importer_sd = importer_sd, within_sd = within_sd, uv_noise = uv_noise,
                             good_effects = g_eff, importer_effects = i_eff, sigma_good_sd = sigma_good_sd, sigma_good_effects = s_eff, shock_good_sd = shock_good_sd, demand_shock_effects = b_eff, supply_shock_effects = e_eff,
-                            demand_sd = demand_sd, common_cost = common_cost, shock_cor = shock_cor))
+                            demand_sd = demand_sd, common_cost = common_cost, shock_cor = shock_cor, gamma_level = gamma_level, shared_supply = shared_supply))
   invisible(truth)
 }
 
