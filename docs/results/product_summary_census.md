@@ -1,6 +1,6 @@
 # Product-level companion table (patches 0127-0128)
 
-Built from `data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` (1240 products); written to `data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv`; rev 792f5c3, 2026-12-27 17:36:59 EST.
+Built from `data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` (1240 products); written to `data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv`, its supply side (for comparison only: Known limitations) to `baci_hs92_v202601_elast_hs4_product_supply_for_comparison.csv`; rev ae462c2, 2026-12-29 12:19:39 EST.
 
 The reproducibility rows are carried unchanged from the census of 2026-12-26 14:11:20 EST (rev 048147e) (patch 0164): they compare product medians of gamma and opt_tariff, which this rebuild does not change, and their input tables are no longer on disk.
 

@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "from": "v0.16.1",
+    "from_sha256": "15a583a8ffd4fde81dff97d58b54425792507909191f11ac51bef3b9f62802db",
+    "git_rev": "ae462c2",
+    "timestamp": "2026-12-29 12:16:59 EST"
+  },
+  "rows": 6892008,
+  "flagged": 36204,
+  "products": 1240,
+  "markets": 232246,
+  "main": {
+    "file": "baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
+    "sha256": "1964130d738572b5a89ca61412ccc5ccedbeddf7b73ce6e6808990bf33ab478f",
+    "columns": ["importer", "exporter", "good", "substitution_elasticity", "demand_elasticity", "import_share", "avg_trade", "total_trade", "sigma", "sigma_source", "sigma_update", "sigma_stage1", "sigma_source_stage1"]
+  },
+  "supply": {
+    "file": "baci_hs92_v202601_elast_country_hs4_supply_for_comparison.rds",
+    "sha256": "ba4505b01def8e51e840a23da7e264885b80bf421f866f1e0de676acbea76b6d",
+    "columns": ["importer", "exporter", "good", "supply_elasticity", "opt_tariff", "gamma", "gamma_se", "gamma_se_total", "sigma_robust", "sigma_se", "dgamma_dsigma", "gamma_se_status", "gamma_exposure", "gamma_shrink_wt", "ref_exporter", "convergence", "obj_value", "tier", "opt_tariff_all", "opt_tariff_total", "gamma_v_resid", "trim_reason", "sigma_used_for_gamma"]
+  }
+}

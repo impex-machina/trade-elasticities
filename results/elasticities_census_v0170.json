@@ -1,0 +1,81 @@
+{
+  "meta": {
+    "stage2b": "data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
+    "stage2b_sha256": "1964130d738572b5a89ca61412ccc5ccedbeddf7b73ce6e6808990bf33ab478f",
+    "label": "v0170",
+    "git_rev": "ae462c2",
+    "timestamp": "2026-12-29 12:30:58 EST"
+  },
+  "n_rows": 6892008,
+  "n_supply": 6855804,
+  "products": 1240,
+  "markets": 232246,
+  "products_several_sigma": 0,
+  "rebuilt_max_diff": 1.11022302e-16,
+  "rows": {
+    "substitution_p50": 3.46412536,
+    "demand_p10": 2.81231246,
+    "demand_p50": 3.40076873,
+    "demand_p90": 4.3597437,
+    "share_p50": 0.00172942,
+    "share_p90": 0.07091678,
+    "gap_p50": 0.00123202,
+    "gap_p90": 0.05051259,
+    "supply_p10": 0.67656851,
+    "supply_p50": 1.28961382,
+    "supply_p90": 2.63592528,
+    "supply_mean": 1.62992252,
+    "supply_of_mean_gamma": 1.08715578,
+    "supply_estimated_p50": 1.35438312
+  },
+  "trade": {
+    "substitution_p50": 3.6827602,
+    "demand_p50": 3.17681546,
+    "supply_p50": 1.31359939,
+    "share_p50": 0.14220734,
+    "gap_p50": 0.10536813
+  },
+  "within": 0.22573456,
+  "large": {
+    "rows": 82908,
+    "share_rows": 0.01202959,
+    "share_trade": 0.12672491,
+    "demand_p50": 1.79662302
+  },
+  "market": {
+    "covered_p50": 0.99093383,
+    "covered_p05": 0.5547764
+  },
+  "levels": {
+    "substitution_elasticity": "product",
+    "demand_elasticity": "row",
+    "supply_elasticity": "row",
+    "opt_tariff": "market",
+    "import_share": "row",
+    "avg_trade": "row",
+    "total_trade": "row",
+    "sigma": "product",
+    "gamma": "row",
+    "gamma_se": "row",
+    "gamma_se_total": "none",
+    "sigma_robust": "table",
+    "sigma_se": "none",
+    "dgamma_dsigma": "none",
+    "gamma_se_status": "row",
+    "gamma_exposure": "row",
+    "gamma_shrink_wt": "row",
+    "ref_exporter": "market",
+    "convergence": "row",
+    "obj_value": "market",
+    "tier": "row",
+    "opt_tariff_all": "market",
+    "opt_tariff_total": "market",
+    "gamma_v_resid": "row",
+    "trim_reason": "none",
+    "sigma_source_stage1": "market",
+    "sigma_update": "market",
+    "sigma_stage1": "market",
+    "sigma_source": "table",
+    "sigma_used_for_gamma": "table"
+  }
+}
