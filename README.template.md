@@ -25,7 +25,7 @@ and these four:
 | **Supply elasticity an importer faces**, 1/γ | `supply_elasticity` | **importer × exporter × product** | By how many percent this exporter ships more to the importer when the price it gets rises by 1%. Papers mostly report the inverse export supply elasticity instead: that is `gamma`. Estimated for the pair on {{format_pct(req(r$stage2b$se_status, "total") - req(r$stage2b$se_status, "tier3_prior"), req(r$stage2b$se_status, "total"))}} of rows, most of them pulled strongly toward the product's value; the other {{format_pct(req(r$stage2b$se_status, "tier3_prior"), req(r$stage2b$se_status, "total"))}}, with {{format_prop_pct(as.numeric(req(req(r$stage2b, "imputed"), "trade_share")))}} of trade, carry the product's value itself. **Its level is far too low: see below the table.** |
 | **Optimal tariff** | `opt_tariff` | **importer × product** | What σ and the γ of the importer's exporters imply together. **Its level is far too high: see below the table.** |
 
-{{supply_level_text(PRC)}}
+{{supply_level_text(PRC, EXS)}}
 
 **Who faces what.** Demand is the importer's own behavior: the exporter faces it,
 the importer does not. Supply is the exporter's own behavior: the importer faces
@@ -42,8 +42,8 @@ it, the exporter does not.
   `opt_tariff`, an average of their γ: 1 / `opt_tariff` can be read as that supply
   elasticity. Here too there is an assumption: every pair has a supply curve of
   its own, so what an exporter ships to one importer does not depend on what it
-  ships to the others. Prices do not bear that out: an exporter's prices hardly
-  move with what one importer buys, but they do with what all of them buy.
+  ships to the others. Prices show no steep curve of either kind: an exporter's
+  prices hardly move with what one importer buys, and little with what all buy.
 
 For a tariff the two assumptions mean this. Buyers who switch to other exporters
 (trade diversion) are in the model, through σ. Buyers who switch to home
@@ -336,7 +336,7 @@ are not redistributed (see [Getting BACI](#replication-setup)).
 
 In short form. The long form — every measurement that bears on each point and the release in which each rule changed — is generated from the same `results/*.json` into [`docs/known_limitations_record.md`](docs/known_limitations_record.md), so its numbers are as current as these; the release-by-release history is the dataset card's changelog ([`docs/hf_dataset_card.md`](docs/hf_dataset_card.md)).
 
-{{supply_level_bullet(PRC, KFLAT)}}- **What the published numbers support.**{{release_truth_support(KTR, KFLAT, PRC)}} Read the product-level table and the structural ratios as the result; read the bilateral table's exporter-level γ as a shrinkage-smoothed presentation, not as exporter-level supply information (record §1 and §4).
+{{supply_level_bullet(PRC, KFLAT, EXS)}}- **What the published numbers support.**{{release_truth_support(KTR, KFLAT, PRC)}} Read the product-level table and the structural ratios as the result; read the bilateral table's exporter-level γ as a shrinkage-smoothed presentation, not as exporter-level supply information (record §1 and §4).
 - **σ is one number per product.** What a single cell adds to its product's σ does not carry over from one period to the other, so none is published; importers may differ, but these data do not show how. `demand_elasticity` adds market shares to it, nothing else. {{sigma_outside_text(CEPII, SORD, SSHK)}}{{second_update_sentence(KTU)}} (Record §13.)
 - **σ at Stage 1: small-sample bias, weak instruments, the σ = 1 pole.** On the Pillar-2 grid{{pillar2_cap_note(r$pillar2, r$stage1)}} the estimator returns an estimate in {{format_prop_pct(req(r$pillar2$tier1a_summary, "min_success_rate"))}}–{{format_prop_pct(req(r$pillar2$tier1a_summary, "max_success_rate"))}} of replications (a yield, not a recovery rate) and, conditional on success, the median σ bias runs from {{format_prop_pct(min(sapply(r$pillar2$tier1a, function(x) x$sigma_bias)))}} to {{format_prop_pct(max(sapply(r$pillar2$tier1a, function(x) x$sigma_bias)))}}, so no upward bias of the Feenstra–Broda–Weinstein kind should be assumed. {{format_pct(req(r$stage1, "sy_fails"), req(r$stage1, "sy_evaluated"))}} of cells fail the Stock–Yogo 10% maximal-size screen and {{format_pct(req(r$stage1, "sy_pass_gs25"), req(r$stage1, "sy_gs25_evaluated"))}} pass Grant–Soderbery's 25% rule; per-cell flags ship in the Stage-1 table. Since v0.12.0 the Stage-1 σ is not the published one; it starts Stage 2 (the `sigma_stage1` row). The Step-2 route overstates σ at known truth; it stays because the alternative predicts the other period's σ worse (record §1, §6 and the Step-2 route bullet after §4).
 - **Estimator-provenance composition.** {{provenance_lead(r$stage1)}}{{boundary_phrase(r$stage1$routing_summary, req(r$stage1, "n_cells"), r$stage1$edge_se)}}. Conditional on `status == "ok"` the interior rate is {{format_pct(req(r$stage1$provenance_rates$interior_conditional_on_ok, "numerator"), req(r$stage1$provenance_rates$interior_conditional_on_ok, "denominator"))}}. Headline σ medians are reported on the canonical {{format_int(req(r$stage1, "n_products"))}}-product universe (record §6).

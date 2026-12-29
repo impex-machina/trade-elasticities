@@ -23,7 +23,8 @@
 #   exs_table()   both for a table of trade flows, product by product.
 #
 # Derivations: docs/methodology/stage2_country.md, "One supply curve per
-# exporter". Nothing in the pipeline calls this yet.
+# exporter". Nothing in the pipeline calls this: on BACI such a curve is nearly flat
+# (docs/results/exporter_supply_census_v0161.md, patch 0195), and the way is closed.
 # ===========================================================================
 
 # shares of a trade matrix (importers x exporters): s, the importer's in what the exporter sells; w, the exporter's in what the importer buys

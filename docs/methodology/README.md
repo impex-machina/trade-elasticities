@@ -60,7 +60,7 @@ layout.
 | File | Coverage |
 |------|----------|
 | `stage1_liml.md` | Stage 1 (Grant-Soderbery 2024 HLIML): estimator, F-stat diagnostics, Stock-Yogo screening, status flags |
-| `stage2_country.md` | Stage 2b (country γ with fixed σ + shrinkage): output schema, σ provenance, SE status breakdown, downstream filtering policy; the elasticities by pair; the level of γ, and a supply curve per exporter in its place |
+| `stage2_country.md` | Stage 2b (country γ with fixed σ + shrinkage): output schema, σ provenance, SE status breakdown, downstream filtering policy; the elasticities by pair; the level of γ, and a supply curve per exporter, tried in its place |
 | `stage2_derivation.md` | Symbolic derivation of the residual Jacobian and Gauss-Newton variance formula used for γ standard errors |
 | `sigma_gamma_ridge.md` | σ–γ identification ridge diagnostic: IPW-weighted analysis on the LIML-only subsample |
 
@@ -205,7 +205,8 @@ Supporting scripts in `validation/`:
 - `known_truth_exporter_supply.R` (patch 0194) — one supply curve per exporter: can
   `analysis/exporter_supply_census.R` tell it from a curve per pair and measure it,
   and are the tariffs built on it (`R/exporter_supply.R`) right (`stage2_country.md`,
-  "One supply curve per exporter")?
+  "One supply curve per exporter")? Yes to all three; but on BACI the curve is nearly
+  flat (`../results/exporter_supply_census_v0161.md`).
 - `../../analysis/sigma_cepii_check.R` (patch 0181) — products' σ against CEPII's
   tariff-based elasticities: whether what differs between products can be read as
   substitution (`../next_session_queue.md`, (e), step 13).

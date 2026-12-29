@@ -2246,7 +2246,7 @@ Medians carry over from γ to its inverse, averages do not: the mean of 1 / γ l
 
 **What the demand elasticity holds fixed.** The other exporters' prices and E. The model's importer spends a given share of its budget on the imports of each product, whatever they cost, so its demand for the product from all exporters together has an elasticity of 1: an assumption, not an estimate. If that spending fell when the imports get dearer, because buyers turn to home production or to other products, a large supplier would face a higher elasticity than the formula says, and a lower one if it rose; BACI has no domestic sales to measure this with. For a small supplier, the usual case, it does not matter: its price hardly moves P.
 
-**What the supply elasticity holds fixed.** V's costs, η_V. What V ships to other importers does not enter at all: Eq. (3) gives every pair a supply curve of its own. That is an assumption, the supply side's counterpart of the fixed spending. Prices do not bear it out, and they put γ far lower than the published level ("The level of γ, seen from outside", below). Under it a tariff in one market sends none of V's goods to another. Where such redirection (trade deflection) matters, an analysis has to add it. V's supply to all its importers together would be the average of its 1 / γ, weighted by what it ships to each; the table does not report it. Nor does the supply elasticity depend on V's market share or on the year: γ is one number for 1995–2024, while the demand elasticity moves with the share.
+**What the supply elasticity holds fixed.** V's costs, η_V. What V ships to other importers does not enter at all: Eq. (3) gives every pair a supply curve of its own. That is an assumption, the supply side's counterpart of the fixed spending. Prices show little slope of that kind, and little for all that V sells ("The level of γ, seen from outside" and "One supply curve per exporter", below). With a curve per pair a tariff in one market sends none of V's goods to another. Where such redirection (trade deflection) matters, an analysis has to add it. V's supply to all its importers together would be the average of its 1 / γ, weighted by what it ships to each; the table does not report it. Nor does the supply elasticity depend on V's market share or on the year: γ is one number for 1995–2024, while the demand elasticity moves with the share.
 
 **The share**, `import_share`. V's value in BACI summed over 1995–2024 over that of all exporters, from the flows the estimation starts from (value and quantity both recorded). For a run on part of the period (`--minyear`, `--maxyear`) it is that period's, also where the run starts from a longer run's raw cache (patch 0189; patch 0188 took the shares over all of the cache). It is not `total_trade` over its sum in the cell: that column counts the years of the estimation panel, which leaves out the first year of every run of trade, and the cell lists only the exporters that got a row. BACI's values are free on board, while the model's share is of what buyers pay, freight and duty included; where these differ much between exporters, so do the two shares. The share of one year, or one after a policy change, goes into the same formula.
 
@@ -2291,7 +2291,7 @@ The order of products, importers and exporters is nearer to the truth throughout
 
 ## The level of γ, seen from outside (patches 0191 to 0193)
 
-**In short.** Supply to a single market is close to flat, and the published γ are far too high. When an exporter sells 1% more in a market because demand there has grown, its price there rises by 0.010% (95% interval −0.009 to 0.030); the published γ imply 0.42%. What all of its markets buy together does move its prices, by 0.135% (0.104 to 0.166) for each 1%. σ is not affected. How this was found:
+**In short.** Supply to a single market is close to flat, and the published γ are far too high. When an exporter sells 1% more in a market because demand there has grown, its price there rises by 0.010% (95% interval −0.009 to 0.030); the published γ imply 0.42%. Nor do its prices rise much with what it sells to all of them: by 0.028% (0.017 to 0.039) for each 1%, compared with the other sellers in the same market (next section). σ is not affected. How this was found:
 
 The outside check of the last section also gives a level, and it is far from the published one. On Soderbery's supply curve, when a market spends 1% more on an exporter's goods because demand there has grown, their price rises by γ / (1 + γ) percent. At the published γ that is 0.42% at the median product. What prices did:
 
@@ -2344,7 +2344,7 @@ Where the truth is known (`validation/known_truth_price_response.R`, `docs/resul
 
 (b) reads **UNCLEAR**: above zero in every reading, but 21% of what the published γ would imply for an exporter's total sales, where the rule asked for a quarter to call it a slope and for an upper end below a quarter to call it flat.
 
-Taken together this is what one supply curve per exporter would look like, in what it sells to all its markets. More demand in one market then raises its price a little everywhere, which a comparison between its markets cannot show and (b) does. Soderbery's model has a curve per pair instead, and under it a price would rise where demand has grown. Read as such a curve, 0.135% is an inverse elasticity of 0.156 (0.116 to 0.199), a supply elasticity of about 6. At known truth (b) errs downward by up to 0.06, so the curve may be somewhat steeper.
+Taken together this looked like one supply curve per exporter, in what it sells to all its markets. More demand in one market then raises its price a little everywhere, which a comparison between its markets cannot show and (b) does. Soderbery's model has a curve per pair instead, and under it a price would rise where demand has grown. Read as such a curve, 0.135% is an inverse elasticity of 0.156 (0.116 to 0.199). But (b) rises with either kind of curve, and with anything else that makes an exporter dearer while its markets grow. So patch 0194 measured such a curve by itself, and it is nearly flat: "One supply curve per exporter", below.
 
 **What it means for the columns.** At 0.01 times the published γ the median γ is 0.0078 in place of 0.775, the median `supply_elasticity` about 130 in place of 1.29 and the median `opt_tariff` 0.8% in place of 61%; at the upper end of the interval they are 0.025, 40 and 2.5%. The tariffs were computed on the published table with
 
@@ -2357,13 +2357,13 @@ SELECT median(tariff) FROM (
 
 **σ comes out right all the same** (`validation/known_truth_flat_supply.R`, `docs/results/known_truth_flat_supply.md`). On panels with nearly flat supply, whose γ the released configuration puts at 0.52 in place of 0.04, the products' σ correlates with the true one at 0.97 and is off by 0.12 in ln(σ − 1) at the median product (two panels not read when the rule was fixed; shocks correlated at 0.4). The products' order by γ and by `opt_tariff` suffers: over three panels they correlate with the truth at 0.26 and 0.38, against 0.56 and 0.77 where supply is steep.
 
-**Until a release changes them**, the levels of `gamma`, `supply_elasticity` and the tariffs should not be used. What the supply side could be built on instead is open question 4 of `docs/next_session_queue.md`.
+**Until a release changes them**, the levels of `gamma`, `supply_elasticity` and the tariffs should not be used. What becomes of the supply side is open question 4 of `docs/next_session_queue.md`.
 
-## One supply curve per exporter (patch 0194, `R/exporter_supply.R`)
+## One supply curve per exporter (patches 0194 and 0195, `R/exporter_supply.R`)
 
-**In short.** In place of a supply curve for every pair, each exporter has one for a product, in what it sells of it to all markets. What an importer faces then follows from its share of the exporter's sales, just as the demand an exporter faces follows from its share of the market. Where the truth is known, the slope of such a curve can be measured, and the tariffs built on it follow the true ones, which the published tariffs do not. Whether BACI's exporters have one, and how steep it is, is step 2 of (h) in `docs/next_session_queue.md`. Nothing in the pipeline calls this yet, and no published number rests on it.
+**In short.** In place of a supply curve for every pair, each exporter has one for a product, in what it sells of it to all markets. What an importer faces then follows from its share of the exporter's sales, just as the demand an exporter faces follows from its share of the market. Where the truth is known, the slope of such a curve can be measured, and the tariffs built on it follow the true ones, which the published tariffs do not. On BACI that curve is nearly flat: when an exporter sells 1% more in all because its other markets have grown, its price in a market rises by 0.028% (0.017 to 0.039). No importer's optimal tariff would exceed about 3% then ("On BACI", at the end). So this way is closed. Nothing in the pipeline calls it, no published number rests on it, and the section stays as a record.
 
-**Why.** Prices contradict a curve per pair at the published level, and one reading of what they do show is a curve that belongs to the exporter (the last section). Under it a small importer has no market power whatever γ says, since the exporter can sell elsewhere, and a tariff sends goods to other markets.
+**Why.** Prices contradict a curve per pair at the published level, and what they did show looked like a curve that belongs to the exporter (the last section). Under it a small importer has no market power whatever γ says, since the exporter can sell elsewhere, and a tariff sends goods to other markets.
 
 **The curve.** Eq. (3), p_V = exp(η_V) x_V^γ in each market, gives way to
 
@@ -2389,7 +2389,7 @@ which is one linear system per product with one right-hand side per importer:
 
     (1 + h_V σ) d ln p_V − h_V (σ − 1) Σ_K [Σ_J s_JV w_JK] d ln p_K = −h_V s_IV.
 
-It holds what an average of the γ_IV would leave out. The goods that I no longer buys go to other markets (trade deflection), where they press on the prices of the other exporters; and the tariff presses on the prices of all exporters at once, while γ_IV takes the others' as given. 1 / t_I is the elasticity of supply that I faces from all its exporters together. An importer that buys all there is has t = h.
+It holds what an average of the γ_IV would leave out. The goods that I no longer buys go to other markets (trade deflection), where they press on the prices of the other exporters; and the tariff presses on the prices of all exporters at once, while γ_IV takes the others' as given. 1 / t_I is the elasticity of supply that I faces from all its exporters together. An importer that buys all there is has t = h, and none has a rate above the steepest h among its exporters.
 
 The tests work every price anew for one rate after another and find the best at the same number. The formula holds at the trade under that tariff. At the trade without it, which is what the data have, it lies 0 to 4% above the best rate in made-up worlds of 8 importers and 10 exporters with an h of about 0.16, and up to 10% above it with 0.5. The average that the published `opt_tariff` is, taken over the γ_IV, would lie up to 16% and 30% below. What it does not know is what the published one does not know either: home production, spending that changes with the price, other countries' answers.
 
@@ -2426,4 +2426,36 @@ On the first kind the pipeline was run as a release is, and the supply side was 
 
 So where exporters have such curves, the published supply side is wrong in its level and in its order. One number for h, σ and trade shares get the order of a product's importers right, and the level comes out 11% too high at the median market. What one number cannot do is tell products apart whose curves differ. σ holds up (r = 0.97, an error of 0.12 in ln(σ − 1)), although the pipeline takes every pair to have a curve of its own.
 
-**On BACI.** Not run yet: `docs/next_session_queue.md`, (h), step 2.
+**On BACI** (2026-12-29; `docs/results/exporter_supply_census_v0161.md`; all 1,240 products, 1995–2024). The rule reads **NO SHARED CURVE**. Percent by which an exporter's price in one market rises when it sells 1% more in all, with 95% intervals, over 3 years unless said otherwise:
+
+| read by | price response |
+|---|---|
+| the growth of all other markets (the level) | 0.028 (0.017 to 0.039) |
+| the same, over 1 year | 0.024 (0.015 to 0.033) |
+| the same, over 5 years | 0.024 (0.013 to 0.035) |
+| the growth of those of which the exporter has less than 10% | 0.019 (0.002 to 0.036) |
+| the growth of all else that the other markets import | 0.029 (−0.023 to 0.081) |
+| all other markets, against sellers of the same continent only | 0.022 (0.009 to 0.035) |
+| the largest other market alone | 0.020 (0.008 to 0.032) |
+| all the rest | 0.040 (0.027 to 0.053) |
+| all other markets: agriculture and food (HS 01–24) | 0.068 (0.053 to 0.083) |
+| minerals and fuels (25–27) | 0.037 (0.001 to 0.073) |
+| chemicals and plastics (28–40) | 0.051 (0.030 to 0.072) |
+| leather, wood, paper, textiles, footwear (41–67) | 0.000 (−0.015 to 0.016) |
+| stone, glass, metals (68–83) | 0.025 (0.010 to 0.040) |
+| machinery, vehicles, instruments, other (84–97) | 0.014 (0.001 to 0.027) |
+| exporters with less than 1% of the world's exports of the product | 0.018 (0.005 to 0.031) |
+| with 1% to 10% | 0.044 (0.033 to 0.056) |
+| with 10% or more | 0.054 (0.035 to 0.073) |
+
+The level's upper end lies below 0.05, the line that the rule drew. The slope is small rather than absent: most readings lie above 0, the groups of products differ, and food stands at the top of them in both halves of the years. But the reading that is least open to an exporter's own prices, by all else that the markets import, cannot tell it from 0.
+
+As a curve the level is an h of 0.029 (0.017 to 0.040), and food's is 0.073 (0.056 to 0.090). Since no importer has a rate above h, one number for all products would allow optimal tariffs of up to 3%, and food's up to 7%, to a buyer of all there is. Buyers with ordinary shares would have a small part of that.
+
+Two more findings speak against building on it. The formula needs a buyer to count by its share of the exporter's sales. But growth of the largest other market moves an exporter's price by less than the same growth in its sales to the rest: the difference is −0.020 (−0.032 to −0.008), and it is large buyers whose tariffs would matter. And single products cannot be told apart: their slopes in one half of the years say next to nothing about those in the other (rank correlation 0.07, −0.04 to 0.17).
+
+**Why (b) of the last section read 0.135.** It sets an exporter's average price against those of exporters that sell in other markets. Here the sellers of one market are compared, so what moves all prices there drops out. Where exporters have a shared curve both find it (0.36 for 0.42, and 0.38 for 0.39, at known truth), so most of what (b) shows on BACI is something else. One candidate is the mix of HS6 lines in a product. When one line gets dearer, the markets that buy it spend more on the product, and the exporters that sell it become dearer in all of them. (a) cannot show that, since it compares an exporter's markets with one another, and the measure of this section shows less of it, since the sellers in a market tend to sell the same lines. This has not been measured.
+
+**What none of these readings shows** is a rise in the prices of all exporters of a product at once, as when the whole world buys more of it and what they all need becomes scarce. Each compares exporters, or an exporter's markets, with one another. The published γ would not show it either, since the estimator, too, works on differences from a reference exporter and a reference importer.
+
+So this way is closed. What is left is open question 4 of `docs/next_session_queue.md`.
