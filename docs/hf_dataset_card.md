@@ -60,7 +60,9 @@ are the pair, the product and these three:
 | **Demand elasticity an exporter faces** | `demand_elasticity` | **importer × exporter × product** | By how many percent the importer buys less from this exporter when its price rises by 1%. It is σ − (σ − 1) × `import_share`, the exporter's share of the importer's imports of the product. Within a product it differs **only because the shares do**: nothing on the demand side is estimated for a pair. |
 | **Import share** | `import_share` | **importer × exporter × product** | The exporter's share of the importer's imports of the product, 1995–2024 taken together. It is the only thing that makes `demand_elasticity` differ between the exporters of a product. |
 
-**The main table has no supply side, because prices do not bear out its level.** Soderbery's (2018) method also gives γ, the inverse of the supply elasticity that an importer faces from an exporter, and an optimal tariff made from it. But when a market buys 1% more from an exporter because demand there has grown, the exporter's price there rises by 0.01% (95% interval −0.01 to 0.03), not by the 0.42% that the estimated γ imply. To match, every γ would have to be multiplied by 0.01, or by 0.03 at most. Even a very large buyer can move an exporter's prices only a little: the exporter's price in one market rises by 0.03% (0.02 to 0.04) when it sells 1% more in all because its other markets have grown. So supply is close to perfectly elastic, as far as prices show, and the estimated γ and tariffs are far too high. They are in a file of their own, for comparison with papers that use the method. The demand side is not affected: σ and `demand_elasticity` can be used. What is in that file is below ("The columns of the supply file").
+**The main table has no supply side, because prices do not bear out its level.** Soderbery's (2018) method also gives γ, the inverse of the supply elasticity that an importer faces from an exporter, and an optimal tariff made from it. But when a market buys 1% more from an exporter because demand there has grown, the exporter's price there rises by 0.01% (95% interval −0.01 to 0.03), not by the 0.42% that the estimated γ imply. To match, every γ would have to be multiplied by 0.01, or by 0.03 at most. Even a very large buyer can move an exporter's prices only a little: the exporter's price in one market rises by 0.03% (0.02 to 0.04) when it sells 1% more in all because its other markets have grown. So supply is close to perfectly elastic, as far as prices show, and the estimated γ and tariffs are far too high. They are in a file of their own, for comparison with papers that use the method. What is in that file is below ("The columns of the supply file").
+
+**The level of σ has not been confirmed, nor the order of products by it.** The estimator takes for granted that what gets dearer for good sells less. On BACI that hardly shows, because what gets dearer is often better, more wanted or another mix of goods as well. On synthetic panels made that way the released settings return a median σ of 2.2 where it is 1.6, 2.5 where it is 2.8 and 3.0 where it is 3.7: too high where it is low, too low where it is high. Their products follow the true order at a correlation of −0.24 to 0.76. So take σ and `demand_elasticity` as rough figures, and check what rests on them with σ − 1 at half and at twice its value. A measurement that does without the estimator is under way (`docs/next_session_queue.md` in the repository, (j)).
 
 **Who faces what.** Demand is the importer's own behavior: the exporter faces it,
 the importer does not. Supply is the exporter's own behavior: the importer faces
@@ -103,15 +105,16 @@ columns are new in v0.16.1; for an earlier release compute them from `sigma`,
 `gamma` and BACI.
 
 **What the estimates support.** σ by product, as a loose guide to how readily
-buyers switch. On synthetic data with known elasticities and with errors like
-BACI's, a product's σ correlates with the true one at 0.87, and at 0.97 where
-supply is nearly flat, as prices suggest for BACI. On the supply side a product's
-median γ and median `opt_tariff` do so at 0.56 and 0.77, and at 0.26 and 0.38 where
-supply is nearly flat: the order of products is a weak guide there. Between the
-importers of a product γ and `opt_tariff` correlate with the truth at 0.33 and 0.24,
-and between the exporters of a market γ at 0.09: do not read a single exporter's γ
-as information about that exporter. The repository's README has the limitations in
-full.
+buyers switch, whose level has not been confirmed. On synthetic data with known
+elasticities and with errors like BACI's, a product's σ correlates with the true
+one at 0.87, but only at −0.24 to 0.76 where prices and sales hardly go
+together, as on BACI. On the supply side a product's median γ and median
+`opt_tariff` correlate with the truth at 0.56 and 0.77, and at 0.26 and 0.38
+where supply is nearly flat: the order of products is a weak guide there.
+Between the importers of a product γ and `opt_tariff` correlate with the truth
+at 0.33 and 0.24, and between the exporters of a market γ at 0.09: do not read a
+single exporter's γ as information about that exporter. The repository's README
+has the limitations in full.
 
 ## The columns of the main table
 
@@ -301,6 +304,21 @@ the |Δ ln p| ≥ 2 rule; how the updated σ moves with the threshold has not be
 *Measured since (2026-11-11, patch 0166): see "Measurements" below; on the full panel, the v0.13.0 entry.*
 *The sentence on identifying price variance is withdrawn: see (3) of the next paragraph.*
 
+**Correction (2026-12-29, patch 0197; no estimate changes): σ has not been confirmed.** Since patch 0193
+this card said that `substitution_elasticity` and `demand_elasticity` can be used although the supply side
+cannot, because the release gets σ right on synthetic panels with nearly flat supply. Those panels lack a
+feature of BACI. In them what gets dearer for good sells less, as the estimator takes for granted: lasting
+changes of price and sales correlate at about −0.7. On BACI the two hardly go together, at 0.03 and 0.06 for
+the imports of the United States and China in a public extract, because what gets dearer is often better,
+more wanted or another mix of goods as well. On panels that share this with BACI the released settings
+return a median σ of 2.2 where it is 1.6, 2.5 where it is 2.8 and 3.0 where it is 3.7: too high where it is
+low, too low where it is high. Their products follow the true order at a correlation of −0.24 to 0.76. So
+neither the level of σ nor the order of products by it has been confirmed, in this release or an earlier
+one. A measurement that does without the estimator is defined, with a rule fixed before its numbers; its
+reading on BACI will be reported here. In the repository: `docs/results/known_truth_sigma_level.md`,
+`docs/methodology/stage2_country.md` ("The level of σ, seen from outside") and `docs/next_session_queue.md`,
+(j).
+
 **Correction (2026-12-28, patch 0193; no estimate changes): the level of the supply side.** `gamma` and
 the optimal tariffs are far too high and `supply_elasticity` is far too low, in this release and in the
 earlier ones, whose median γ is about 0.8 as well. It was measured from prices, without the estimator, on
@@ -310,8 +328,9 @@ parentheses. The published γ imply 0.42%. Over one year and five, in either hal
 importers of any size the gap is as wide. To match, every γ would have to be multiplied by 0.01, or by
 0.032 at most, and the median `opt_tariff` would be 0.8%, or 2.5% at most, in place of 61%. The
 estimation cannot tell flat supply from steep: where true supply is nearly flat it returns a median γ of
-0.52 all the same. It gets σ right there, so `substitution_elasticity` and `demand_elasticity` can be
-used. *Addendum 2026-12-29 (patch 0195):* this note said that what a very large buyer can do to prices
+0.52 all the same. (That it gets σ right there, and that `substitution_elasticity` and
+`demand_elasticity` can therefore be used, stood here until 2026-12-29: see the note above.)
+*Addendum 2026-12-29 (patch 0195):* this note said that what a very large buyer can do to prices
 is uncertain, because an exporter's prices had risen by 0.135% (0.104 to 0.166) for each 1% that all its
 markets together bought more. That compared exporters which sell in different markets. Compared with the
 other sellers in the same market, an exporter's price rises by 0.028% (0.017 to 0.039) when it sells 1% more

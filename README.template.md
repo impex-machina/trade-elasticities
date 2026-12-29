@@ -26,6 +26,8 @@ and these three:
 
 {{supply_level_text(PRC, EXS)}} What is in that file: [The supply file](#the-supply-file).
 
+{{sigma_level_text(KSL)}}
+
 **Who faces what.** Demand is the importer's own behavior: the exporter faces it,
 the importer does not. Supply is the exporter's own behavior: the importer faces
 it, the exporter does not.
@@ -95,7 +97,7 @@ Outputs cover {{format_int(req(r$stage1, "n_products"))}} HS4 products across {{
 ({{format_pct(req(r$stage2b$se_status, "ok"), req(r$stage2b$se_status, "total"))}} of those rows with a clean standard error) and
 {{format_int(req(r$stage2b$se_status, "tier3_prior"))}} set to the good-level prior, with no standard error (Tier 3, and the reference row of a cell whose other exporters are all Tier 3). Stage 1 attempts σ estimation on {{format_int(req(r$stage1, "n_cells"))}} (importer, HS4)
 cells across {{req(r$stage1, "n_importers")}} importers, returning an estimate for
-{{format_int(req(r$stage1$status_breakdown, "ok"))}} of them{{asymmetry_phrase(req(r$stage2b, "n_importers_asymmetry_vs_stage1"))}}.{{release_truth_overview(KTR)}}
+{{format_int(req(r$stage1$status_breakdown, "ok"))}} of them{{asymmetry_phrase(req(r$stage2b, "n_importers_asymmetry_vs_stage1"))}}.{{release_truth_overview(KTR, KSL)}}
 
 The accompanying paper is in preparation; this repo will be the reference
 replication artifact when it is submitted.
@@ -176,7 +178,7 @@ Columns:
 | `demand_elasticity` | {{demand_row_text(ELC)}} |
 | `import_share` | Since v0.16.1. The exporter's share of the importer's imports of the product: its value in BACI summed over 1995–2024, over that of all exporters (flows with a recorded quantity, the data the estimation starts from). Exporters without a row in this table count in the total. For the elasticity in a single year put that year's share into the formula of `demand_elasticity`. |
 | `avg_trade`, `total_trade` | The pair's mean and total customs value over its observations in the Stage-2 estimation panel (in the supply file, the weights of `opt_tariff` and `opt_tariff_total`). That panel is the differenced one: a pair's observation is a year whose previous calendar year it also traded, so the first year of each consecutive run is not counted, and the years the \|Δ ln p\| ≥ 2 unit-value trim removed are not either -- a pair that trades every year of 1995–2024 contributes 29 values, not 30, and `total_trade` is not the pair's total trade over the period. Their ratio is the pair's number of panel observations. |
-| `sigma` | {{sigma_row_text(r$stage2b, SPC, KTR, CEPII, UVT)}} |
+| `sigma` | {{sigma_row_text(r$stage2b, SPC, KTR, CEPII, UVT, KSL)}} |
 | `sigma_source` | Where the row's `sigma` comes from. {{sigma_source_text(r$stage2b)}} |
 | `sigma_update` | The σ solved for the row's own cell: the minimiser of the import-block objective over σ at the estimated γ, before it is pooled over the product's importers. `NA` where the minimum lies at the cap or the floor and where the cell has no estimated exporter to solve it from. A single cell's value does not carry over from one period to another (the `sigma` row); it is here to rebuild the product's σ, or another average, from. Constant within an `importer × good` cell. |
 | `sigma_stage1` | The σ the cell carried into the update: its Stage-1 σ, or the median of the usable Stage-1 estimates (≈ 2.47) where Stage 1 gave none. Constant within an `importer × good` cell. |
@@ -340,7 +342,7 @@ are not redistributed (see [Getting BACI](#replication-setup)).
 
 In short form. The long form — every measurement that bears on each point and the release in which each rule changed — is generated from the same `results/*.json` into [`docs/known_limitations_record.md`](docs/known_limitations_record.md), so its numbers are as current as these; the release-by-release history is the dataset card's changelog ([`docs/hf_dataset_card.md`](docs/hf_dataset_card.md)).
 
-{{supply_level_bullet(PRC, KFLAT, EXS)}}- **What the published numbers support.**{{release_truth_support(KTR, KFLAT, PRC)}} Read σ by product as the result. In the supply file the order of products is a weak guide, and differences between exporters are none (record §1 and §4).
+{{supply_level_bullet(PRC, KFLAT, EXS)}}{{sigma_level_bullet(KSL)}}- **What the published numbers support.**{{release_truth_support(KTR, KFLAT, PRC, KSL)}} The result is σ by product, and a rough one. In the supply file the order of products is a weak guide, and differences between exporters are none (record §1 and §4).
 - **σ is one number per product.** What a single cell adds to its product's σ does not carry over from one period to the other, so none is published; importers may differ, but these data do not show how. `demand_elasticity` adds market shares to it, nothing else. {{sigma_outside_text(CEPII, SORD, SSHK)}}{{second_update_sentence(KTU)}} (Record §13.)
 - **σ at Stage 1: small-sample bias, weak instruments, the σ = 1 pole.** On the Pillar-2 grid{{pillar2_cap_note(r$pillar2, r$stage1)}} the estimator returns an estimate in {{format_prop_pct(req(r$pillar2$tier1a_summary, "min_success_rate"))}}–{{format_prop_pct(req(r$pillar2$tier1a_summary, "max_success_rate"))}} of replications (a yield, not a recovery rate) and, conditional on success, the median σ bias runs from {{format_prop_pct(min(sapply(r$pillar2$tier1a, function(x) x$sigma_bias)))}} to {{format_prop_pct(max(sapply(r$pillar2$tier1a, function(x) x$sigma_bias)))}}, so no upward bias of the Feenstra–Broda–Weinstein kind should be assumed. {{format_pct(req(r$stage1, "sy_fails"), req(r$stage1, "sy_evaluated"))}} of cells fail the Stock–Yogo 10% maximal-size screen and {{format_pct(req(r$stage1, "sy_pass_gs25"), req(r$stage1, "sy_gs25_evaluated"))}} pass Grant–Soderbery's 25% rule; per-cell flags ship in the Stage-1 table. Since v0.12.0 the Stage-1 σ is not the published one; it starts Stage 2 (the `sigma_stage1` row). The Step-2 route overstates σ at known truth; it stays because the alternative predicts the other period's σ worse (record §1, §6 and the Step-2 route bullet after §4).
 - **Estimator-provenance composition.** {{provenance_lead(r$stage1)}}{{boundary_phrase(r$stage1$routing_summary, req(r$stage1, "n_cells"), r$stage1$edge_se)}}. Conditional on `status == "ok"` the interior rate is {{format_pct(req(r$stage1$provenance_rates$interior_conditional_on_ok, "numerator"), req(r$stage1$provenance_rates$interior_conditional_on_ok, "denominator"))}}. Headline σ medians are reported on the canonical {{format_int(req(r$stage1, "n_products"))}}-product universe (record §6).

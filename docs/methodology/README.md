@@ -201,12 +201,18 @@ Supporting scripts in `validation/`:
   middling, steep and shared supply (`stage2_country.md`, "The level of γ, seen from
   outside")?
 - `known_truth_flat_supply.R` (patch 0193) — what the released configuration makes
-  of nearly flat supply: γ comes out far too high, σ comes out right.
+  of nearly flat supply: γ comes out far too high, σ comes out right, on panels
+  whose prices and sales mirror each other as BACI's do not.
 - `known_truth_exporter_supply.R` (patch 0194) — one supply curve per exporter: can
   `analysis/exporter_supply_census.R` tell it from a curve per pair and measure it,
   and are the tariffs built on it (`R/exporter_supply.R`) right (`stage2_country.md`,
   "One supply curve per exporter")? Yes to all three; but on BACI the curve is nearly
   flat (`../results/exporter_supply_census_v0161.md`).
+- `known_truth_sigma_level.R` (patch 0197) — panels whose prices and sales move as
+  BACI's do, at three levels of the true σ: what the released settings return, and
+  whether `analysis/sigma_exporter_prices_census.R`, which reads σ from what happens
+  to all of an exporter's products at once, finds its level and the products' order
+  (`stage2_country.md`, "The level of σ, seen from outside").
 - `../../analysis/sigma_cepii_check.R` (patch 0181) — products' σ against CEPII's
   tariff-based elasticities: whether what differs between products can be read as
   substitution (`../next_session_queue.md`, (e), step 13).

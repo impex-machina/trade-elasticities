@@ -2294,7 +2294,7 @@ The order of products, importers and exporters is nearer to the truth throughout
 
 ## The level of γ, seen from outside (patches 0191 to 0193)
 
-**In short.** Supply to a single market is close to flat, and the published γ are far too high. When an exporter sells 1% more in a market because demand there has grown, its price there rises by 0.010% (95% interval −0.009 to 0.030); the published γ imply 0.42%. Nor do its prices rise much with what it sells to all of them: by 0.028% (0.017 to 0.039) for each 1%, compared with the other sellers in the same market (next section). σ is not affected. How this was found:
+**In short.** Supply to a single market is close to flat, and the published γ are far too high. When an exporter sells 1% more in a market because demand there has grown, its price there rises by 0.010% (95% interval −0.009 to 0.030); the published γ imply 0.42%. Nor do its prices rise much with what it sells to all of them: by 0.028% (0.017 to 0.039) for each 1%, compared with the other sellers in the same market (next section). What this means for σ is in "The level of σ, seen from outside". How this was found:
 
 The outside check of the last section also gives a level, and it is far from the published one. On Soderbery's supply curve, when a market spends 1% more on an exporter's goods because demand there has grown, their price rises by γ / (1 + γ) percent. At the published γ that is 0.42% at the median product. What prices did:
 
@@ -2358,7 +2358,7 @@ SELECT median(tariff) FROM (
   WHERE trim_reason IS NULL AND tier < 3 AND convergence <> -1 GROUP BY importer, good)     -- k: the factor; 1 gives the published median
 ```
 
-**σ comes out right all the same** (`validation/known_truth_flat_supply.R`, `docs/results/known_truth_flat_supply.md`). On panels with nearly flat supply, whose γ the released configuration puts at 0.52 in place of 0.04, the products' σ correlates with the true one at 0.97 and is off by 0.12 in ln(σ − 1) at the median product (two panels not read when the rule was fixed; shocks correlated at 0.4). The products' order by γ and by `opt_tariff` suffers: over three panels they correlate with the truth at 0.26 and 0.38, against 0.56 and 0.77 where supply is steep.
+**σ comes out right on these panels, but they do not settle it for BACI** (`validation/known_truth_flat_supply.R`, `docs/results/known_truth_flat_supply.md`). On panels with nearly flat supply, whose γ the released configuration puts at 0.52 in place of 0.04, the products' σ correlates with the true one at 0.97 and is off by 0.12 in ln(σ − 1) at the median product (two panels not read when the rule was fixed; shocks correlated at 0.4). Patch 0193 took that as a sign that the published σ can be used. But on these panels a pair's prices and sales mirror each other, which on BACI they hardly do ("The level of σ, seen from outside", below). The products' order by γ and by `opt_tariff` suffers as well: over three panels they correlate with the truth at 0.26 and 0.38, against 0.56 and 0.77 where supply is steep.
 
 **What the release does with it.** Since v0.17.0 the main table and the product table have no supply side. γ, `supply_elasticity` and the tariffs are in files of their own, for comparison with papers that use the method, with the values they had: their levels should not be used. The other way that was left, every γ times 0.01, would have kept the table's shape, but the factor's interval runs from 0 to 0.032, so the numbers would have looked more exact than they are (`docs/next_session_queue.md`, (i)).
 
@@ -2462,3 +2462,69 @@ Two more findings speak against building on it. The formula needs a buyer to cou
 **What none of these readings shows** is a rise in the prices of all exporters of a product at once, as when the whole world buys more of it and what they all need becomes scarce. Each compares exporters, or an exporter's markets, with one another. The published γ would not show it either, since the estimator, too, works on differences from a reference exporter and a reference importer.
 
 So this way is closed, and since v0.17.0 the main table has no supply side ("The elasticities by pair", above).
+
+## The level of σ, seen from outside (patch 0197)
+
+**In short.** Nothing outside the estimator has confirmed the level of the published σ, or the order of products by it, and the test that seemed to do so does not apply to BACI. The estimator needs what gets dearer to sell less. On BACI that hardly shows. On panels made that way the released settings return a median σ of 2.16 where it is 1.62, 2.49 where it is 2.81 and 2.99 where it is 3.70: too high where it is low, too low where it is high. Their products follow the true order at a correlation of −0.24 to 0.76. `analysis/sigma_exporter_prices_census.R` measures level and order without the estimator.
+
+**Why the earlier test does not apply.** Patch 0193 ran the release on panels with nearly flat supply, found the products' σ at 0.97 with the true one, and concluded that σ can be used although γ cannot. Given γ, the import block picks the σ at which three numbers of an exporter in a market fit together: the variance of its price, that of its sales, and their covariance. With demand and cost shocks unrelated and γ near 0, the covariance is −(σ − 1) times the variance of price, and σ can be read off. On those panels it can. On BACI it cannot:
+
+| the median product | variance of price | covariance | variance of sales | correlation |
+|---|---|---|---|---|
+| BACI, imports of the United States | 0.098 | 0.006 | 0.424 | 0.03 |
+| BACI, imports of China | 0.111 | 0.014 | 0.552 | 0.06 |
+| patch 0193's panels (seed 20261021) | 0.301 | −0.443 | 1.383 | −0.69 |
+| the panels below, low σ | 0.106 | 0.014 | 0.470 | 0.06 |
+| middle | 0.106 | −0.007 | 0.409 | −0.03 |
+| high | 0.105 | −0.007 | 0.618 | −0.03 |
+
+These are products of an annual change and the three-year change around it, so that one-off errors in the quantities do not count, net of the market's mean, for changes below 2 in logs. The two BACI rows are from a public extract (`ngc443538/BACI_HS07_Y2009_Y2023_CHN_USA_iso3` on Hugging Face, HS 2007, 2009–2023; quick queries, not a script of this repository). A covariance of 0 or more with σ above 1 means that what gets dearer is at the same time more wanted: it got better, or the mix of goods under the code changed. The import block rules that out and finds a σ all the same, because a γ above 0 makes room for it: prices that rise with demand can hide a demand curve that slopes down. With a covariance of 0, and one γ for all exporters, its answer would be
+
+    σ − 1 = γ / (1 + γ) × (variance of sales / variance of price).
+
+So the level of the published σ comes from how much sales move compared with prices, and from the level of γ, which prices contradict. On the panels below the released σ − 1 is 0.26 to 0.41 times that ratio, at every level of the true one. A better γ would not help: at a γ near 0 the block puts σ at about 1, here and on the extract alike.
+
+**What the release returns there** (`validation/known_truth_sigma_level.R`, `docs/results/known_truth_sigma_level.md`; 36 products, 45 importers and a median γ of 0.018 in each panel; medians over products):
+
+| panel | true σ | released σ | r with the truth over products | error in ln(σ − 1) |
+|---|---|---|---|---|
+| low, 20261037 | 1.64 | 2.14 | −0.24 | 0.61 |
+| low, 20261038 | 1.60 | 2.17 | 0.08 | 0.63 |
+| middle, 20261041 | 2.92 | 2.51 | 0.76 | 0.30 |
+| middle, 20261042 | 2.71 | 2.47 | 0.53 | 0.27 |
+| high, 20261045 | 3.72 | 3.04 | 0.51 | 0.33 |
+| high, 20261046 | 3.67 | 2.93 | 0.51 | 0.39 |
+
+**Another way to see σ.** Suppose that all of exporter V's costs rise, as when its wages or its currency do. That changes neither the quality nor the mix of one product, so what V then sells less of it is an answer to the price: in the model r = (1 − σ) p, with r and p the changes over L years in ln value and ln unit value, less their mean over the sellers of the product in the same market. V's costs are in no trade data, but they show in what happens to all its other goods. So z_V is V's average price change over its flows of products from other HS chapters, and
+
+    z = z_V − 0.028 r_V,   1 − σ = Σ z r / Σ z p,
+
+summed over flows of 100 thousand dollars or more. Two things would spoil it otherwise:
+
+- *Demand.* When all that V makes is more wanted, its prices rise a little and its sales a lot, which would read as sales that rise with the price. How much prices rise is known: by 0.028% for 1% more sales (last section). So V's average sales change over the same flows, r_V, times 0.028, comes out of its average price change. This matters although the slope is small, because an exporter's sales move about three times as much as its prices. With nothing taken out σ would come out 0.60 to 0.77 lower at known truth.
+- *Errors that all of V's records share in a year.* They move p and not r and pull σ towards 1. So z_V runs over one year more at either end of the change (`around` in the tables). Over the same years (`same`) the measure is more precise and too low; that serves for comparing products, since they share the fault.
+
+With each exporter's own average change taken out as well (`net`), exporters that grow for thirty years and get cheaper as they do count only by how their growth varies. Two standard errors are worked out and the wider interval counts: one leaves out an exporter at a time, the euro area as one; the other goes by year. The intervals include the error of the 0.028.
+
+**At known truth** (four unseen seeds of a kind read as one panel of 144 products and 180 exporters; the panel's own supply slope is taken out; 95% intervals):
+
+| kind | years | the truth | around | around, net | same |
+|---|---|---|---|---|---|
+| low | 1 | 1.73 | 1.86 [1.34, 2.37] | 1.95 [1.38, 2.52] | 1.23 [1.11, 1.35] |
+| low | 3 | 1.73 | 1.77 [1.28, 2.27] | 1.93 [1.38, 2.48] | 1.45 [1.22, 1.68] |
+| low | 5 | 1.72 | 1.67 [0.98, 2.37] | 1.91 [1.22, 2.61] | 1.53 [1.18, 1.88] |
+| low | 10 | 1.74 | 1.71 [0.70, 2.72] | 2.06 [0.95, 3.18] | 1.57 [0.77, 2.37] |
+| middle | 1 | 3.00 | 3.23 [2.45, 4.02] | 3.27 [2.34, 4.21] | 1.90 [1.75, 2.06] |
+| middle | 3 | 2.94 | 2.91 [2.31, 3.52] | 2.87 [2.23, 3.50] | 2.38 [2.09, 2.67] |
+| middle | 5 | 2.96 | 3.00 [2.30, 3.70] | 2.90 [2.14, 3.66] | 2.53 [2.12, 2.94] |
+| middle | 10 | 2.98 | 2.93 [2.02, 3.84] | 2.64 [1.69, 3.58] | 2.77 [2.12, 3.42] |
+| high | 1 | 4.01 | 5.80 [3.56, 8.04] | 5.59 [3.33, 7.85] | 2.30 [2.15, 2.46] |
+| high | 3 | 4.16 | 5.57 [4.10, 7.05] | 5.10 [3.44, 6.76] | 3.60 [3.11, 4.08] |
+| high | 5 | 4.18 | 5.23 [3.91, 6.54] | 4.50 [3.24, 5.75] | 4.00 [3.40, 4.61] |
+| high | 10 | 4.25 | 6.26 [4.13, 8.38] | 5.03 [3.56, 6.50] | 5.07 [3.88, 6.27] |
+
+Read by the rule for BACI, the true level is never called too high or too low, over 3 years or over 10. A σ − 1 of twice the true one is found too high over 3 years for the middle and the high kinds. The third of the products with the highest σ lies above the third with the lowest, by an interval above 0, for the low and the middle kinds; dealt-out σ never do. Single products can be read where their prices follow the exporter's closely enough, 39, 40 and 25 of 144; their order goes with the true one at 0.33, 0.65 and 0.68.
+
+**What it cannot tell.** If all that V sells gets better, or if its exports are recorded another way for years, its average price rises without its costs, and σ comes out too low. The slope of 0.028 was measured product by product; if demand for all of V's goods raises its wages, the right slope is steeper and σ higher. For that the script also reads σ at 0.135, the steepest slope that BACI has shown, and works out the slope at which the published σ would be right. An exporter's price level in dollars, which would be free of the first two faults, was tried on the extract and is too weak: a tenth to a fifth of it reaches export prices.
+
+**On BACI** the rule was fixed in `docs/next_session_queue.md`, (j), before any number for all importers was seen, and the reading is there.

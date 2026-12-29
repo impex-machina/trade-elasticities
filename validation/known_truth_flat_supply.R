@@ -20,6 +20,10 @@
 # happen (--cor 0 makes panels on which they do not). The configuration is that of
 # validation/known_truth_release.R, and so are the scores.
 #
+# (patch 0197) What is found about sigma here does not carry over to BACI: on these
+# panels lasting changes of price and sales correlate at about -0.7, on BACI hardly
+# at all. Panels that move as BACI does: validation/known_truth_sigma_level.R.
+#
 # Usage (repo root; local, no EC2; about 25 min a run on one core, seconds to read):
 #   Rscript validation/known_truth_flat_supply.R --out DIR [--run] [--seeds 20261021,20261022,20261023]
 #       [--cor 0.4] [--ncores 1] [--json results/known_truth_flat_supply.json]
@@ -66,7 +70,8 @@ ktf_md <- function(z, meta) {
       sprintf("**Reading by the rule (`docs/next_session_queue.md`, (g), step 3): sigma %s.** On the %d panels that had not been read when it was fixed, the products' sigma correlates with the true one at %s (at least %.2f was asked for) and is off by %s in ln(sigma - 1) at the median product (at most %.2f).", if (r$holds) "comes out right although gamma does not" else "is in doubt as well", r$runs, f(r$sigma_r), KTF_RULE$r, f(r$sigma_error), KTF_RULE$error), "",
     "| panels | median product's gamma | its opt_tariff | its sigma | products: r of sigma | error in ln(sigma - 1) | r of gamma | r of opt_tariff |", "|---|---|---|---|---|---|---|---|",
     row(a, sprintf("**%s, mean of %d**", how(a$cor), a$runs)), row(s, sprintf("%d, %s", s$seed, how(s$cor))), "",
-    "Correlations are of logs, over 36 products. Where supply is steep (a median gamma of 0.7) the same configuration has 0.87 for sigma, 0.56 for gamma and 0.77 for `opt_tariff` (`docs/results/known_truth_release.md`).")
+    "Correlations are of logs, over 36 products. Where supply is steep (a median gamma of 0.7) the same configuration has 0.87 for sigma, 0.56 for gamma and 0.77 for `opt_tariff` (`docs/results/known_truth_release.md`).", "",
+    "On these panels what gets dearer for good sells less: lasting changes of price and sales correlate at about -0.7. On BACI the two hardly go together, so what is found here about sigma does not carry over (`docs/results/known_truth_sigma_level.md`, patch 0197).")
 }
 
 if (sys.nframe() == 0L) {
