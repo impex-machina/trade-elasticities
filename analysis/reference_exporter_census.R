@@ -155,8 +155,9 @@ if (sys.nframe() == 0L) {
   if (any(is.na(c(rc, s1p, s2p))) || !all(file.exists(c(rc, s1p, s2p))))
     stop("usage: Rscript analysis/reference_exporter_census.R --raw-cache PATH --stage1 S1.rds --stage2b S2B.rds [--out F.json] [--md F.md]")
   out <- get_arg("--out", "results/reference_exporter_census.json"); md <- get_arg("--md", "docs/results/reference_exporter_census.md")
+  source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])), "..", "R", "country_table.R"))   # patch 0196
   t0 <- Sys.time()
-  res <- reference_exporter_census(readRDS(rc), readRDS(s1p), readRDS(s2p))
+  res <- reference_exporter_census(readRDS(rc), readRDS(s1p), read_country_table(s2p))
   rev <- tryCatch(system2("git", c("rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_)
   res$meta <- list(raw_cache = rc, stage1 = s1p, stage2b = s2p, git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"),
                    minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1))

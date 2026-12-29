@@ -15,6 +15,9 @@
 #   Rscript scripts/register_manifest_file.R --local data/derived/product/x.csv
 #       --revision v0.11.1 --produced-by "analysis/product_summary.R" --pillar 1
 #       --description "..." [--manifest data/manifest.csv]
+# (patch 0196) Several files at once, with the columns local_path, produced_by,
+# pillar and description, one row per file:
+#   Rscript scripts/register_manifest_file.R --rows FILE.csv --revision v0.17.0
 # ============================================================================
 
 suppressPackageStartupMessages(library(data.table))
@@ -47,7 +50,15 @@ if (sys.nframe() == 0L) {
   get_arg <- function(flag, default) { i <- match(flag, args); if (is.na(i) || i == length(args)) default else args[i + 1L] }
   local <- get_arg("--local", NA_character_); rev <- get_arg("--revision", NA_character_)
   pb <- get_arg("--produced-by", NA_character_); pil <- get_arg("--pillar", NA_character_); desc <- get_arg("--description", NA_character_)
-  mp <- get_arg("--manifest", "data/manifest.csv")
+  mp <- get_arg("--manifest", "data/manifest.csv"); rows <- get_arg("--rows", NA_character_)
+  if (!is.na(rows)) {   # patch 0196
+    if (is.na(rev) || !file.exists(rows)) stop("usage: Rscript scripts/register_manifest_file.R --rows FILE.csv --revision R")
+    w <- data.table::fread(rows); miss <- setdiff(c("local_path", "produced_by", "pillar", "description"), names(w)); if (length(miss)) stop(rows, " lacks the columns ", paste(miss, collapse = ", "))
+    m <- data.table::fread(mp); had <- w$local_path %in% m$local_path
+    for (i in seq_len(nrow(w))) m <- register_manifest_file(m, w$local_path[i], rev, w$produced_by[i], w$pillar[i], w$description[i])
+    data.table::fwrite(m, mp, quote = TRUE)
+    cat(sprintf("%s %s\n", ifelse(had, "updated", "added"), w$local_path), sep = ""); cat(sprintf("%s: %d rows\n", mp, nrow(m))); quit(status = 0L)
+  }
   if (any(is.na(c(local, rev, pb, pil, desc)))) stop("usage: Rscript scripts/register_manifest_file.R --local F --revision R --produced-by P --pillar N --description D")
   local <- gsub("\\\\", "/", local)
   m <- data.table::fread(mp)

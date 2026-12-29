@@ -158,7 +158,13 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   dv <- file.path(work, "data", "derived")
   for (s in c("stage1", "stage2a", "stage2b", "validation")) dir.create(file.path(dv, s), recursive = TRUE)
   file.copy(f$s1, file.path(dv, "stage1")); file.copy(f$s2a, file.path(dv, "stage2a"))
-  file.copy(c(f$s2b, f$s2b_sum, f$s2b_txt), file.path(dv, "stage2b"))
+  file.copy(c(f$s2b_sum, f$s2b_txt), file.path(dv, "stage2b"))
+  # (patch 0196) the run's table as a release publishes it since v0.17.0: the main table and its supply file, made by the release's own tool
+  pub_path <- file.path("data", "derived", "stage2b", basename(f$s2b))
+  sp <- .e2e_run(c(shQuote(file.path(root, "scripts", "split_supply_side.R")), "--in", shQuote(f$s2b), "--out", pub_path), wd = work)
+  expect_equal(sp$status, 0L, info = paste(utils::tail(sp$out, 20), collapse = "\n"))
+  ct <- new.env(); sys.source(file.path(root, "R", "country_table.R"), envir = ct); expect_identical(names(readRDS(file.path(work, pub_path))), ct$MAIN_COLUMNS)
+  expect_equal(as.data.frame(ct$read_country_table(file.path(work, pub_path)))[names(s2b)], as.data.frame(s2b), ignore_attr = TRUE)
   file.copy(file.path(dirname(f$s2b), "baci_hs92_v202601_elast_country_hs4_sigma_update_passes.csv"), file.path(dv, "stage2b"))   # patch 0158: the update's pass log travels with the release
   file.copy(file.path(dirname(f$s2b), "baci_hs92_v202601_elast_country_hs4_gamma_v_refresh.csv"), file.path(dv, "stage2b"))      # patch 0168: so does the refresh log
   file.copy(c(f$track, f$by_product), file.path(dv, "stage2b"))                                                                      # patch 0182: and the products' sigma
@@ -173,13 +179,14 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   # table builder runs end to end too (0129's smoke run stopped at master.R's
   # completeness check because the scratch tree lacked it)
   man <- data.table::fread(file.path(work, "data", "manifest.csv"))
-  prod_path <- grep("^data/derived/product/.*\\.csv$", man$local_path, value = TRUE)   # (0138) the CSV; v0.11.2 added a Parquet twin
+  prod_path <- grep("^data/derived/product/.*_product_summary\\.csv$", man$local_path, value = TRUE)   # (0138) the CSV; v0.11.2 added a Parquet twin; (0196) v0.17.0 its supply file
   if (length(prod_path)) {
-    pr <- .e2e_run(c(shQuote(file.path(root, "analysis", "product_summary.R")), "--stage2b", shQuote(f$s2b),
+    pr <- .e2e_run(c(shQuote(file.path(root, "analysis", "product_summary.R")), "--stage2b", pub_path,
                      "--table", prod_path, "--json", file.path(td, "ps.json"), "--md", file.path(td, "ps.md")), wd = work)
     expect_equal(pr$status, 0L, info = paste(utils::tail(pr$out, 20), collapse = "\n"))
     ptab <- data.table::fread(file.path(work, prod_path), colClasses = list(character = "good"))
-    expect_identical(nrow(ptab), data.table::uniqueN(pub$good))
+    expect_identical(nrow(ptab), data.table::uniqueN(pub$good)); expect_false(any(grepl("gamma|supply|tariff", names(ptab)))); expect_equal(sum(ptab$n_rows), nrow(s2b))   # patch 0196
+    psup <- data.table::fread(file.path(work, sub("_summary[.]csv$", "_supply_for_comparison.csv", prod_path)), colClasses = list(character = "good")); expect_identical(psup$good, ptab$good); expect_true("gamma_median" %in% names(psup))
     # (patch 0182) the product's sigma, the importers behind it and the weight of their value, from the run's own file
     bp <- data.table::fread(f$by_product, colClasses = list(character = "good")); i <- match(as.integer(ptab$good), as.integer(bp$good))
     expect_equal(ptab$sigma_median, bp$sigma[i]); expect_equal(ptab$sigma_cells, bp$n[i]); expect_equal(ptab$sigma_weight, bp$n[i] / (bp$n[i] + 5.3)); expect_false("share_cells_own_sigma" %in% names(ptab))

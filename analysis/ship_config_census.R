@@ -39,10 +39,11 @@ opt <- parse_args(OptionParser(option_list = list(
 )))
 if (is.null(opt$base) || is.null(opt$ship)) stop("--base and --ship are required")
 
+source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])), "..", "R", "country_table.R"))   # patch 0196
 load_tab <- function(dir) {
   f <- list.files(dir, pattern = "_country_hs4_fixed_sigma\\.rds$", full.names = TRUE)
   if (length(f) != 1L) stop("expected one *_country_hs4_fixed_sigma.rds under ", dir, ", found ", length(f))
-  t <- readRDS(f); setDT(t)
+  t <- read_country_table(f)
   if (!"sigma_source" %in% names(t)) t[, sigma_source := NA_character_]
   t[, `:=`(importer = as.character(importer), exporter = as.character(exporter), good = as.character(good))]
   pub <- if ("trim_reason" %in% names(t)) is.na(t$trim_reason) | t$trim_reason == "" else rep(TRUE, nrow(t))

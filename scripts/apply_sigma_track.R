@@ -55,9 +55,9 @@ k <- if (target != "product") NA_real_ else if (is.null(k)) own$k else suppressW
 if (target != "cell" && !is.null(b)) stop("--shrink is read with --target cell")
 if (target == "cell" && own$target != "cell" && is.null(b)) stop("the sigma run set one sigma per ", if (own$target == "product") "product" else "table", "; for a sigma per cell pass --shrink B")
 if (normalizePath(out, mustWork = FALSE) == normalizePath(tab_path, mustWork = FALSE)) stop("--out is the input table; write the new one beside it")
-sink(tempfile()); source(file.path(root, "R", "feen94_het_baci.R")); sink()
+sink(tempfile()); source(file.path(root, "R", "feen94_het_baci.R")); sink(); source(file.path(root, "R", "country_table.R"))   # patch 0196
 
-tab <- as.data.table(readRDS(tab_path)); prof <- fread(sig_path, colClasses = list(character = c("importer", "good")))
+tab <- read_country_table(tab_path); prof <- fread(sig_path, colClasses = list(character = c("importer", "good")))
 if ("--common-goods" %in% args) { g <- unique(as.integer(prof$good)); tab <- tab[as.integer(good) %in% g] }
 share <- mean(unique(paste(as.integer(tab$importer), as.integer(tab$good))) %in% paste(as.integer(prof$importer), as.integer(prof$good)))
 if (share < 0.5) stop(sprintf("the sigma run holds %.0f%% of the table's cells; for a run on a product sample pass --common-goods", 100 * share))

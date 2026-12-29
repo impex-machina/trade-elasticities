@@ -65,9 +65,9 @@ if (sys.nframe() == 0L) {
   s2b <- get_arg("--stage2b", "data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds"); label <- get_arg("--label", "run")
   out <- get_arg("--out", sprintf("results/tail_trim_census_%s.json", label)); md <- get_arg("--md", sprintf("docs/results/tail_trim_census_%s.md", label))
   if (!file.exists(s2b)) stop("Stage-2b table not found: ", s2b)
-  u <- new.env(); sys.source(file.path(root, "R", "utils_general.R"), envir = u)
+  u <- new.env(); for (f in c("utils_general.R", "country_table.R")) sys.source(file.path(root, "R", f), envir = u)
   sha <- function(p) { con <- file(p, "rb"); on.exit(close(con)); tolower(unclass(as.character(openssl::sha256(con)))) }
-  t <- readRDS(s2b); setDT(t); x <- tail_trim_census(t, u$is_estimated_row)
+  t <- u$read_country_table(s2b); x <- tail_trim_census(t, u$is_estimated_row)
   meta <- list(stage2b = s2b, stage2b_sha256 = sha(s2b), label = label, git_rev = tryCatch(system2("git", c("rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_), timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"))
   for (p in c(out, md)) dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE)
   write_json(c(list(meta = meta), x), out, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null"); L <- ttc_md(x, meta); writeLines(enc2utf8(L), md, useBytes = TRUE); cat(L[5:length(L)], sep = "\n"); cat("->", md, "\n")

@@ -6,15 +6,17 @@ a run, and the record of what was measured on the way to each release since v0.1
 
 ## Open questions
 
-The fourth comes first, since it decides what the table can say about supply. It waits
-for a decision, not for a measurement. Whoever takes up another fixes its rule here
-before looking at any numbers.
+What the main table says rests on sigma and on trade shares since the supply side left
+it with v0.17.0 ((i) of the record), so the first two matter most. Whoever takes one up
+fixes its rule here before looking at any numbers.
 
 1. **The overall level of sigma** ((e), step 15). Two biases pull it in opposite
    directions: the gammas it is solved at are estimated at a sigma that is too low,
    and the estimator's own bias is upward. At known truth they nearly cancel (+0.04
    in ln(sigma - 1)); on BACI they need not. For scale: solved a second time, at the
-   final gammas, sigma would go from 3.62 to 4.06 on the 2% subsample.
+   final gammas, sigma would go from 3.62 to 4.06 on the 2% subsample. Prices put the
+   gammas near 0 ((g), step 2). At known truth with such supply the sigma of the released
+   settings is right; what sigma BACI gives at gammas near 0 has not been measured.
 2. **The order of products by sigma** ((e), steps 13 and 16). v0.15.0's order agrees
    more with outside measures (rank correlation with CEPII's elasticities 0.25,
    against 0.08 for v0.16.0's); v0.16.0's does better at known truth and reproduces
@@ -24,23 +26,8 @@ before looking at any numbers.
 3. **Extreme gammas.** The tail trim takes out the rows with the lowest and highest
    0.5% of gamma. It reaches 15.4% of the cells and takes out the largest supplier
    in 4.5% (`docs/results/tail_trim_census_v0160.md`). Whether capping these gammas
-   instead serves `opt_tariff` better in those cells has not been measured.
-4. **What becomes of the supply side** ((g), step 2; (h), step 2). Supply is close to
-   flat, and the published gammas are far too high. When a market buys 1% more from an
-   exporter because demand there has grown, the price there rises by 0.010% (-0.009 to
-   0.030), not by 0.42%. Nor does an exporter's price move much with what it sells to
-   all: when it sells 1% more in all because its other markets have grown, its price in
-   a market rises by 0.028% (0.017 to 0.039). So one supply curve per exporter, the way
-   that the author chose on 2026-12-28 to work out first, is closed since patch 0195. README
-   and card say that the levels of `gamma`, `supply_elasticity` and the tariffs are not
-   to be used. Two ways are left, both local and without a new estimation; which one is
-   the author's choice:
-   - *A curve per pair, as in Soderbery (2018), at the level prices show.* Every gamma
-     times 0.01. The factor's interval runs from 0 to 0.032, so the table would say
-     little more than that supply is flat: a median `opt_tariff` of 0.8%, 2.5% at most.
-   - *No supply side.* The main table keeps sigma, `demand_elasticity` and the shares.
-     `gamma`, `supply_elasticity` and the tariffs, with their diagnostics, move to a
-     file of their own, for comparison with Soderbery (2018).
+   instead serves `opt_tariff` better in those cells has not been measured. Since
+   v0.17.0 this concerns the supply file only.
 
 ## Queued now
 
@@ -156,6 +143,10 @@ Roughly in the order it happened. (e), with its steps 1 to 16, led to v0.16.0.
    What follows. ONE CURVE: the script works out `supply_elasticity` and `opt_tariff` for every pair and market and sets them beside the published ones; whether a release replaces those is the author's decision. NO SHARED CURVE: this way is closed, and what is left of open question 4 is a curve per pair at the level prices show, or no supply side at all. UNCLEAR: nothing is replaced, and README and card stay as they are; the same table is worked out for comparison.
 
    **Reading (2026-12-29, on the author's machine, 14 minutes; `docs/results/exporter_supply_census_v0161.md`): NO SHARED CURVE.** The level is the first reading's, 0.028% (0.017 to 0.039), since the intervals of the other two hold it: 0.019 (0.002 to 0.036) by markets of which the exporter has less than 10%, 0.029 (-0.023 to 0.081) by all else that the markets import. Its upper end lies below 0.05. The slope is small rather than absent. Over 1 and 5 years it is 0.024 (0.015 to 0.033) and 0.024 (0.013 to 0.035), in the two halves of the years 0.033 (0.006 to 0.060) and 0.029 (0.017 to 0.040), against sellers of the same continent 0.022 (0.009 to 0.035). The groups of products differ (p < 0.001, and both further checks bear it out): 0.068 (0.053 to 0.083) for food, 0.051 (0.030 to 0.072) for chemicals and 0.000 (-0.015 to 0.016) for leather to footwear. So do exporters by size (p 0.0012, borne out as well), with 0.018, 0.044 and 0.054 from the smallest to the largest. As a curve the level is an h of 0.029 (0.017 to 0.040) and food's one of 0.073 (0.056 to 0.090), and no importer's optimal tariff can be higher than the steepest h among its exporters. The largest other market moves a price by less than the rest do, 0.020 (0.008 to 0.032) against 0.040 (0.027 to 0.053), where the formula has every buyer count by its share alone. Single products' slopes do not come back in the other half of the years, at 0.07 (-0.04 to 0.17). What (b) of (g) read, 0.135%, is thus mostly something other than an exporter's curve; what, has not been measured. **Done in patch 0195:** README, record (section 14), card and methodology say so, in place of the sentence that a very large buyer's effect on prices is uncertain. This way is closed; open question 4 has what is left.
+
+(i) *The supply side leaves the main table -- the author's decision of 2026-12-29, patch 0196, release v0.17.0.* Open question 4 until then. (g) found the published gammas far too high, and (h) closed one supply curve per exporter as a way to replace them. Two ways were left. One was a curve per pair, as in Soderbery (2018), at the level prices show: every gamma times 0.01, which makes the median `opt_tariff` 0.8%. The other was a table without a supply side. The author chose the second. The reason: the factor's interval runs from 0 to 0.032, so prices cannot tell the scaled levels from 0, and the differences between a product's exporters have little support either way.
+
+   What the release does. The main table and the product table keep their paths and lose `gamma`, `supply_elasticity`, the tariffs and everything that belongs to them, `trim_reason` included. Those columns are in `..._supply_for_comparison` files with the same keys, for comparison with papers that use the method. No value changes: `scripts/split_supply_side.R` writes nothing unless the two files together are the run's table, value for value, and the censuses that read gamma, re-run on the two files, had to give what they gave on v0.16.1's one. The trim flags a row for its gamma alone, so every row of the main table counts, and the counts of the product table are over all of them. What stays open is sigma: questions 1 and 2.
 
 **Small items of the fresh-eyes audit of 2026-12-22, closed in patch 0183 (2026-12-26):** six configurations on the dataset card that did not load, because they were CSV files beside Parquet ones; two help texts; and two things the README did not say, both measured by `analysis/tail_trim_census.R` and re-run on each release by `scripts/refresh_table_censuses.R`: what the tail trim does to a cell, and that a ridge weight near 1 does not place a row at the prior. **Done in patch 0184 (2026-12-26):** the PDFs of Soderbery (2018) and of Grant and Soderbery's working paper left the repository for the private S3 bucket (`docs/methodology/reference_papers.md`). Patch 0185 took them out of every earlier version too, which gave all commits new hashes (`docs/commit_map.md`). **Not measured:** whether capping the gammas in the tails, instead of taking the rows out, serves `opt_tariff` better in the cells that lose their largest supplier.
 

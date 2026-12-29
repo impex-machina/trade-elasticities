@@ -109,7 +109,7 @@ test_that("both rules read as they are written in the queue", {
 })
 
 test_that("the trial script reads its runs from end to end, never the direct estimate against its own years, and refuses what it cannot use", {
-  u <- .ds_env("R/utils_general.R", "R/direct_supply.R", "analysis/product_summary.R", "analysis/direct_supply_trial.R"); w <- .ds_world(demand_sd = 0.2, common_cost = 0.5); td <- normalizePath(tempfile("te_dst_"), winslash = "/", mustWork = FALSE); on.exit(unlink(td, recursive = TRUE)); set.seed(3)
+  u <- .ds_env("R/utils_general.R", "R/country_table.R", "R/direct_supply.R", "analysis/product_summary.R", "analysis/direct_supply_trial.R"); w <- .ds_world(demand_sd = 0.2, common_cost = 0.5); td <- normalizePath(tempfile("te_dst_"), winslash = "/", mustWork = FALSE); on.exit(unlink(td, recursive = TRUE)); set.seed(3)
   run <- function(name, years) {                                            # what the script needs of a run of the pipeline: the table and the summary
     d <- file.path(td, name); dir.create(d, recursive = TRUE); r <- w$raw[year >= years[1] & year <= years[2]]; t <- merge(r[, .(avg_trade = mean(cusval), n = .N), by = .(importer, exporter, good)][n > 3L], w$truth, by = c("importer", "exporter", "good"))
     t[, `:=`(sigma = w$sigma[good], gamma = gamma_true * exp(stats::rnorm(.N, 0, 0.6)), tier = 1L, convergence = 0L, trim_reason = NA_character_)][seq(1L, .N, 9L), tier := 3L]; t[, `:=`(gamma_true = NULL, n = NULL)]; t[, opt_tariff := u$optimal_tariff(gamma[tier < 3L], sigma[1L], avg_trade[tier < 3L]), by = .(importer, good)]

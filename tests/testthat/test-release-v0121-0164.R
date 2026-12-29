@@ -48,7 +48,7 @@
   old <- env$build_summary(dt, cfg, scope = "country")
   old$run_meta <- attr(dt, "run_meta")
   for (d in c("R", "scripts", "data/derived/stage2b")) dir.create(file.path(dir, d), recursive = TRUE, showWarnings = FALSE)
-  for (f in c("utils_general.R", "iteration_helpers.R", "output_paths.R", "summary.R"))
+  for (f in c("utils_general.R", "iteration_helpers.R", "output_paths.R", "summary.R", "country_table.R"))
     file.copy(file.path(.r121_root(), "R", f), file.path(dir, "R"))
   file.copy(file.path(.r121_root(), "scripts", "rebuild_stage2b_summary.R"), file.path(dir, "scripts"))
   paths <- c(tab = "data/derived/stage2b/x_fixed_sigma.rds", sum = "data/derived/stage2b/x_summary.rds",
@@ -125,7 +125,7 @@ test_that("product table --carry-reproducibility: the table and distribution reb
   skip_if_not_installed("jsonlite"); skip_if_not_installed("data.table")
   td <- normalizePath(tempfile("r121p_"), winslash = "/", mustWork = FALSE); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   for (d in c("R", "analysis")) dir.create(file.path(td, d))
-  file.copy(file.path(.r121_root(), "R", "utils_general.R"), file.path(td, "R"))
+  file.copy(file.path(.r121_root(), "R", c("utils_general.R", "country_table.R")), file.path(td, "R"))
   file.copy(file.path(.r121_root(), "analysis", "product_summary.R"), file.path(td, "analysis"))
   s2b <- data.table::data.table(importer = rep(1:4, each = 2), exporter = rep(11:12, 4), good = rep(c("0101", "0202"), each = 4),
                                 gamma = seq(0.5, 1.2, length.out = 8), tier = rep(c(0L, 1L), 4), convergence = 0L, avg_trade = 1,

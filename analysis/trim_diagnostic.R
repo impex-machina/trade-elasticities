@@ -196,7 +196,8 @@ if (sys.nframe() == 0L) {
   out_md <- get_arg("--out", sprintf("docs/results/trim_diagnostic_%s.md", label)); out_json <- get_arg("--json", sprintf("results/trim_diagnostic_%s.json", label))
   if (anyNA(c(tr_path, tb_path, s1_path))) stop("usage: Rscript analysis/trim_diagnostic.R --trimmed REC --table TABLE.rds --stage1 STAGE1.rds [--label NAME] [--out MD] [--json JSON]")
   for (p in c(tr_path, tb_path, s1_path)) if (!file.exists(p)) stop("not found: ", p)
-  d <- trim_diagnostic(read_trim_record(tr_path), readRDS(tb_path), readRDS(s1_path), label = label)
+  source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])), "..", "R", "country_table.R"))   # patch 0196
+  d <- trim_diagnostic(read_trim_record(tr_path), read_country_table(tb_path), readRDS(s1_path), label = label)
   write_trim_diagnostic(d, out_md)
   dir.create(dirname(out_json), showWarnings = FALSE, recursive = TRUE)
   writeLines(toJSON(d, auto_unbox = TRUE, digits = 8, pretty = TRUE, na = "null"), out_json)

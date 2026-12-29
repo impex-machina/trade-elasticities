@@ -70,10 +70,10 @@ if (sys.nframe() == 0L) {
   if (is.na(rc) || is.na(s2p) || !all(file.exists(c(rc, s2p))))
     stop("usage: Rscript analysis/tariff_weight_census.R --raw-cache PATH --stage2b S2B.rds [--json F] [--md F]")
   json <- get_arg("--json", "results/tariff_weight_census.json"); md <- get_arg("--md", "docs/results/tariff_weight_census.md")
-  source("R/utils_general.R")
+  source("R/utils_general.R"); source("R/country_table.R")   # patch 0196
   e <- new.env(); sys.source("analysis/reference_exporter_census.R", envir = e)
   t0 <- Sys.time()
-  res <- tariff_weight_census(e$ref_exporter_panel(readRDS(rc)), readRDS(s2p))
+  res <- tariff_weight_census(e$ref_exporter_panel(readRDS(rc)), read_country_table(s2p))
   rev <- tryCatch(system2("git", c("rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_)
   res$meta <- list(raw_cache = rc, stage2b = s2p, git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"),
                    minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1))

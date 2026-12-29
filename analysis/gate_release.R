@@ -66,9 +66,10 @@ if (anyNA(c(old_p, new_p, s1_p))) stop("usage: Rscript analysis/gate_release.R -
 for (p in c(old_p, new_p, s1_p)) if (!file.exists(p)) stop("not found: ", p)
 .this_dir <- tryCatch(dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1]))), error = function(e) ".")
 sink(tempfile()); source(file.path(normalizePath(file.path(.this_dir, ".."), mustWork = FALSE), "R", "feen94_het_baci.R")); sink()
+source(file.path(normalizePath(file.path(.this_dir, ".."), mustWork = FALSE), "R", "country_table.R"))   # patch 0196
 
 key <- function(x) { x <- as.data.table(x); for (k in intersect(c("importer", "exporter", "good"), names(x))) set(x, j = k, value = as.character(x[[k]])); x }
-old <- key(readRDS(old_p)); new <- key(readRDS(new_p)); s1 <- key(readRDS(s1_p))
+old <- key(read_country_table(old_p)); new <- key(read_country_table(new_p)); s1 <- key(readRDS(s1_p))
 pub <- function(x) if ("trim_reason" %in% names(x)) x[is.na(trim_reason)] else x
 q <- function(v, p) { v <- v[is.finite(v)]; if (length(v)) unname(quantile(v, p)) else NA_real_ }
 fails <- character(0); fail <- function(id, msg) fails <<- c(fails, sprintf("%s %s", id, msg))

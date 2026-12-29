@@ -35,13 +35,14 @@ if (!file.exists(s2b_path)) stop("Stage-2b table not found: ", s2b_path)
 .this_dir <- tryCatch(dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1]))),
                       error = function(e) "analysis")
 source(file.path(normalizePath(file.path(.this_dir, ".."), mustWork = FALSE), "R", "utils_general.R"))
+source(file.path(normalizePath(file.path(.this_dir, ".."), mustWork = FALSE), "R", "country_table.R"))
 
 .sha256_file <- function(p) {
   con <- file(p, "rb"); on.exit(close(con), add = TRUE)
   tolower(unclass(as.character(openssl::sha256(con))))
 }
 
-s2b <- readRDS(s2b_path); setDT(s2b)
+s2b <- read_country_table(s2b_path)   # patch 0196
 cc  <- stage2_convergence_census(s2b)
 pub <- if ("trim_reason" %in% names(s2b)) s2b[is.na(trim_reason)] else s2b
 pub[, est := is_estimated_row(tier, convergence)]

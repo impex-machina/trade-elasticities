@@ -61,9 +61,10 @@ if (is.null(opts$old_label) || is.null(opts$new_label)) {
 
 # ---- helpers ---------------------------------------------------------------
 
+source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])), "..", "R", "country_table.R"))   # patch 0196
 read_table <- function(path) {
   if (!file.exists(path)) stop(sprintf("File not found: %s", path), call. = FALSE)
-  dt <- readRDS(path)
+  dt <- if (grepl("_country_hs4_fixed_sigma[.]rds$", path)) read_country_table(path) else readRDS(path)   # patch 0196
   if ("trim_reason" %in% names(dt)) { dt <- data.table::as.data.table(dt); dt <- dt[is.na(trim_reason)] }   # patch 0102: published rows
   setDT(dt)
   dt

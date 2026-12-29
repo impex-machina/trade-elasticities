@@ -49,6 +49,7 @@ if (!file.exists("R/region_map.R")) {
   stop("Run from the repo root (where R/region_map.R lives).")
 }
 source("R/region_map.R")
+source("R/country_table.R")   # patch 0196
 
 # ---- lightweight CLI --------------------------------------------------------
 args <- commandArgs(trailingOnly = TRUE)
@@ -68,7 +69,7 @@ for (p in c(p2a, p2b)) if (!file.exists(p)) stop("Missing input: ", p)
 cat(sprintf("lambda_diagnostic | label: %s\n  2a: %s\n  2b: %s\n", label, p2a, p2b))
 
 s2a <- as.data.table(readRDS(p2a))
-s2b <- as.data.table(readRDS(p2b))
+s2b <- read_country_table(p2b)
 if ("trim_reason" %in% names(s2a)) s2a <- s2a[is.na(trim_reason)]   # patch 0102: published rows
 if ("trim_reason" %in% names(s2b)) s2b <- s2b[is.na(trim_reason)]
 cat(sprintf("  rows: 2a %s | 2b %s\n",

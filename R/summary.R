@@ -486,6 +486,11 @@ write_summary_text <- function(summary, filepath) {
   a("GLOBAL DISTRIBUTIONAL STATISTICS")
   dash()
   if (!is.null(glob$n_estimated)) {   # patch 0147
+    flagged <- if (length(glob$n_trim_flagged) == 1L) glob$n_trim_flagged else 0L
+    if (flagged > 0L) {   # patch 0196: the flag is about gamma, so the main table has these rows too
+      a("  Rows of the table:    %s", format(glob$n_estimates + flagged, big.mark = ","))
+      a("    left out below, their gamma flagged by the trim: %s", format(flagged, big.mark = ","))
+    }
     a("  Published rows:       %s", format(glob$n_estimates, big.mark = ","))
     a("    directly estimated: %s", format(glob$n_estimated, big.mark = ","))
     a("    Tier 3 (good-level prior, not estimated): %s", format(glob$n_imputed, big.mark = ","))
@@ -496,6 +501,11 @@ write_summary_text <- function(summary, filepath) {
   by_product <- isTRUE(glob$n_sigma == glob$n_products)   # patch 0188: which number varies by what
   a("  Values of sigma:      %s (one per %s)", format(glob$n_sigma, big.mark = ","), if (by_product) "product, the same for every importer and exporter" else "importer x product")
   a("  Rows with a gamma:    %s (importer x exporter x product)", format(glob$n_gamma, big.mark = ","))
+  a("")
+  a("  THE SUPPLY SIDE (supply_elasticity, gamma, the optimal tariffs) IS HERE FOR COMPARISON")   # patch 0196
+  a("  with Soderbery (2018) and papers that use the method. On BACI, prices put its level far")
+  a("  lower: docs/methodology/stage2_country.md, \"The level of gamma, seen from outside\". Since")
+  a("  v0.17.0 it is published in a file of its own, <prefix>_supply_for_comparison.")
   a("")
   if (length(glob$elasticities)) {   # patch 0188: the results under plain names, before the model's parameters
     what <- c(substitution_elasticity = "between a product's exporters: sigma", demand_elasticity = "what an exporter faces: sigma - (sigma - 1) x import_share", supply_elasticity = "what an importer faces: 1 / gamma")

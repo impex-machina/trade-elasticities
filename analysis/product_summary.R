@@ -25,6 +25,11 @@
 #                                       common level, n / (n + K)
 #   share_cells_own_sigma               (v0.11.1 to v0.15.0) cells whose sigma is their own value rather
 #                                       than the one level / fallback (sigma_is_cell_specific(), patch 0163)
+# (patch 0196) Since v0.17.0 it is published in two files, as the country table is (R/country_table.R):
+# the product table itself, without the supply side, and _product_supply_for_comparison.csv with
+# supply_elasticity_median, opt_tariff_median, opt_tariff_total_median, gamma_median and n_rows_estimated.
+# In the first n_cells, n_rows and trade count every row of the main country table, also those whose gamma
+# the trim flagged; product_summary(), which compares runs, still counts the published ones only.
 # (patch 0128) No interval columns. Patch 0127 bootstrapped the product median
 # over importers; on the shipped table those intervals were about +-0.5% wide
 # (median ln(hi / lo) 0.011) because every importer's gamma for a product sits
@@ -127,6 +132,17 @@ product_summary <- function(s2b, by_product = NULL) {
   out[]
 }
 
+#' (patch 0196) The two published product tables, list(main, supply), from product_summary() and the whole country table.
+PRODUCT_SUPPLY_COLUMNS <- c("supply_elasticity_median", "opt_tariff_median", "opt_tariff_total_median", "gamma_median", "n_rows_estimated")
+product_tables <- function(s2b, by_product = NULL, p = product_summary(s2b, by_product)) {
+  if (!data.table::is.data.table(s2b)) s2b <- data.table::as.data.table(s2b); a <- s2b[, .(n_cells = data.table::uniqueN(importer), n_rows = .N, trade = sum(avg_trade, na.rm = TRUE)), by = .(good = as.character(good))]
+  if (!setequal(a$good, p$good)) stop("product_tables(): every row of a product is flagged: ", paste(setdiff(a$good, p$good), collapse = ", "))
+  sup <- intersect(PRODUCT_SUPPLY_COLUMNS, names(p)); main <- p[, setdiff(names(p), sup), with = FALSE]; i <- match(main$good, a$good)
+  for (k in c("n_cells", "n_rows", "trade")) data.table::set(main, j = k, value = a[[k]][i])
+  list(main = main[], supply = p[, c("good", sup), with = FALSE])
+}
+product_supply_path <- function(path) sub("(_summary)?[.]csv$", "_supply_for_comparison.csv", path)
+
 #' Spearman correlation across products of two product tables' columns, with a
 #' bootstrap interval over products.
 product_reproducibility <- function(a, b, cols = c("gamma_median", "opt_tariff_median"), B = 1000L, seed = 20261017L) {
@@ -181,7 +197,7 @@ product_reading <- function(rep_oe) {
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
   get_arg <- function(flag, default) { i <- match(flag, args); if (is.na(i) || i == length(args)) default else args[i + 1L] }
-  source("R/utils_general.R")
+  source("R/utils_general.R"); source("R/country_table.R")
   s2p <- get_arg("--stage2b", "data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds")
   if (!file.exists(s2p)) stop("no Stage-2b table at ", s2p, " (scripts/download_outputs.R)")
   tab_p <- get_arg("--table", "data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv")
@@ -200,15 +216,15 @@ if (sys.nframe() == 0L) {
     if (is.null(carried$odd_even) || !length(carried$odd_even)) stop("--carry-reproducibility: ", json, " has no odd/even block to carry")
     carried_from <- carried_provenance(carried$meta, carried_release)                 # patch 0168
   }
-  s2 <- readRDS(s2p); bp <- NULL                                                      # patch 0182
+  s2 <- read_country_table(s2p); bp <- NULL                                                      # patch 0182
   if (any(s2$sigma_source %in% "updated_product")) {
     bpf <- get_arg("--sigma-by-product", sub("_fixed_sigma[.]rds$", "_sigma_by_product.csv", s2p))
     if (!file.exists(bpf)) stop("this table has one sigma per product: put the run's _sigma_by_product.csv beside it, or pass --sigma-by-product")
     bp <- data.table::fread(bpf, colClasses = list(character = "good"))
   }
-  tab <- product_summary(s2, bp); rm(s2)
-  dir.create(dirname(tab_p), recursive = TRUE, showWarnings = FALSE)
-  data.table::fwrite(tab, tab_p)
+  tab <- product_summary(s2, bp); two <- product_tables(s2, bp, tab); rm(s2)           # patch 0196: `tab` for the census below, `two` to publish
+  dir.create(dirname(tab_p), recursive = TRUE, showWarnings = FALSE); sup_p <- product_supply_path(tab_p)
+  data.table::fwrite(two$main, tab_p); data.table::fwrite(two$supply, sup_p)
   pair <- function(fa, fb) {
     pa <- get_arg(fa, NA_character_); pb <- get_arg(fb, NA_character_)
     if (is.na(pa) || is.na(pb)) return(NULL)
@@ -222,7 +238,7 @@ if (sys.nframe() == 0L) {
   }
   reading <- product_reading(if (is.null(oe)) NULL else oe$rep)
   rev <- tryCatch(system2("git", c("rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_)
-  meta <- list(stage2b = s2p, table = tab_p, products = nrow(tab), git_rev = rev,
+  meta <- list(stage2b = s2p, table = tab_p, supply = sup_p, products = nrow(tab), git_rev = rev,
                timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1))
   if (carry) meta$reproducibility_carried_from <- carried_from                                                              # patch 0164; 0168: the measurement's
   q <- function(v) as.list(stats::setNames(stats::quantile(v, c(0.1, 0.25, 0.5, 0.75, 0.9), na.rm = TRUE, names = FALSE), c("p10", "p25", "p50", "p75", "p90")))
@@ -242,8 +258,8 @@ if (sys.nframe() == 0L) {
             pc(r$opt_tariff_median$gap_median), pc(r$opt_tariff_median$gap_p90))
   qd <- function(d) sprintf("%s / %s / %s / %s / %s", f3(d$p10), f3(d$p25), f3(d$p50), f3(d$p75), f3(d$p90))
   writeLines(enc2utf8(c("# Product-level companion table (patches 0127-0128)", "",
-    sprintf("Built from `%s` (%d products); written to `%s`; rev %s, %s.",
-            s2p, nrow(tab), tab_p, rev, meta$timestamp), "",
+    sprintf("Built from `%s` (%d products); written to `%s`, its supply side (for comparison only: Known limitations) to `%s`; rev %s, %s.",
+            s2p, nrow(tab), tab_p, basename(sup_p), rev, meta$timestamp), "",
     if (carry) c(carry_note(carried_from), "") else character(0),
     "## Distribution across products (p10 / p25 / p50 / p75 / p90)", "",
     sprintf("- product median gamma: %s", qd(dist$gamma_median)),
@@ -259,5 +275,5 @@ if (sys.nframe() == 0L) {
     rl("1995-2009 vs 2010-2024 (across periods)", if (is.null(pe)) NULL else pe$rep), "",
     sprintf("**Reading (fixed in patch 0127): %s.** Publish if both odd/even correlations are at least 0.50; do not publish if both are below 0.30; otherwise partial.", reading))),
     md, useBytes = TRUE)
-  cat(sprintf("product summary: %d products in %.1f min -> %s; reading: %s (%s, %s)\n", nrow(tab), meta$minutes, tab_p, reading, json, md))
+  cat(sprintf("product summary: %d products in %.1f min -> %s and %s; reading: %s (%s, %s)\n", nrow(tab), meta$minutes, tab_p, basename(sup_p), reading, json, md))
 }

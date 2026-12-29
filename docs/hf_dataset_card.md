@@ -19,6 +19,10 @@ configs:
     data_files: "stage1/baci_hs92_v202601_elast_country_hs4_feenstra_sigma.parquet"
   - config_name: stage2a_regional
     data_files: "stage2a/baci_hs92_v202601_elast_regional_hs4_fixed_sigma.parquet"
+  - config_name: stage2b_supply_for_comparison
+    data_files: "stage2b/baci_hs92_v202601_elast_country_hs4_supply_for_comparison.parquet"
+  - config_name: product_supply_for_comparison
+    data_files: "product/baci_hs92_v202601_elast_hs4_product_supply_for_comparison.parquet"
 ---
 
 <!--
@@ -48,16 +52,15 @@ instructions live in the GitHub repository:
 
 The main table (`stage2b_country`) has one row per importer, exporter and
 product, but not every number in it differs from row to row. Its first columns
-are the pair, the product and these four:
+are the pair, the product and these three:
 
 | Measure | Column | One value per | What it says |
 |---|---|---|---|
 | **Substitution elasticity**, σ | `substitution_elasticity` | **product** | How readily buyers switch between the exporters of a product when their prices change. The same number for every importer and every exporter. Often called the import-demand elasticity, but it is not what a single exporter faces: that is the next row. |
 | **Demand elasticity an exporter faces** | `demand_elasticity` | **importer × exporter × product** | By how many percent the importer buys less from this exporter when its price rises by 1%. It is σ − (σ − 1) × `import_share`, the exporter's share of the importer's imports of the product. Within a product it differs **only because the shares do**: nothing on the demand side is estimated for a pair. |
-| **Supply elasticity an importer faces**, 1/γ | `supply_elasticity` | **importer × exporter × product** | By how many percent this exporter ships more to the importer when the price it gets rises by 1%. Papers mostly report the inverse export supply elasticity instead: that is `gamma`. Estimated for the pair on 52.3% of rows, most of them pulled strongly toward the product's value; the other 47.7%, with 1.1% of trade, carry the product's value itself. **Its level is far too low: see below the table.** |
-| **Optimal tariff** | `opt_tariff` | **importer × product** | What σ and the γ of the importer's exporters imply together. **Its level is far too high: see below the table.** |
+| **Import share** | `import_share` | **importer × exporter × product** | The exporter's share of the importer's imports of the product, 1995–2024 taken together. It is the only thing that makes `demand_elasticity` differ between the exporters of a product. |
 
-**Do not use the levels of the supply side.** When a market buys 1% more from an exporter because demand there has grown, the exporter's price there rises by 0.01% (95% interval −0.01 to 0.03), not by the 0.42% that the published γ imply. To match, every γ would have to be multiplied by 0.01, or by 0.03 at most. So `gamma` and the optimal tariffs are far too high and `supply_elasticity` is far too low. Even a very large buyer can move an exporter's prices only a little: the exporter's price in one market rises by 0.03% (0.02 to 0.04) when it sells 1% more in all because its other markets have grown. The demand side is not affected: σ and `demand_elasticity` can be used.
+**The main table has no supply side, because prices do not bear out its level.** Soderbery's (2018) method also gives γ, the inverse of the supply elasticity that an importer faces from an exporter, and an optimal tariff made from it. But when a market buys 1% more from an exporter because demand there has grown, the exporter's price there rises by 0.01% (95% interval −0.01 to 0.03), not by the 0.42% that the estimated γ imply. To match, every γ would have to be multiplied by 0.01, or by 0.03 at most. Even a very large buyer can move an exporter's prices only a little: the exporter's price in one market rises by 0.03% (0.02 to 0.04) when it sells 1% more in all because its other markets have grown. So supply is close to perfectly elastic, as far as prices show, and the estimated γ and tariffs are far too high. They are in a file of their own, for comparison with papers that use the method. The demand side is not affected: σ and `demand_elasticity` can be used. What is in that file is below ("The columns of the supply file").
 
 **Who faces what.** Demand is the importer's own behavior: the exporter faces it,
 the importer does not. Supply is the exporter's own behavior: the importer faces
@@ -67,61 +70,53 @@ it, the exporter does not.
   For a product from all its exporters together, an importer's demand has an
   elasticity of 1. That is an assumption, not an estimate: the model fixes what
   the importer spends on each imported product.
-- *Supply* is made of γ alone: one number for the whole period, whatever the
-  market share. The less elastic it is, the more market power the importer has:
-  buying less brings the price down, which is what the optimal tariff is built on.
-  For a product from all its exporters together, what an importer faces is in
-  `opt_tariff`, an average of their γ: 1 / `opt_tariff` can be read as that supply
-  elasticity. Here too there is an assumption: every pair has a supply curve of
-  its own, so what an exporter ships to one importer does not depend on what it
-  ships to the others. Prices show no steep curve of either kind: an exporter's
-  prices hardly move with what one importer buys, and little with what all buy.
+- *Supply* is what can give an importer market power. Where it is not perfectly
+  elastic, buying less brings the price down, and that is what an optimal tariff is
+  built on. Prices show little of it: an exporter's prices hardly move with what one
+  importer buys, and little with what all buy.
 
-For a tariff the two assumptions mean this. Buyers who switch to other exporters
+For a tariff this means the following. Buyers who switch to other exporters
 (trade diversion) are in the model, through σ. Buyers who switch to home
 production, and exports redirected to third markets (trade deflection), are not.
 
 **How the columns are named.** The names keep the measures apart:
 
-- A name that ends in `_elasticity` is a result, and all three are read alike: by
-  how many percent a quantity changes when a price changes by 1%, as a positive
-  number.
-- `sigma` and `gamma` are the model's parameters, kept for its equations and for
-  code written for earlier releases. `sigma` is the substitution elasticity.
-  `gamma` is the *inverse* supply elasticity: by how many percent this exporter's
-  price rises when the importer buys 1% more from it. That is a response of the
-  price, not of the quantity, and it runs the other way: a large γ means that
-  supply hardly responds.
-- A name that begins with `sigma_` or `gamma_` is an ingredient or a diagnostic of
-  those two, never another elasticity to use.
+- A name that ends in `_elasticity` is a result: by how many percent a quantity
+  changes when a price changes by 1%, as a positive number.
+- `sigma` is the model's parameter, the same number as `substitution_elasticity`. It
+  is kept for the model's equations and for code written for earlier releases.
+- A name that begins with `sigma_` is an ingredient or a diagnostic of it, never
+  another elasticity to use.
+- `gamma`, in the supply file, is the *inverse* supply elasticity: by how many percent
+  this exporter's price rises when the importer buys 1% more from it. That is a
+  response of the price, not of the quantity, and it runs the other way: a large γ
+  means that supply hardly responds.
 - A table without an `_elasticity` column (Stages 1 and 2a) holds ingredients only.
   Its `sigma`, one per importer and product in the Stage-1 file, is where the
   estimation starts, not a result.
 
 For one importer and one exporter use `demand_elasticity`, and read a difference
-between two exporters of a product as a difference in market share. On the supply
-side the estimates support comparisons between products only: neither the level of
-`supply_elasticity` nor its differences between the exporters of a product (next
-paragraph). Soderbery (2018) has one σ per importer and product; here it is one
-per product, because what a single importer adds to it does not come back in other
-years. The `_elasticity` columns are new in v0.16.1; for an earlier release compute
-them from `sigma`, `gamma` and BACI.
+between two exporters of a product as a difference in market share. Soderbery (2018)
+has one σ per importer and product; here it is one per product, because what a
+single importer adds to it does not come back in other years. The `_elasticity`
+columns are new in v0.16.1; for an earlier release compute them from `sigma`,
+`gamma` and BACI.
 
-**What the estimates support.** Mainly comparisons between products. On
-synthetic data with known elasticities and with errors like BACI's, a product's
-σ, median γ and median `opt_tariff` correlate with the true ones at 0.87, 0.56
-and 0.77. Between the importers of a product γ and `opt_tariff` do so at 0.33
-and 0.24, and between the exporters of a market γ at 0.09: do not read the
-supply elasticity of a single exporter as information about that exporter. Where
-supply is nearly flat, as prices suggest for BACI, the first three are 0.97, 0.26
-and 0.38: σ holds up, the order of products by γ and by `opt_tariff` is a weak
-guide. The repository's README has the limitations in full.
+**What the estimates support.** σ by product, as a loose guide to how readily
+buyers switch. On synthetic data with known elasticities and with errors like
+BACI's, a product's σ correlates with the true one at 0.87, and at 0.97 where
+supply is nearly flat, as prices suggest for BACI. On the supply side a product's
+median γ and median `opt_tariff` do so at 0.56 and 0.77, and at 0.26 and 0.38 where
+supply is nearly flat: the order of products is a weak guide there. Between the
+importers of a product γ and `opt_tariff` correlate with the truth at 0.33 and 0.24,
+and between the exporters of a market γ at 0.09: do not read a single exporter's γ
+as information about that exporter. The repository's README has the limitations in
+full.
 
 ## The columns of the main table
 
-Every column of `stage2b_country`, with the level at which it varies. **Keep the
-rows where `trim_reason` is missing**: the others were taken out of the results
-and are kept for the record only. The README of the repository has the long
+Every column of `stage2b_country`, with the level at which it varies. It has 6,892,008
+rows, and all of them can be used. The README of the repository has the long
 definitions.
 
 | Column | One value per | Meaning |
@@ -130,30 +125,42 @@ definitions.
 | `good` | row (key) | HS4 product code, text with leading zeros (`0302`). |
 | `substitution_elasticity` | product | The substitution elasticity between the exporters of the product. |
 | `demand_elasticity` | importer × exporter × product | The demand elasticity the exporter faces in this market, `sigma - (sigma - 1) * import_share`. No standard error. |
-| `supply_elasticity` | importer × exporter × product | The supply elasticity the importer faces from this exporter, `1 / gamma`. **Its level is far too low: do not use it.** Use medians, not means, over rows. |
 | `import_share` | importer × exporter × product | The exporter's share of the importer's imports of the product, value summed over 1995–2024. |
+| `avg_trade`, `total_trade` | importer × exporter × product | The pair's mean and total trade over the years the estimation uses, in thousand US dollars. |
 | `sigma` | product | The model's σ: the same number as `substitution_elasticity`. |
+| `sigma_source` | product | Where `sigma` comes from; `updated_product` is the product's own. |
+| `sigma_update` | importer × product | An ingredient: the σ solved for this importer alone, before pooling. It does not come back in other years: use it to build another average, not as a result. |
+| `sigma_stage1`, `sigma_source_stage1` | importer × product | An ingredient: the first-stage σ the estimation started from, and where it came from. |
+
+## The columns of the supply file
+
+`stage2b_supply_for_comparison` has the same rows in the same order, under the same
+keys: `importer`, `exporter` and `good`. **It is for comparison with papers that use
+Soderbery's (2018) method. Do not take supply elasticities, market power or tariffs
+from it**: prices put the level of γ far lower. Through v0.16.1 these columns were in
+the main table. 36,204 rows are flagged in `trim_reason`; leave them out of any
+statistic of γ or the tariffs.
+
+| Column | One value per | Meaning |
+|---|---|---|
+| `supply_elasticity` | importer × exporter × product | The supply elasticity the importer faces from this exporter, `1 / gamma`. **Its level is far too low: do not use it.** Use medians, not means, over rows. |
 | `gamma` | importer × exporter × product | The model's γ, the *inverse* supply elasticity (1 / `supply_elasticity`): by how many percent this exporter's price rises when the importer buys 1% more from it. The larger, the less supply responds. **Its level is far too high: do not use it.** |
 | `gamma_se` | importer × exporter × product | The standard error of `gamma` (not of `supply_elasticity`), with σ held fixed; missing where `gamma` is the product's value or an extreme. |
 | `gamma_se_status` | importer × exporter × product | `ok`, or why there is no standard error. |
 | `gamma_shrink_wt` | importer × exporter × product | How much of `gamma` rests on the product's value: 0 none, 1 all; missing where `gamma` is that value, where the estimation did not converge and where it had too few moment rows for a variance. |
 | `tier` | importer × exporter × product | How `gamma` was obtained: 0 the market's reference exporter, 1 and 2 estimated, 3 set to the product's value. |
-| `gamma_exposure` | importer × exporter × product | Number of moment rows that involve this γ. |
-| `gamma_v_resid` | importer × exporter × product | How far the last pass of the estimation moved this γ. |
-| `avg_trade`, `total_trade` | importer × exporter × product | The pair's mean and total trade over the years the estimation uses, in thousand US dollars. |
-| `trim_reason` | importer × exporter × product | Missing on every published row; otherwise why the row was taken out. |
 | `opt_tariff` | importer × product | The optimal tariff σ and γ imply, over directly estimated exporters. **Its level is far too high: do not use it.** |
 | `opt_tariff_all`, `opt_tariff_total` | importer × product | The same with the rows set to the product's value included, and with exporters weighted by `total_trade`. |
-| `ref_exporter` | importer × product | The exporter the others are compared with in the estimation. |
-| `sigma_update` | importer × product | An ingredient: the σ solved for this importer alone, before pooling. It does not come back in other years: use it to build another average, not as a result. |
-| `sigma_stage1`, `sigma_source_stage1` | importer × product | An ingredient: the first-stage σ the estimation started from, and where it came from. |
-| `obj_value` | importer × product | The minimum of the estimation's objective; missing on rows set to the product's value. |
-| `convergence` | importer × exporter × product | 0 converged, -1 a row set to the product's value, anything else not converged. |
-| `sigma_source` | product | Where `sigma` comes from; `updated_product` is the product's own. |
+| `trim_reason` | importer × exporter × product | Missing where the row's γ counts; `gamma_lo` and `gamma_hi` mark the lowest and highest 0.5% of γ. **Keep the rows where it is missing.** It is about γ alone: the same rows of the main table are as good as any other. |
 | `sigma_used_for_gamma` | the whole table | An ingredient: the one σ at which every γ was estimated (called `sigma_gamma` in v0.16.0). |
+| `ref_exporter` | importer × product | The exporter the others are compared with in the estimation. |
+| `gamma_exposure` | importer × exporter × product | Number of moment rows that involve this γ. |
+| `convergence` | importer × exporter × product | 0 converged, -1 a row set to the product's value, anything else not converged. |
+| `obj_value` | importer × product | The minimum of the estimation's objective; missing on rows set to the product's value. |
+| `gamma_v_resid` | importer × exporter × product | How far the last pass of the estimation moved this γ. |
 | `gamma_se_total`, `sigma_se`, `dgamma_dsigma`, `sigma_robust` | no value | A standard error that includes the uncertainty about σ, its parts and its flag. Since v0.12.0 there is none: the first three are missing throughout and the flag is never `TRUE`. |
 
-**Two other tables have a `sigma` column, and it is not this one.** In
+**Two other tables have a `sigma` column, and it is not the main table's.** In
 `stage1_country` it is the first-stage estimate for each importer and product:
 where the estimation starts, not a result. So is `omega` there: a first-stage
 inverse supply elasticity. In `stage2a_regional` `sigma` is the one value at
@@ -161,14 +168,15 @@ which the γ were estimated (`sigma_used_for_gamma` above), and `gamma` is by
 region.
 
 The product table (`product_summary`) has one row per product:
-`substitution_elasticity` (the product's σ, also in `sigma_median`),
-`gamma_median` (the median γ over directly estimated rows) and
+`substitution_elasticity` (the product's σ, also in `sigma_median`), `sigma_cells`
+and `sigma_weight` (how many importers the σ rests on, and how much of it is their
+own), and `n_cells` (its importers), `n_rows` and `trade`, over every row of the main
+table. It has no demand elasticity, because that depends on the exporter's share of
+the market. `product_supply_for_comparison` has its supply side: `gamma_median` (the
+median γ over directly estimated rows, `n_rows_estimated` of them),
 `supply_elasticity_median` (1 divided by it), `opt_tariff_median` and
-`opt_tariff_total_median` (over its markets), `sigma_cells` and `sigma_weight`
-(how many importers the σ rests on, and how much of it is their own), `trade`
-and the counts `n_cells`, `n_rows` and `n_rows_estimated`. It has no demand
-elasticity, because that depends on the exporter's share of the market. The levels
-of its γ, supply elasticity and tariffs are as far off as in the main table.
+`opt_tariff_total_median` (over its markets). Their levels are as far off as in the
+country file.
 
 ## What's here
 
@@ -180,14 +188,16 @@ repo; the table below mirrors its human-readable view.
 |---|---|---|
 | `stage1/baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds` | 1 | Stage 1 sigma estimates (HLIML primary, Step 2 fallback) |
 | `stage2a/baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds` | 1 | Stage 2a regional gamma with fixed sigma (since v0.16.0 at the common level of the re-solved sigma) |
-| `stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` | 1 | The main table: by importer, exporter and product, the product's substitution elasticity, the demand elasticity the exporter faces and the supply elasticity the importer faces (plain names since v0.16.1), with sigma, gamma, its shrinkage and SE |
+| `stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` | 1 | The main table: by importer, exporter and product, the product's substitution elasticity, the demand elasticity the exporter faces and its import share, with sigma and what it was made from (without the supply side since v0.17.0) |
+| `stage2b/..._supply_for_comparison.rds` | 1 | The supply side by Soderbery's method, for comparison only: gamma, its SE and shrinkage, 1/gamma, the optimal tariffs (since v0.17.0; in the main table before) |
 | `stage2b/..._summary.rds` / `.txt` | 1 | Summary statistics of the main table and of the run (binary + human-readable) |
 | `stage2b/..._sigma_update_passes.csv` | 1 | The sigma update's pass log: cells profiled / updated / at the floor / at the cap, the level, B and b_full, the rules the pass ran under (since v0.12.0) |
 | `stage2b/..._gamma_v_refresh.csv` | 1 | The gamma_V refreshes after the update: each refresh's step in gamma and opt_tariff (since v0.13.0) |
 | `stage2b/..._sigma_by_product.csv` | 1 | Per product: cells solved, the median of their own sigma, the weight n / (n + K), the published sigma (since v0.16.0) |
 | `stage2b/..._sigma_track.csv` | 1 | The step that set one sigma per product: the common level, K, the products with a value of their own (since v0.16.0) |
-| `product/baci_hs92_v202601_elast_hs4_product_summary.csv` | 1 | Product-level (HS4) companion table: substitution elasticity, median supply elasticity and opt_tariff per product, counts (since v0.11.1) |
-| `stage1/`, `stage2a/`, `stage2b/`, `product/` `….parquet` | 1 | Parquet copies of the four tables above, checked value for value against them (since v0.11.2; the `.rds` / `.csv` are canonical) |
+| `product/baci_hs92_v202601_elast_hs4_product_summary.csv` | 1 | Product-level (HS4) companion table: substitution elasticity and counts per product (since v0.11.1; without the supply side since v0.17.0) |
+| `product/..._product_supply_for_comparison.csv` | 1 | Its supply side, for comparison only: median gamma, supply elasticity and optimal tariffs per product (since v0.17.0) |
+| `stage1/`, `stage2a/`, `stage2b/`, `product/` `….parquet` | 1 | Parquet copies of the six tables above, checked value for value against them (since v0.11.2; the `.rds` / `.csv` are canonical) |
 | `validation/liml_validation_tier1a.csv` | 2 | Synthetic recovery: Tier 1a sigma grid |
 | `validation/liml_validation_tier1b.csv` | 2 | Synthetic recovery: Tier 1b sample-size convergence |
 | `validation/se_calibration_mc_summary.csv` | 3 | SE calibration Monte Carlo (4 regimes x 3 formulas) |
@@ -195,7 +205,7 @@ repo; the table below mirrors its human-readable view.
 | `validation/bootstrap_se_summary.csv` | 3 | Exporter-cluster bootstrap SE benchmark: ratio-by-stratum summary (2026-07-10 run) |
 | `validation/bootstrap_se_cells.csv` | 3 | Bootstrap SE benchmark: per-cell detail (736 reporting cells) |
 
-The viewer and `datasets.load_dataset()` read the four Parquet tables. The
+The viewer and `datasets.load_dataset()` read the six Parquet tables. The
 six files under `validation/` are read directly, for example with
 `pandas.read_csv("hf://datasets/impex-machina/trade-elasticities/validation/bootstrap_se_summary.csv")`.
 Until 2026-12-26 this card listed them as configurations too; those did not
@@ -308,7 +318,8 @@ other sellers in the same market, an exporter's price rises by 0.028% (0.017 to 
 in all because its other markets have grown, so a very large buyer's effect is small as well. In the repository:
 `docs/results/price_response_census_v0161.md`, `docs/results/exporter_supply_census_v0161.md`,
 `docs/results/known_truth_flat_supply.md` and `docs/methodology/stage2_country.md`, "The level of γ, seen
-from outside" and "One supply curve per exporter".
+from outside" and "One supply curve per exporter". *Since v0.17.0* the main table and the product table do
+not have these columns; they are in the supply files.
 
 **Corrections (2026-12-28, patch 0189; no estimate changes).** (1) The column table above said that
 `gamma_shrink_wt` is missing without a standard error. It is not: the 41,528 published rows with
@@ -449,6 +460,23 @@ and switching would have moved the fallback σ only from 2.473 to 2.486.
 
 ## Releases
 
+> **v0.17.0 (2026-12-29).** The supply side leaves the main table. No re-estimation; no elasticity changes. *Why.*
+> Prices put the level of γ far below the estimates, for a pair ("Correction (2026-12-28)" above) and for all that an
+> exporter sells, so the supply elasticities and optimal tariffs that the table offered could not be used at face
+> value. *What.* `gamma`, `supply_elasticity`, `opt_tariff` and the 17 other columns that belong to them are in
+> `stage2b/…_supply_for_comparison`, for comparison with papers that use Soderbery's (2018) method: the same 6,892,008
+> rows in the same order, under the same keys. The main table keeps its path, the elasticities `substitution_elasticity`
+> and `demand_elasticity`, `import_share`, the two trade columns, and `sigma` with what it was made from. Together the two
+> files are v0.16.1's table, value for value (`scripts/split_supply_side.R` writes nothing otherwise). *Every row of the
+> main table can be used.* `trim_reason` marks extreme γ, so it is in the supply file; the 36,204 rows it marks have
+> demand elasticities as good as any other. *The product table* is split the same way
+> (`product/…_product_supply_for_comparison`), and its `n_cells`, `n_rows` and `trade` now count every row of the main
+> table. *What breaks.* Code that reads a supply column or `trim_reason` from the main table or the product table: read the
+> supply file as well, or stay on v0.16.1. In R, `read_country_table()` (`R/country_table.R` in the repository) puts the two
+> country files together. The summary files (`…_summary.txt` / `.rds`) are the earlier ones with a note on the supply
+> side; Stages 1 and 2a and the validation files are those of v0.16.1.
+> Data revision: `<fill>`. **v0.16.1 remains available pinned at revision `cdbb3f3ba50c7490e53759a3b42f602e0b375eef`.**
+>
 > **v0.16.1 (2026-12-27).** No re-estimation; no existing number changes. The elasticities get plain names, first
 > in the Stage-2b table after the pair and the product. `substitution_elasticity` is σ, one per product.
 > `demand_elasticity` is what an exporter faces in a market, `sigma - (sigma - 1) * import_share`: the model's own

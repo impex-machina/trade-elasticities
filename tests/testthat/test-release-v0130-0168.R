@@ -114,7 +114,7 @@ test_that("product table: a carry of a carry keeps the measurement; --carried-re
   skip_if_not_installed("jsonlite"); skip_if_not_installed("data.table")
   td <- normalizePath(tempfile("r130p_"), winslash = "/", mustWork = FALSE); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   for (d in c("R", "analysis")) dir.create(file.path(td, d))
-  file.copy(file.path(.r130_root(), "R", "utils_general.R"), file.path(td, "R"))
+  file.copy(file.path(.r130_root(), "R", c("utils_general.R", "country_table.R")), file.path(td, "R"))
   file.copy(file.path(.r130_root(), "analysis", "product_summary.R"), file.path(td, "analysis"))
   s2b <- data.table::data.table(importer = rep(1:4, each = 2), exporter = rep(11:12, 4), good = rep(c("0101", "0202"), each = 4),
                                 gamma = seq(0.5, 1.2, length.out = 8), tier = rep(c(0L, 1L), 4), convergence = 0L, avg_trade = 1,

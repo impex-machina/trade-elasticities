@@ -34,7 +34,7 @@
   old <- env$build_summary(dt, cfg, scope = "country")
   old$run_meta <- attr(dt, "run_meta")
   for (d in c("R", "scripts", "data/derived/stage2b")) dir.create(file.path(dir, d), recursive = TRUE, showWarnings = FALSE)
-  for (f in c("utils_general.R", "iteration_helpers.R", "output_paths.R", "summary.R"))
+  for (f in c("utils_general.R", "iteration_helpers.R", "output_paths.R", "summary.R", "country_table.R"))
     file.copy(file.path(.rv_root(), "R", f), file.path(dir, "R"))
   file.copy(file.path(.rv_root(), "scripts", "rebuild_stage2b_summary.R"), file.path(dir, "scripts"))
   paths <- c("data/derived/stage2b/x_fixed_sigma.rds", "data/derived/stage2b/x_summary.rds")

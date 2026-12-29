@@ -52,7 +52,7 @@
 # ============================================================================
 
 suppressPackageStartupMessages(library(data.table))
-for (f in c("utils_general.R", "iteration_helpers.R", "output_paths.R", "summary.R")) source(file.path("R", f))
+for (f in c("utils_general.R", "iteration_helpers.R", "output_paths.R", "summary.R", "country_table.R")) source(file.path("R", f))
 
 # --- rebuild helpers (patch 0147) --------------------------------------------
 parse_rebuild_args <- function(args) {
@@ -163,7 +163,7 @@ main <- function(args = commandArgs(trailingOnly = TRUE)) {
     }
     cat("inputs match the manifest's sha256\n")
   }
-  tab <- as.data.table(readRDS(opt$table))
+  tab <- read_country_table(opt$table)   # patch 0196
   old <- readRDS(opt$summary)
   cfg <- cfg_from_provenance(old$provenance)
   free <- character(0)

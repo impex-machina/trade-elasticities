@@ -125,9 +125,9 @@ if (sys.nframe() == 0L) {
   for (p in c(s1_path, s2b_path)) if (!file.exists(p)) stop("not found: ", p)
   .this_dir <- tryCatch(dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1]))), error = function(e) "analysis")
   .root <- normalizePath(file.path(.this_dir, ".."), mustWork = FALSE)
-  for (f in c("utils_general.R", "region_map.R", "iteration_helpers.R")) source(file.path(.root, "R", f))
+  for (f in c("utils_general.R", "region_map.R", "iteration_helpers.R", "country_table.R")) source(file.path(.root, "R", f))
   sha <- function(p) { con <- file(p, "rb"); on.exit(close(con)); tolower(unclass(as.character(openssl::sha256(con)))) }
-  s2b_tab <- readRDS(s2b_path); src_col <- sigma_stage1_label_column(s2b_tab)   # patch 0163
+  s2b_tab <- read_country_table(s2b_path); src_col <- sigma_stage1_label_column(s2b_tab)   # patch 0163
   res <- sigma_hierarchy_census(readRDS(s1_path), s2b_tab, k = k); rm(s2b_tab)
   out <- list(meta = list(stage1 = s1_path, stage1_sha256 = sha(s1_path), stage2b = s2b_path, stage2b_sha256 = sha(s2b_path),
                           label = label, min_cells = k,

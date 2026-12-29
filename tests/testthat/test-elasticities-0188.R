@@ -26,9 +26,9 @@
 .de_flows <- function() data.table::data.table(year = rep(2000:2001, each = 6), good = c("0101", "0101", "0101", "0101", "8703", "8703"), importer = c(4L, 4L, 4L, 8L, 4L, 4L), exporter = c(1L, 2L, 3L, 1L, 1L, 2L),
                                                cusval = c(60, 20, 10, 5, 3, 1, 40, 30, 40, 5, 3, 1), quantity = 1)
 .de_table <- function() data.table::data.table(exporter = c("1", "2", "1", "1", "2"), importer = c("4", "4", "8", "4", "4"), good = c("0101", "0101", "0101", "8703", "8703"), total_trade = c(90, 50, 10, 6, 2), sigma = c(3, 3, 3, 5, 5), gamma = c(0.5, 0.25, 2, 1, 0.8))
-.de_card_rows <- function() {          # the card's column table: column -> level
-  L <- strsplit(.de_rd("docs", "hf_dataset_card.md"), "\n", fixed = TRUE)[[1]]; i <- which(L == "| Column | One value per | Meaning |"); expect_length(i, 1L)
-  L <- L[(i + 2L):length(L)]; L <- L[seq_len(which(!startsWith(L, "|"))[1L] - 1L)]; x <- strsplit(L, " | ", fixed = TRUE)
+.de_card_rows <- function(which_one = 1:2) {          # the card's column tables: column -> level; 1 the main table, 2 the supply file (patch 0196)
+  L <- strsplit(.de_rd("docs", "hf_dataset_card.md"), "\n", fixed = TRUE)[[1]]; i <- which(L == "| Column | One value per | Meaning |"); expect_length(i, 2L)
+  x <- unlist(lapply(i[which_one], function(j) { M <- L[(j + 2L):length(L)]; M[seq_len(which(!startsWith(M, "|"))[1L] - 1L)] })); x <- strsplit(x, " | ", fixed = TRUE)
   k <- lapply(x, function(v) regmatches(v[1], gregexpr("[a-z0-9_]+(?=`)", v[1], perl = TRUE))[[1]]); stats::setNames(rep(vapply(x, `[`, "", 2L), lengths(k)), unlist(k))
 }
 
@@ -90,18 +90,22 @@ test_that("the summary counts the sigmas a table holds, and starts with the elas
 })
 
 test_that("the census on a table done by hand", {
-  e <- .de_u("analysis/elasticities_census.R"); t <- e$attach_elasticities(.de_table(), e$import_shares(.de_flows()))[, `:=`(tier = c(1L, 1L, 3L, 1L, 1L), convergence = c(0L, 0L, -1L, 0L, 0L), trim_reason = NA_character_, opt_tariff = c(1, 1, 2, 3, 3), sigma_used_for_gamma = 3.5, obj_value = c(7, NA, 8, 9, 9), empty = NA_real_)]
-  t <- rbind(t, data.table::copy(t)[1][, `:=`(exporter = "3", trim_reason = "gamma_hi", sigma = 99)]); x <- e$elasticities_census(t)          # a flagged row counts nowhere
+  e <- .de_u("R/country_table.R", "analysis/elasticities_census.R"); t <- e$attach_elasticities(.de_table(), e$import_shares(.de_flows()))[, `:=`(tier = c(1L, 1L, 3L, 1L, 1L), convergence = c(0L, 0L, -1L, 0L, 0L), trim_reason = NA_character_, opt_tariff = c(1, 1, 2, 3, 3), sigma_used_for_gamma = 3.5, obj_value = c(7, NA, 8, 9, 9), empty = NA_real_)]
+  t <- rbind(t, data.table::copy(t)[1][, `:=`(exporter = "3", trim_reason = "gamma_hi", gamma = 99, supply_elasticity = 1 / 99, sigma_used_for_gamma = 9)]); t[exporter == "3", `:=`(good = "8703", import_share = 0, demand_elasticity = 5, substitution_elasticity = 5, sigma = 5, total_trade = 0, sigma_stage1 = 7)]; x <- e$elasticities_census(t, c(e$MAIN_COLUMNS, "empty"))
+  expect_equal(c(x$n_rows, x$n_supply), c(6, 5)); expect_equal(x$rows$demand_p90, stats::quantile(c(t$demand_elasticity[1:5], 5), 0.9, names = FALSE)); expect_identical(unlist(x$levels[c("sigma_used_for_gamma", "trim_reason", "sigma_stage1")]), c(sigma_used_for_gamma = "table", trim_reason = "none", sigma_stage1 = "table"))          # (patch 0196) a flagged row counts on the demand side, not on the supply side
+  y <- e$elasticities_census(data.table::copy(t)[exporter == "3", total_trade := 1e6], c(e$MAIN_COLUMNS, "empty"))$trade; expect_equal(c(y$substitution_p50, y$supply_p50), c(5, 2))          # nor by its trade
+  L <- e$ec_md(x, list(label = "v0", stage2b = "t.rds", stage2b_sha256 = strrep("a", 64), git_rev = "x", timestamp = "t")); expect_true(any(grepl("leaves out the 1 rows whose `gamma` the trim flagged", L, fixed = TRUE))); t <- t[-6][, sigma_stage1 := NULL]; x <- e$elasticities_census(t, c(e$MAIN_COLUMNS, "empty"))
   expect_equal(c(x$n_rows, x$products, x$markets, x$products_several_sigma, x$rebuilt_max_diff), c(5, 2, 3, 0, 0)); expect_equal(x$rows$demand_p50, 2); expect_equal(x$rows$share_p50, 0.5); expect_equal(x$rows$gap_p50, 1 / 3); expect_equal(x$rows$substitution_p50, 3)
   expect_equal(c(x$rows$supply_p50, x$rows$supply_mean, x$rows$supply_of_mean_gamma, x$rows$supply_estimated_p50), c(1.25, mean(c(2, 4, 0.5, 1, 1.25)), 1 / mean(c(0.5, 0.25, 2, 1, 0.8)), median(c(2, 4, 1, 1.25))))
   expect_equal(x$trade$demand_p50, 2); expect_equal(x$trade$substitution_p50, 3); expect_equal(x$trade$supply_p50, 2); expect_equal(c(x$large$rows, x$large$share_trade), c(3, 106 / 158)); expect_equal(x$market$covered_p50, 1)
   l <- log(c(2, 2.5, 1, 2, 4)); g <- c(1, 1, 1, 2, 2); expect_equal(x$within, sum((l - ave(l, g))^2) / sum((l - mean(l))^2))
   expect_equal(unlist(x$levels[c("sigma", "substitution_elasticity", "demand_elasticity", "supply_elasticity", "import_share", "opt_tariff", "sigma_used_for_gamma", "obj_value", "empty", "trim_reason", "gamma")]), c(sigma = "product", substitution_elasticity = "product", demand_elasticity = "row", supply_elasticity = "row", import_share = "row", opt_tariff = "market", sigma_used_for_gamma = "table", obj_value = "market", empty = "none", trim_reason = "none", gamma = "row"))
   L <- e$ec_md(x, list(label = "v0", stage2b = "t.rds", stage2b_sha256 = strrep("a", 64), git_rev = "x", timestamp = "t")); expect_true(any(grepl("importer x product: `tier`, `convergence`, `opt_tariff`, `obj_value`;", L, fixed = TRUE))); expect_true(any(startsWith(L, "| `supply_elasticity`, what an importer faces | 0.70 | 1.25 | 3.20 | 2.00 |")))
-  expect_error(e$elasticities_census(t[, !"import_share"]), "missing columns: import_share")
+  expect_error(e$elasticities_census(t[, !"import_share"], e$MAIN_COLUMNS), "missing columns: import_share")
 })
 
 test_that("the names keep the measures apart, in the main table and in the product table", {
+  k <- names(.de_card_rows(1)); expect_setequal(k[endsWith(k, "_elasticity")], c("substitution_elasticity", "demand_elasticity")); expect_false(any(grepl("gamma|supply|tariff", k)))          # patch 0196
   k <- names(.de_card_rows()); expect_setequal(k[endsWith(k, "_elasticity")], c("substitution_elasticity", "demand_elasticity", "supply_elasticity"))
   expect_setequal(k[grepl("sigma", k) & grepl("gamma", k)], c("sigma_used_for_gamma", "dgamma_dsigma")); expect_false(any(c("sigma_gamma", "gamma_sigma") %in% k))
   e <- .de_u("analysis/product_summary.R"); t <- .de_table()[, `:=`(tier = 1L, convergence = 0L, avg_trade = total_trade, opt_tariff = 0.4, opt_tariff_total = 0.5, sigma_source = "updated_product", trim_reason = NA_character_)]
@@ -112,19 +116,21 @@ test_that("the names keep the measures apart, in the main table and in the produ
 
 test_that("README and card say which number varies by what, in the same words, and describe every column", {
   readme <- .de_rd("README.md"); card <- .de_rd("docs", "hf_dataset_card.md")
-  tab <- function(x) { L <- strsplit(x, "\n", fixed = TRUE)[[1]]; i <- which(L == "| Measure | Column | One value per | What it says |"); expect_length(i, 1L); L[i + 2:5] }
+  tab <- function(x) { L <- strsplit(x, "\n", fixed = TRUE)[[1]]; i <- which(L == "| Measure | Column | One value per | What it says |"); expect_length(i, 1L); L[i + 2:4] }
   expect_identical(tab(readme), tab(card))          # the card's numbers are typed, the README's come from results/*.json
-  lev <- vapply(strsplit(tab(readme), " | ", fixed = TRUE), function(v) paste(v[2], v[3]), ""); expect_identical(lev, c("`substitution_elasticity` **product**", "`demand_elasticity` **importer \u00d7 exporter \u00d7 product**", "`supply_elasticity` **importer \u00d7 exporter \u00d7 product**", "`opt_tariff` **importer \u00d7 product**"))
-  rule <- function(x) { i <- regexpr("**Who faces what.**", x, fixed = TRUE)[1]; expect_gt(i, 0L); substr(x, i, i + regexpr("\nFor one importer and one exporter", substring(x, i), fixed = TRUE)[1]) }; expect_identical(rule(readme), rule(card)); for (k in c("**How the columns are named.**", "`gamma` is the *inverse* supply elasticity: by how many percent this exporter's", "That is an assumption, not an estimate", "the importer faces\nit, the exporter does not.", "1 / `opt_tariff` can be read as that supply", "production, and exports redirected to third markets (trade deflection), are not.")) expect_match(rule(card), k, fixed = TRUE)
+  lev <- vapply(strsplit(tab(readme), " | ", fixed = TRUE), function(v) paste(v[2], v[3]), ""); expect_identical(lev, c("`substitution_elasticity` **product**", "`demand_elasticity` **importer \u00d7 exporter \u00d7 product**", "`import_share` **importer \u00d7 exporter \u00d7 product**"))          # patch 0196: the supply side has left the main table
+  rule <- function(x) { i <- regexpr("**Who faces what.**", x, fixed = TRUE)[1]; expect_gt(i, 0L); substr(x, i, i + regexpr("\nFor one importer and one exporter", substring(x, i), fixed = TRUE)[1]) }; expect_identical(rule(readme), rule(card)); for (k in c("**How the columns are named.**", "`gamma`, in the supply file, is the *inverse* supply elasticity: by how many percent\n  this exporter's price rises", "That is an assumption, not an estimate", "the importer faces\nit, the exporter does not.", "*Supply* is what can give an importer market power.", "production, and exports redirected to third markets (trade deflection), are not.")) expect_match(rule(card), k, fixed = TRUE)
   at <- function(x, s) regexpr(s, x, fixed = TRUE)[1]
-  expect_true(at(readme, "## What each number is, and what it varies by") < at(readme, "## Overview")); expect_true(all(diff(c(at(card, "# Trade Elasticities --"), at(card, "## What each number is, and what it varies by"), at(card, "## The columns of the main table"), at(card, "## What's here"), at(card, "## Notes and corrections"), at(card, "## Releases"))) > 0))
+  expect_true(at(readme, "## What each number is, and what it varies by") < at(readme, "## Overview")); expect_true(all(diff(c(at(card, "# Trade Elasticities --"), at(card, "## What each number is, and what it varies by"), at(card, "## The columns of the main table"), at(card, "## The columns of the supply file"), at(card, "## What's here"), at(card, "## Notes and corrections"), at(card, "## Releases"))) > 0))
   expect_false(grepl("[Hh]eterogeneous import-demand", paste(readme, card)))
-  expect_match(card, "**Two other tables have a `sigma` column, and it is not this one.**", fixed = TRUE)
-  rd <- strsplit(readme, "\n", fixed = TRUE)[[1]]; i <- which(rd == "| Column | Meaning |"); rows <- rd[(i + 2L):length(rd)]; rows <- rows[seq_len(which(!startsWith(rows, "|"))[1L] - 1L)]
+  expect_match(card, "**Two other tables have a `sigma` column, and it is not the main table's.**", fixed = TRUE)
+  rd <- strsplit(readme, "\n", fixed = TRUE)[[1]]; i <- which(rd == "| Column | Meaning |"); expect_length(i, 2L); rows <- unlist(lapply(i, function(j) { r <- rd[(j + 2L):length(rd)]; r[seq_len(which(!startsWith(r, "|"))[1L] - 1L)] }))
   in_readme <- unlist(regmatches(sub("^(\\| [^|]*\\|).*$", "\\1", rows), gregexpr("[a-z0-9_]+(?=`)", sub("^(\\| [^|]*\\|).*$", "\\1", rows), perl = TRUE))); in_card <- names(.de_card_rows()); expect_setequal(in_card, in_readme); expect_length(in_card, 33L); expect_false(anyDuplicated(in_card) > 0L)
   skip_if_not_installed("jsonlite"); b <- new.env(); for (x in parse(file.path(.de_root(), "scripts", "build_readme.R"), keep.source = FALSE)) if (is.call(x) && identical(x[[1]], as.name("<-")) && is.call(x[[3]]) && identical(x[[3]][[1]], as.name("function"))) eval(x, b)
   k <- jsonlite::fromJSON(file.path(.de_root(), "results", "known_truth_release.json"), simplifyVector = FALSE); v <- vapply(c("products_sigma_r", "products_gamma_r", "products_tariff_r", "within_good_gamma_r", "within_good_tariff_r", "within_r"), function(m) b$.r2(b$ktr_mean(k, m)), "")
-  expect_true(grepl(sprintf("%s, %s and %s. Between the importers of a product \u03b3 and `opt_tariff` do so at %s and %s, and between the exporters of a market \u03b3 at %s", v[1], v[2], v[3], v[4], v[5], v[6]), gsub("\\s+", " ", card), fixed = TRUE), info = paste(v, collapse = " "))
+  f <- jsonlite::fromJSON(file.path(.de_root(), "results", "known_truth_flat_supply.json"), simplifyVector = FALSE); h <- vapply(c("products_sigma_r", "products_gamma_r", "products_tariff_r"), function(m) b$.r2(b$.kf_mean(f, m)), "")          # patch 0196
+  for (s in c(sprintf("a product's \u03c3 correlates with the true one at %s, and at %s where supply is nearly flat", v[1], h[1]), sprintf("median \u03b3 and median `opt_tariff` do so at %s and %s, and at %s and %s where supply is nearly flat", v[2], v[3], h[2], h[3]), sprintf("Between the importers of a product \u03b3 and `opt_tariff` correlate with the truth at %s and %s, and between the exporters of a market \u03b3 at %s", v[4], v[5], v[6])))
+    expect_true(grepl(s, gsub("\\s+", " ", card), fixed = TRUE), info = s)
 })
 
 test_that("the README's sentences come from the record, and the documented levels are the table's", {

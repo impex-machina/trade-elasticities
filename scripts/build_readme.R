@@ -898,7 +898,7 @@ ktr_mean <- function(ktr, k, error = "baci", arm = "release") {
                                    .r2(ktr_mean(ktr, "products_sigma_r")), .r2(ktr_mean(ktr, "products_gamma_r")), .r2(ktr_mean(ktr, "products_tariff_r")), .r2(ktr_mean(ktr, "within_good_gamma_r")), .r2(ktr_mean(ktr, "within_good_tariff_r")), .r2(ktr_mean(ktr, "within_r")))
 release_truth_overview <- function(ktr) {
   if (is.null(ktr)) return("")
-  sprintf("\n\nChecked against known truth (`validation/known_truth_release.R`): on synthetic panels built to the estimator's own assumptions, with one-off errors in the quantities as BACI's show them, %s. Read the table at the product level; see Known limitations.", .ktr_core(ktr))
+  sprintf("\n\nChecked against known truth (`validation/known_truth_release.R`): on synthetic panels built to the estimator's own assumptions, with one-off errors in the quantities as BACI's show them, %s. On the supply side read products, not pairs; see Known limitations.", .ktr_core(ktr))
 }
 release_truth_support <- function(ktr, kf = NULL, prc = NULL) {
   if (is.null(ktr)) return("")
@@ -963,7 +963,14 @@ pick_price_response <- function(res = r) {
   p <- pick_latest("price_response_census", res); if (is.null(p)) return(NULL)
   p$vintage <- release_of_suffix(sub("^price_response_census_", "", p$key)); sha <- p$data$meta[["stage2b_sha256"]]
   p$fresh <- if (is.null(sha)) identical(p$vintage, release_tag) else identical(tolower(sha), shipped_sha256())
+  if (!p$fresh) p$fresh <- identical(split_from(res[["country_table_split"]]), p$vintage)   # patch 0196
   p
+}
+# (patch 0196) the release whose country table the shipped two files are, value for value (scripts/split_supply_side.R --from); NULL where the record
+# is missing, is not about the shipped files, or names none
+split_from <- function(z, sha = shipped_sha256()) if (!is.null(z) && identical(tolower(z$main$sha256), sha)) z$meta[["from"]]
+supply_file_origin <- function(z) {
+  f <- split_from(z); paste0("Through v0.16.1 these columns were in the main table", if (is.null(f)) "." else sprintf("; every value here is the one that %s had there.", f))
 }
 .sg <- function(v, d) sub("-", "\u2212", formatC(as.numeric(v), digits = d, format = "f"), fixed = TRUE)
 .prc_row <- function(p, part, lag = 3L, sample = "all", years = "all") {
@@ -983,8 +990,8 @@ pick_exporter_supply <- function(res = r) pick_latest("exporter_supply_census", 
 supply_level_text <- function(p, x = NULL) {
   if (is.null(p)) return(""); .prc_check(p); a <- .prc_row(p, "pairs"); k <- req(p$data, "factor")
   all <- if (is.null(x)) "" else { .exs_check(x); sprintf("Even a very large buyer can move an exporter's prices only a little: the exporter's price in one market rises by %s when it sells 1%% more in all because its other markets have grown. ", .prc_iv(.prc_row(x, "slopes"), 2L, "")) }
-  sprintf(paste0("**Do not use the levels of the supply side.** When a market buys 1%% more from an exporter because demand there has grown, the exporter's price there rises by %s, not by the %s%% that the published \u03b3 imply%s. To match, every \u03b3 would have to be multiplied by %s, or by %s at most. So `gamma` and the optimal tariffs are far too high and `supply_elasticity` is far too low. ",
-                 "%sThe demand side is not affected: \u03c3 and `demand_elasticity` can be used."),
+  sprintf(paste0("**The main table has no supply side, because prices do not bear out its level.** Soderbery's (2018) method also gives \u03b3, the inverse of the supply elasticity that an importer faces from an exporter, and an optimal tariff made from it. But when a market buys 1%% more from an exporter because demand there has grown, the exporter's price there rises by %s, not by the %s%% that the estimated \u03b3 imply%s. To match, every \u03b3 would have to be multiplied by %s, or by %s at most. ",
+                 "%sSo supply is close to perfectly elastic, as far as prices show, and the estimated \u03b3 and tariffs are far too high. They are in a file of their own, for comparison with papers that use the method. The demand side is not affected: \u03c3 and `demand_elasticity` can be used."),
           .prc_iv(a, 2L), .sg(a$implied, 2L), .prc_on(p), .sg(k$response, 2L), .sg(k$hi, 2L), all)
 }
 level_note <- function(p, way) if (is.null(p)) "" else { .prc_check(p); sprintf(" **Its level is far too %s: do not use it** (Known limitations).", way) }
@@ -996,8 +1003,8 @@ supply_level_bullet <- function(p, kf, x = NULL) {
   if (is.null(p)) return(""); .prc_check(p); a <- .prc_row(p, "pairs"); k <- req(p$data, "factor"); src <- sprintf("`docs/results/%s.md`", c(p$key, x$key))
   all <- if (is.null(x)) "" else { .exs_check(x); sprintf(" An exporter's total sales move its prices little, too: by %s for each 1%%. What raises all exporters' prices at once would not show", .prc_iv(.prc_row(x, "slopes"), 3L, "")) }
   t <- if (is.null(kf) || !.kf_sigma(kf)) "" else sprintf("The estimation cannot tell: where true supply is nearly flat it returns a median \u03b3 of %s all the same, though it gets \u03c3 right. ", .r2(.kf_mean(kf, "gamma")))
-  sprintf(paste0("- **The level of \u03b3 is far too high.** When a market buys 1%% more from an exporter because demand there has grown, the price there rises by %s over three years, not by the %s%% that the published \u03b3 imply%s. Over one year and five, in both halves of the period and for importers of any size the gap is as wide. To match, every \u03b3 would have to be multiplied by %s (%s to %s). ",
-                 "%sDo not use the levels of `gamma`, `supply_elasticity` and the tariffs, here or in the product table%s (%s; record \u00a714).\n"),
+  sprintf(paste0("- **The level of \u03b3 is far too high, so the main table has no supply side.** When a market buys 1%% more from an exporter because demand there has grown, the price there rises by %s over three years, not by the %s%% that the estimated \u03b3 imply%s. Over one year and five, in both halves of the period and for importers of any size the gap is as wide. To match, every \u03b3 would have to be multiplied by %s (%s to %s). ",
+                 "%sThe supply files are for comparison: do not use their levels%s (%s; record \u00a714).\n"),
           .prc_iv(a, 3L), .sg(a$implied, 2L), .prc_on(p), .k2(k$response), .k2(k$lo), .k2(k$hi), t, if (nzchar(all)) paste0(".", all) else "", paste(src, collapse = ", "))
 }
 .exs_group <- function(k) { n <- c(food = "agriculture and food", minerals = "minerals and fuels", chemicals = "chemicals and plastics", light = "leather, wood, paper, textiles and footwear", metals = "stone, glass and metals", machinery = "machinery, vehicles and instruments"); if (!k %in% names(n)) stop("README: no name for the group of products ", k, call. = FALSE); n[[k]] }
@@ -1016,7 +1023,7 @@ supply_level_record <- function(p, kf, x = NULL) {
   }
   sprintf(paste0("\n- **\u00a714. The level of \u03b3, against what prices show.** On Soderbery's supply curve an exporter's price in a market rises by \u03b3 / (1 + \u03b3) percent when it sells 1%% more there because demand has grown. `analysis/price_response_census.R` measures that without \u03c3 and without the estimator's assumption that demand and cost shocks are unrelated: a pair's price change against its change in sales, as far as the growth of the other exporters' sales in the market moves it, compared with the exporter's other markets and net of what the importer's year has in common. ",
                  "Over one, three and five years the response is %s; the published \u03b3 imply %s, %s and %s%%%s. In the other readings (halves of the period, years without a new HS edition, importers by size, flows above $1 million, products traded by weight, small shares, the growth of the whole market) it lies between %s%% and %s%%, and no upper end exceeds %s%%. By the rule fixed before the numbers the level is TOO HIGH: to give what prices show over three years every \u03b3 would have to be multiplied by %s (%s to %s).%s ",
-                 "When all of an exporter's markets together buy 1%% more, its average price rises by %s%s: %s of what the published \u03b3 would imply for its total sales, by the rule %s.%s The products' own slopes over three years come back in the other half of the period at a rank correlation of %s (%s) and go with the products' published \u03b3 at %s (`docs/results/%s.md`; `docs/methodology/stage2_country.md`, \"The level of \u03b3, seen from outside\"; the rules: `docs/next_session_queue.md`, (g))."),
+                 "When all of an exporter's markets together buy 1%% more, its average price rises by %s%s: %s of what the published \u03b3 would imply for its total sales, by the rule %s.%s Since v0.17.0 the main table and the product table therefore have no supply side; it is in two files of its own, for comparison. The products' own slopes over three years come back in the other half of the period at a rank correlation of %s (%s) and go with the products' published \u03b3 at %s (`docs/results/%s.md`; `docs/methodology/stage2_country.md`, \"The level of \u03b3, seen from outside\"; the rules: `docs/next_session_queue.md`, (g))."),
           three(a, 3L, "95% interval "), .sg(a[[1L]]$implied, 2L), .sg(a[[2L]]$implied, 2L), .sg(a[[3L]]$implied, 2L), .prc_on(p), .sg(min(v(o, "response")), 3L), .sg(max(v(o, "response")), 3L), .sg(max(v(o, "hi")), 3L), .k2(k$response), .k2(k$lo), .k2(k$hi), t,
           three(b, 3L, ""), if (all(v(p$data$together, "lo") > 0)) ", above zero in every reading" else "", .pc0(as.numeric(b[[2L]]$response) / as.numeric(b[[2L]]$implied)), req(p$data$reading, "together"), all, co(q, "halves"), req(p$data$reading, "products"), co(q, "with_published"), p$key)
 }
@@ -1097,7 +1104,7 @@ sigma_source_text <- function(s2b) {
 }
 imputed_sentence <- function(s2b) {
   z <- req(s2b, "imputed")
-  sprintf("The rows set to the prior are %s of the published ones and %s of their trade.", format_pct(req(z, "n_rows"), req(z, "denominator")), format_prop_pct(as.numeric(req(z, "trade_share"))))
+  sprintf("The rows set to the prior are %s of those without a `trim_reason` and have %s of their trade.", format_pct(req(z, "n_rows"), req(z, "denominator")), format_prop_pct(as.numeric(req(z, "trade_share"))))
 }
 tariff_total_sentence <- function(s2b) {
   z <- s2b[["tariff_cells"]]; if (is.null(z)) return("")
@@ -1121,14 +1128,15 @@ product_table_text <- function(ps, pw, spc, s2b) {
   sp <- function(x, k) .r2(as.numeric(req(req(x, k), "spearman"))); pc <- function(v) sprintf("%.0f%%", 100 * (exp(as.numeric(v)) - 1)); ind <- ""
   if (!is.null(pw)) {
     r <- req(pw, "reproducibility"); g <- req(r, "gamma_median"); o <- req(r, "opt_tariff_median")
-    ind <- sprintf(" Estimated independently on 1995\u20132009 and on 2010\u20132024 (each period's own Stages 1, 2a and 2b, the same %d products) product medians correlate at %s for \u03b3 and %s for `opt_tariff`%s: \"%s\" by the rule fixed in patch 0130 (`docs/results/product_window_census.md`). Between those periods a product's median \u03b3 differs by a median of %s (%s at the 90th percentile) and its median `opt_tariff` by %s (%s). Part of that is change over time, but it is the scale of uncertainty to read the table's values with: its ranking of products is better supported than its levels, and those of \u03b3 and the tariffs are far too high (Known limitations, also for \u03c3).",
+    ind <- sprintf(" Estimated independently on 1995\u20132009 and on 2010\u20132024 (each period's own Stages 1, 2a and 2b, the same %d products) product medians correlate at %s for \u03b3 and %s for `opt_tariff`%s: \"%s\" by the rule fixed in patch 0130 (`docs/results/product_window_census.md`). Between those periods a product's median \u03b3 differs by a median of %s (%s at the 90th percentile) and its median `opt_tariff` by %s (%s). Part of that is change over time, but it is the scale of uncertainty to read the values with: the ranking of products is better supported than the levels, and those are far too high (Known limitations, also for \u03c3).",
                    as.integer(req(g, "products")), sp(r, "gamma_median"), sp(r, "opt_tariff_median"), if (is.null(spc)) "" else sprintf(", and the products' \u03c3 at %s", .r2(as.numeric(spc$data$reproduce$spearman))), req(pw, "reading"),
                    pc(g$gap_median), pc(g$gap_p90), pc(o$gap_median), pc(o$gap_p90))
   }
   sprintf(paste0("\n\n### The product-level table\n\n",
-                 "`data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv` has one row per HS4 product (%s), built from the table above by `analysis/product_summary.R`: `substitution_elasticity` (the product's \u03c3, also in `sigma_median`), `sigma_cells` and `sigma_weight` (how many importers it rests on, and the weight of their value against the common level), ",
-                 "`gamma_median` (the median \u03b3 over directly estimated rows) and `supply_elasticity_median` (1 / that), `opt_tariff_median` and `opt_tariff_total_median` (the medians over the product's cells), and the counts `n_cells`, `n_rows`, `n_rows_estimated` and `trade` (the sum of `avg_trade`). It has no demand elasticity, because that depends on the exporter's share of the market. It is the level the estimates support (Known limitations).%s ",
-                 "Read `good` as character. The table carries no intervals: resampling its importers would leave the product prior, a product's main source of uncertainty, untouched and give far too narrow ones."),
+                 "`data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv` has one row per HS4 product (%s), built from the main table by `analysis/product_summary.R`: `substitution_elasticity` (the product's \u03c3, also in `sigma_median`), `sigma_cells` and `sigma_weight` (how many importers it rests on, and the weight of their value against the common level), and the counts `n_cells` (importers), `n_rows` and `trade` (the sum of `avg_trade`) over every row of the main table. ",
+                 "It has no demand elasticity, because that depends on the exporter's share of the market. The product is the level the estimates support (Known limitations). Read `good` as character.\n\n",
+                 "Its supply side is in `product/\u2026_product_supply_for_comparison.csv`, over the rows without a `trim_reason`: `gamma_median` (the median \u03b3 over directly estimated rows, `n_rows_estimated` of them) and `supply_elasticity_median` (1 / that), `opt_tariff_median` and `opt_tariff_total_median` (the medians over the product's cells).%s ",
+                 "Neither table carries intervals: for \u03b3, resampling a product's importers would leave its prior, the main source of uncertainty, untouched and give far too narrow ones."),
           format_int(as.integer(req(req(ps, "meta"), "products"))), ind)
 }
 # the long record: section 3's order, section 4's reliability and recovery, section 13
@@ -1230,6 +1238,7 @@ render_env$trim_cells_text <- trim_cells_text; render_env$shrink_wt_text <- shri
 render_env$gamma_level_text <- gamma_level_text; render_env$gamma_level_record <- gamma_level_record   # patch 0189
 for (.f in c("supply_level_text", "level_note", "supply_level_bullet", "supply_level_record")) assign(.f, get(.f), envir = render_env)   # patch 0193
 render_env$PRC <- pick_price_response()                                 # patch 0193: how much prices rise with demand; NULL until committed
+render_env$SPLIT <- r[["country_table_split"]]; render_env$supply_file_origin <- supply_file_origin   # patch 0196: NULL until the first release in two files
 render_env$EXS <- pick_exporter_supply()                                # patch 0195: the same for all that an exporter sells; NULL until committed
 render_env$KFLAT <- r[["known_truth_flat_supply"]]                      # patch 0193: what the released configuration makes of flat supply
 render_env$ELC <- pick_census_opt("elasticities_census")                # patch 0188: the elasticities under plain names; NULL until committed

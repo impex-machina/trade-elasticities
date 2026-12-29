@@ -73,7 +73,7 @@ test_that("the README's Known limitations are the short form and point to the re
   expect_lt(words, 1400L)                                  # the long form ran to ~2,900 words through patch 0142
   txt <- paste(sec, collapse = "\n")
   expect_true(grepl("[`docs/known_limitations_record.md`](docs/known_limitations_record.md)", txt, fixed = TRUE))
-  expect_true(grepl("Read the product-level table and the structural ratios as the result", txt, fixed = TRUE))
+  expect_true(grepl("Read \u03c3 by product as the result.", txt, fixed = TRUE))          # patch 0196: the supply side is in a file of its own
   for (phrase in c("\u03c3 is one number per product", "read `gamma_se` as a lower bound", "(record \u00a7"))
     expect_true(grepl(phrase, txt, fixed = TRUE), info = phrase)
   expect_false(grepl("{{", txt, fixed = TRUE))

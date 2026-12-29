@@ -29,7 +29,7 @@
 #      the v0.11.0 re-estimation and is reported, not required to match.
 #
 # Usage (repo root):
-#   Rscript scripts/refresh_table_censuses.R [--fallback-csv PATH] [--only a,b] [--dry-run] [--re-estimated]
+#   Rscript scripts/refresh_table_censuses.R [--fallback-csv PATH] [--only a,b] [--redefined a,b] [--dry-run] [--re-estimated]
 #     --re-estimated       (patch 0167) the release re-estimated the tables: every census
 #                          is expected to move, so a moved census is reported, not a stop
 #                          (exit 0); the new census files are the release's records
@@ -38,6 +38,8 @@
 #                          skipped and stays dated. "none" (patch 0182): the run's last
 #                          pass wrote no such table, because no cell needed the restart
 #     --only a,b           run only these censuses (names as in census_plan())
+#     --redefined a,b      (patch 0196) censuses whose definition this release changed: compared
+#                          and reported, not required to match
 #     --dry-run            check the tables and print the plan; run nothing
 # Exit status: 0 every census ran and every `same` census reproduced its
 # predecessor; 1 a table is missing or differs from the manifest, an argument is
@@ -92,7 +94,12 @@ shipped_tables <- function(manifest) {
     if (length(i) != 1L) stop(sprintf("manifest: expected one %s table, found %d", k, length(i)), call. = FALSE)
     list(path = manifest$local_path[i], sha256 = tolower(manifest$sha256[i]), url = manifest$hf_url[i])
   })
-  stats::setNames(out, names(pats))
+  out <- stats::setNames(out, names(pats))
+  # (patch 0196) since v0.17.0 the country table's supply side is a file of its own, which the censuses read with it
+  i <- grep("^data/derived/stage2b/.*_supply_for_comparison\\.rds$", manifest$local_path)
+  if (length(i) > 1L) stop("manifest: more than one supply file", call. = FALSE)
+  if (length(i)) out$supply <- list(path = manifest$local_path[i], sha256 = tolower(manifest$sha256[i]), url = manifest$hf_url[i])
+  out
 }
 
 sha256_file <- function(p) {
@@ -206,16 +213,16 @@ census_plan <- function(sfx, tabs, fallback_csv = "") {
 }
 
 parse_refresh_args <- function(args) {
-  opt <- list(fallback_csv = "", only = character(0), dry_run = FALSE, re_estimated = FALSE)
+  opt <- list(fallback_csv = "", only = character(0), redefined = character(0), dry_run = FALSE, re_estimated = FALSE)
   i <- 1L
   while (i <= length(args)) {
     a <- args[i]
     if (identical(a, "--dry-run")) { opt$dry_run <- TRUE; i <- i + 1L; next }
     if (identical(a, "--re-estimated")) { opt$re_estimated <- TRUE; i <- i + 1L; next }   # patch 0167
-    if (a %in% c("--fallback-csv", "--only")) {
+    if (a %in% c("--fallback-csv", "--only", "--redefined")) {
       if (i == length(args) || startsWith(args[i + 1L], "--")) stop(a, " needs a value", call. = FALSE)
       v <- args[i + 1L]
-      if (identical(a, "--fallback-csv")) opt$fallback_csv <- v else opt$only <- strsplit(v, ",", fixed = TRUE)[[1]]
+      if (identical(a, "--fallback-csv")) opt$fallback_csv <- v else opt[[sub("^--", "", a)]] <- strsplit(v, ",", fixed = TRUE)[[1]]
       i <- i + 2L; next
     }
     stop("unknown argument: ", a, call. = FALSE)
@@ -246,15 +253,18 @@ main <- function(args = commandArgs(trailingOnly = TRUE)) {
     cat("Fetch the shipped files with: Rscript scripts/download_outputs.R   (add --force to replace a copy that differs)\n")
     quit(status = 1L)
   }
-  cat("  all three match the manifest's sha256\n\n")
+  cat("  all of them match the manifest's sha256\n\n")
   plan <- census_plan(sfx, tabs, opt$fallback_csv)
   if (opt$re_estimated) {   # patch 0167: a re-estimated release; every census may move
     plan <- lapply(plan, function(p) { p$expect <- "changed"; p })
     cat("Re-estimated release: each census is compared with its predecessor and reported; none is required to match.\n\n")
   }
+  for (k in c("only", "redefined")) {
+    unknown <- setdiff(opt[[k]], vapply(plan, `[[`, "", "name"))
+    if (length(unknown)) stop("--", k, ": unknown census name(s): ", paste(unknown, collapse = ", "), call. = FALSE)
+  }
+  plan <- lapply(plan, function(p) { if (p$name %in% opt$redefined) p$expect <- "changed"; p })   # patch 0196
   if (length(opt$only)) {
-    unknown <- setdiff(opt$only, vapply(plan, `[[`, "", "name"))
-    if (length(unknown)) stop("--only: unknown census name(s): ", paste(unknown, collapse = ", "), call. = FALSE)
     plan <- Filter(function(p) p$name %in% opt$only, plan)
   }
   dir.create("results", showWarnings = FALSE); dir.create(file.path("docs", "results"), showWarnings = FALSE, recursive = TRUE)

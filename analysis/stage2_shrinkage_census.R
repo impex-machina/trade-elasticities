@@ -214,7 +214,8 @@ if (sys.nframe() == 0L && !exists("SHRINKAGE_CENSUS_NO_MAIN")) {
   out_md   <- get_arg("--md",  "docs/results/stage2_shrinkage_census.md")
   swd      <- get_arg("--shrink-wt-def", "half")      # patch 0112: the shipped (sandwich-SE) form
   for (p in c(s2b_path, s2a_path)) if (!file.exists(p)) stop("input not found: ", p)
-  cat("reading", s2b_path, "\n"); s2b <- readRDS(s2b_path); if ("trim_reason" %in% names(s2b)) { s2b <- data.table::as.data.table(s2b); s2b <- s2b[is.na(trim_reason)] }   # patch 0102
+  source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])), "..", "R", "country_table.R"))   # patch 0196: beside this script, wherever it is run from
+  cat("reading", s2b_path, "\n"); s2b <- read_country_table(s2b_path); if ("trim_reason" %in% names(s2b)) { s2b <- data.table::as.data.table(s2b); s2b <- s2b[is.na(trim_reason)] }   # patch 0102
   cat("reading", s2a_path, "\n"); s2a <- readRDS(s2a_path); if ("trim_reason" %in% names(s2a)) { s2a <- data.table::as.data.table(s2a); s2a <- s2a[is.na(trim_reason)] }   # patch 0102
   res <- shrinkage_census(s2b, s2a, shrink_wt_def = swd)
   res$meta$stage2b <- s2b_path; res$meta$stage2a <- s2a_path; res$meta$shrink_wt_def <- swd

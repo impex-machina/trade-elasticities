@@ -13,9 +13,9 @@
 > describe the May-2026 legacy run (8.13M rows, 20 columns, 60.7% `ok`,
 > fallback σ 2.91) and are kept as its record. The shipped table's numbers
 > are the README's, regenerated from `results/*.json` at every release; the
-> schema is the README's column table (33 columns since v0.16.1), and which
-> number varies by product, by importer and by exporter is the table the README
-> opens with. The dated
+> schema is the README's column tables (33 columns since v0.16.1, in two files
+> since v0.17.0), and which number varies by product, by importer and by exporter
+> is the table the README opens with. The dated
 > sections from "## Log-ridge domain" onward are the methodology record of
 > the releases from v0.7.4 on. From patch 0109 a census the README quotes is
 > checked against the shipped table's sha256 (`pick_census()` in
@@ -462,7 +462,8 @@ V; through v0.8.3 the pipeline used the (region(V), good) median from Stage
 2a as a proxy (and a single global default at Stage 2a). The structural
 DGP harness passes the true γ_V, so it cannot see the proxy.
 `--stage2-gamma-v-source table` with `--stage2-gamma-v-table PATH` takes
-γ_jV from a previous Stage-2b country table where (V, j, good) is a
+γ_jV from a previous Stage-2b country table (a run's own: the published main
+table has no γ since v0.17.0) where (V, j, good) is a
 directly estimated, converged row, and falls back to the regional median
 (then the default) where it is absent; the run meta and the log report how
 many export rows resolved each way. `regional` (default) reproduces every
@@ -2226,6 +2227,8 @@ The model's two parameters do not say by themselves what an importer and an expo
 | `demand_elasticity` | what exporter V faces in importer I's market | σ − (σ − 1) s_V | importer × exporter × product |
 | `supply_elasticity` | what importer I faces from exporter V | 1 / γ | importer × exporter × product |
 
+**Two files since v0.17.0** (patch 0196). The first two are in the main table, `<prefix>_fixed_sigma`. The third is in the supply file, `<prefix>_supply_for_comparison`, with γ, the optimal tariffs and what belongs to them, because prices put its level far lower than the estimates ("The level of γ, seen from outside", below). Both files have the same rows in the same order. A run still writes one table: `scripts/split_supply_side.R` makes the two out of it and checks that together they are that table, value for value, and `read_country_table()` (`R/country_table.R`), through which the analysis scripts read, puts them together again. The rows that the tail trim flags (`trim_reason`) are flagged for their γ alone, so the label is in the supply file, and every row of the main table counts. Through v0.16.1 the rule to leave them out held for the demand side as well, where it took out the largest supplier in 4.5% of the markets with an estimate.
+
 Demand is the importer's own behavior: the exporter faces it, the importer does not. Supply is the exporter's own behavior: the importer faces it, the exporter does not. (Section 3 of the paper says that an exporter "faces the same demand and supply elasticities in market I"; there it means that the two parameters of a market are the same from either side.)
 
 **Demand** (Soderbery 2018, Eqs. (1) and (2)). Importer I spends a fixed amount E on its imports of the product and spreads it over the exporters V with one elasticity of substitution σ. V's price p_V, its quantity x_V, its taste parameter b_V and the price index P then satisfy
@@ -2252,7 +2255,7 @@ Medians carry over from γ to its inverse, averages do not: the mean of 1 / γ l
 
 **The names.** A name that ends in `_elasticity` is a result. `sigma` and `gamma` are the model's parameters, kept for its equations and for code written for earlier releases. A name that begins with `sigma_` or `gamma_` is an ingredient or a diagnostic. v0.16.0 called the common σ of the γ passes `sigma_gamma`, which reads like a mixture of the two; it is `sigma_used_for_gamma` since v0.16.1.
 
-**In the code.** `import_shares()` and `attach_elasticities()` in `R/utils_general.R`. `scripts/run_estimation.R` adds the columns to its table; `apply_sigma_track()`, which sets the products' σ at the end of a run or in a finished table, recomputes them; `scripts/add_elasticities.R` added them to v0.16.0's table, which was not estimated again; it takes the years from the summary of the table's run. `analysis/elasticities_census.R` records on each release how the three behave in the table and at which level each of its columns varies (`docs/results/elasticities_census_v0161.md` is the first).
+**In the code.** `R/country_table.R` says which column is in which file. `import_shares()` and `attach_elasticities()` in `R/utils_general.R`. `scripts/run_estimation.R` adds the columns to its table; `apply_sigma_track()`, which sets the products' σ at the end of a run or in a finished table, recomputes them; `scripts/add_elasticities.R` added them to v0.16.0's table, which was not estimated again; it takes the years from the summary of the table's run. `analysis/elasticities_census.R` records on each release how the three behave in the table and at which level each of its columns varies (`docs/results/elasticities_census_v0161.md` is the first).
 
 ## γ from one regression: a trial, not adopted (patch 0190, `R/direct_supply.R`)
 
@@ -2357,7 +2360,7 @@ SELECT median(tariff) FROM (
 
 **σ comes out right all the same** (`validation/known_truth_flat_supply.R`, `docs/results/known_truth_flat_supply.md`). On panels with nearly flat supply, whose γ the released configuration puts at 0.52 in place of 0.04, the products' σ correlates with the true one at 0.97 and is off by 0.12 in ln(σ − 1) at the median product (two panels not read when the rule was fixed; shocks correlated at 0.4). The products' order by γ and by `opt_tariff` suffers: over three panels they correlate with the truth at 0.26 and 0.38, against 0.56 and 0.77 where supply is steep.
 
-**Until a release changes them**, the levels of `gamma`, `supply_elasticity` and the tariffs should not be used. What becomes of the supply side is open question 4 of `docs/next_session_queue.md`.
+**What the release does with it.** Since v0.17.0 the main table and the product table have no supply side. γ, `supply_elasticity` and the tariffs are in files of their own, for comparison with papers that use the method, with the values they had: their levels should not be used. The other way that was left, every γ times 0.01, would have kept the table's shape, but the factor's interval runs from 0 to 0.032, so the numbers would have looked more exact than they are (`docs/next_session_queue.md`, (i)).
 
 ## One supply curve per exporter (patches 0194 and 0195, `R/exporter_supply.R`)
 
@@ -2458,4 +2461,4 @@ Two more findings speak against building on it. The formula needs a buyer to cou
 
 **What none of these readings shows** is a rise in the prices of all exporters of a product at once, as when the whole world buys more of it and what they all need becomes scarce. Each compares exporters, or an exporter's markets, with one another. The published γ would not show it either, since the estimator, too, works on differences from a reference exporter and a reference importer.
 
-So this way is closed. What is left is open question 4 of `docs/next_session_queue.md`.
+So this way is closed, and since v0.17.0 the main table has no supply side ("The elasticities by pair", above).

@@ -56,7 +56,9 @@ save_table <- function(x, name) {
 # Pillar 1 (empirical core). Loaded once; pillar-1 scripts read these objects.
 stage1 <- readRDS(file.path(
   DERIVED_S1, "baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds"))
-stage2b <- readRDS(file.path(
+# (patch 0196) since v0.17.0 the country table is published in two files, the main table and its supply side; here they are one again
+source(file.path("R", "country_table.R"))
+stage2b <- read_country_table(file.path(
   DERIVED_S2B, "baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds"))
 
 # (patch 0093) a table produced under --stage2-trim-action flag carries its

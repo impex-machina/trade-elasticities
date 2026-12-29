@@ -100,7 +100,7 @@ test_that("verify_tables() and the argument parser", {
   expect_match(e$verify_tables(tabs), "^stage2a: .* the manifest pins 000000000000")
   tabs$stage2b$path <- file.path(d, "gone.rds")
   expect_length(e$verify_tables(tabs), 2L)
-  expect_identical(e$parse_refresh_args(character(0)), list(fallback_csv = "", only = character(0), dry_run = FALSE, re_estimated = FALSE))   # re_estimated: patch 0167
+  expect_identical(e$parse_refresh_args(character(0)), list(fallback_csv = "", only = character(0), redefined = character(0), dry_run = FALSE, re_estimated = FALSE))   # re_estimated: patch 0167; redefined: 0196
   o <- e$parse_refresh_args(c("--only", "a,b", "--dry-run", "--fallback-csv", "C:\\x\\f.csv"))
   expect_identical(o$only, c("a", "b")); expect_true(o$dry_run); expect_identical(o$fallback_csv, "C:\\x\\f.csv")
   expect_error(e$parse_refresh_args("--frob"), "unknown argument")
@@ -153,7 +153,7 @@ test_that("a dry run in a scratch repo prints the plan, and a table that differs
   st <- attr(out, "status"); txt <- paste(out, collapse = "\n")
   expect_true(is.null(st) || st == 0L, info = txt)
   expect_match(txt, "Release v0.11.3 (census suffix v0113)", fixed = TRUE)
-  expect_match(txt, "all three match the manifest's sha256", fixed = TRUE)
+  expect_match(txt, "all of them match the manifest's sha256", fixed = TRUE)
   expect_match(txt, "results/stage2_shrinkage_census_v0113.json", fixed = TRUE)
   expect_match(txt, "predecessor: results/stage2_shrinkage_census_v0110.json", fixed = TRUE)
   expect_match(txt, "SKIP stage2_fallback_census (--fallback-csv not found:", fixed = TRUE)

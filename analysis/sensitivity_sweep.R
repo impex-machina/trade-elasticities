@@ -25,7 +25,7 @@ if (!file.exists(f)) {
        "into data/derived/stage2b/.", call. = FALSE)
 }
 
-b2  <- readRDS(f); setDT(b2)
+source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])), "..", "R", "country_table.R")); b2 <- read_country_table(f)   # patch 0196
 if ("trim_reason" %in% names(b2)) b2 <- b2[is.na(trim_reason)]   # patch 0102: published rows
 eps <- 1e-6
 

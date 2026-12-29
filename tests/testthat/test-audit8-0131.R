@@ -14,7 +14,7 @@ test_that("README: the independent periods' level gap, from the census the READM
   pc <- function(v) sprintf("%.0f%%", 100 * (exp(as.numeric(v)) - 1)); readme <- generated_docs_text(.a31_root())   # patch 0143: README.md + the long-form record
   expect_match(readme, sprintf("a product's median \u03b3 differs by a median of %s (%s at the 90th percentile) and its median `opt_tariff` by %s (%s)",
                                pc(gr$gamma_median$gap_median), pc(gr$gamma_median$gap_p90), pc(gr$opt_tariff_median$gap_median), pc(gr$opt_tariff_median$gap_p90)), fixed = TRUE)
-  expect_match(readme, "its ranking of products is better supported than its levels", fixed = TRUE)
+  expect_match(readme, "the ranking of products is better supported than the levels", fixed = TRUE)
   expect_false(grepl("moves by a median 0.2%", readme, fixed = TRUE))
 })
 

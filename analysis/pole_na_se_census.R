@@ -86,8 +86,8 @@ if (sys.nframe() == 0L) {
   .this_dir <- tryCatch(dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1]))),
                         error = function(e) "analysis")
   .root <- normalizePath(file.path(.this_dir, ".."), mustWork = FALSE)
-  source(file.path(.root, "R", "utils_general.R")); source(file.path(.root, "R", "iteration_helpers.R"))
-  s1 <- readRDS(s1_path); s2b <- readRDS(s2b_path)
+  source(file.path(.root, "R", "utils_general.R")); source(file.path(.root, "R", "iteration_helpers.R")); source(file.path(.root, "R", "country_table.R"))
+  s1 <- readRDS(s1_path); s2b <- read_country_table(s2b_path)   # patch 0196
   res <- pole_na_se_census(s1, s2b, pole_c)
   cells <- res$cells; res$cells <- NULL
   out <- list(meta = list(stage1 = s1_path, stage1_sha256 = .sha256_file(s1_path), stage2b = s2b_path,

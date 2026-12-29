@@ -186,7 +186,7 @@ if (sys.nframe() == 0L) {
   md <- get_arg("--md", file.path(root, sprintf("docs/results/%s.md", rec))); js <- get_arg("--json", file.path(root, sprintf("results/%s.json", rec)))
   t0 <- Sys.time()
   utils::capture.output(source(file.path(root, "R", "feen94_het_baci.R")))
-  for (f in c("parse_cli.R", "build_config.R")) source(file.path(root, "R", f))
+  for (f in c("parse_cli.R", "build_config.R", "country_table.R")) source(file.path(root, "R", f))
   s <- new.env(); sys.source(file.path(root, "analysis/sigma_update_sensitivity_census.R"), envir = s)
   cfg <- build_config(parse_cli(c("--data", if (is.null(data_dir)) dirname(cache) else data_dir, "--out-dir", tempdir(), "--stage2-moment-window", "3"))); cfg$use_regions <- FALSE
   if (is.null(cache)) raw <- prepare_raw_data(cfg) else { cat("reading ", cache, "\n", sep = ""); raw <- as.data.table(readRDS(cache)) }
@@ -208,7 +208,7 @@ if (sys.nframe() == 0L) {
   }
   raw[, good := as.character(good)]
   if (length(unique(raw$year)) < 25L) stop(sprintf("the raw panel has %d years: a cache cut to a year window? Use a full-period one or --data alone", uniqueN(raw$year)))
-  tab <- as.data.table(readRDS(table_path)); for (k in c("importer", "exporter", "good", "ref_exporter")) set(tab, j = k, value = as.character(tab[[k]]))
+  tab <- read_country_table(table_path); for (k in c("importer", "exporter", "good", "ref_exporter")) set(tab, j = k, value = as.character(tab[[k]]))
   tab <- tab[good %in% unique(raw$good) & is.finite(gamma) & gamma > 0]; if ("trim_reason" %in% names(tab)) tab <- tab[is.na(trim_reason)]
   cat(sprintf("  published rows of these goods: %s\n", format(nrow(tab), big.mark = ",")))
   uve <- unit_value_error(raw); er <- unit_value_error_reading(uve, stats::median(unique(tab[, .(importer, good, sigma)])$sigma))

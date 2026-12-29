@@ -136,7 +136,7 @@ dst_run <- function(dir, years = NULL, goods = NULL, prefix = DST_PREFIX) {
   f <- file.path(dir, paste0(prefix, c("_fixed_sigma.rds", "_summary.rds"))); if (!all(file.exists(f))) stop("no finished run in ", dir, ": it has no ", paste(basename(f)[!file.exists(f)], collapse = " and no "))
   p <- readRDS(f[2])$provenance; has <- vapply(list(p$minyear, p$maxyear), function(y) if (length(y) == 1L && !is.na(y)) as.integer(y) else NA_integer_, 0L)
   if (!is.null(years) && !identical(has, as.integer(years))) stop(dir, " is a run of ", paste(has, collapse = "-"), ", not of ", paste(years, collapse = "-"))
-  t <- as.data.table(readRDS(f[1])); t[, good := as.character(good)]; if (is.function(goods)) goods <- goods(sort(unique(t$good))); if (!is.null(goods)) t <- t[good %in% goods]
+  t <- read_country_table(f[1]); t[, good := as.character(good)]; if (is.function(goods)) goods <- goods(sort(unique(t$good))); if (!is.null(goods)) t <- t[good %in% goods]
   t[, `:=`(importer = as.integer(importer), exporter = as.integer(exporter))]; sg <- unique(t[, .(good, sigma)]); if (anyDuplicated(sg$good)) stop(dir, ": more than one sigma in a product; the direct estimate takes one (runs since v0.16.0 have it)")
   list(dir = dir, table = t, rows = is_estimated_row(t$tier, t$convergence) & (if ("trim_reason" %in% names(t)) is.na(t$trim_reason) else TRUE), sigma = stats::setNames(sg$sigma, sg$good), years = has)
 }
@@ -222,7 +222,7 @@ if (sys.nframe() == 0L) {
   say <- function(...) cat(sprintf("[%4.1f min] ", as.numeric(difftime(Sys.time(), t0, units = "mins"))), ..., "\n", sep = "")
   dirs <- list(early = get_arg("--early"), late = get_arg("--late")); cache <- get_arg("--raw"); pub <- get_arg("--published", file.path(root, "data/derived/stage2b")); share <- as.numeric(get_arg("--share", "0.2")); seed <- as.integer(get_arg("--seed", "20261228"))
   if (is.null(dirs$early) || is.null(dirs$late) || is.null(cache)) stop("usage: Rscript analysis/direct_supply_trial.R --early DIR --late DIR --raw FILE [--published DIR] [--share 0.2] [--seed 20261228] [--json FILE] [--md FILE]")
-  json <- get_arg("--json", file.path(root, "results/direct_supply_trial.json")); md <- get_arg("--md", file.path(root, "docs/results/direct_supply_trial.md")); for (p in c("R/utils_general.R", "R/direct_supply.R", "analysis/product_summary.R")) sys.source(file.path(root, p), envir = globalenv())
+  json <- get_arg("--json", file.path(root, "results/direct_supply_trial.json")); md <- get_arg("--md", file.path(root, "docs/results/direct_supply_trial.md")); for (p in c("R/utils_general.R", "R/country_table.R", "R/direct_supply.R", "analysis/product_summary.R")) sys.source(file.path(root, p), envir = globalenv())
 
   k <- jsonlite::fromJSON(file.path(root, "results/known_truth_direct_supply.json"))$reading; if (!isTRUE(k$holds)) stop("step 1 of the rule does not hold (results/known_truth_direct_supply.json): this step is not run"); use <- names(Filter(isTRUE, as.list(k$check_works)))
   runs <- lapply(c(early = "early", late = "late"), function(p) dst_run(dirs[[p]], DST_YEARS[[p]])); if (!setequal(names(runs$early$sigma), names(runs$late$sigma))) stop("the two runs hold different products")
