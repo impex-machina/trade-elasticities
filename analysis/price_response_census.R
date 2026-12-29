@@ -93,6 +93,7 @@ PRC_LARGE <- 1000                                                            # t
 PRC_SIZES <- c(30L, 100L)                                                    # importers by size: the largest 30, the next 70, the others
 PRC_BY_WEIGHT <- c(1:40, 72:83)                                              # HS chapters whose trade is recorded by weight
 PRC_FIRST <- 5                                                               # the first stage's t a product must exceed
+PRC_IMPORTERS <- 10                                                          # and the importers its own slope has to rest on (patch 0193: with one, its standard error is 0 but for rounding)
 PRC_A <- c("all", "largest", "middle", "small", "large_flows", "small_shares")   # the samples of (a); those after the first at PRC_MAIN only
 PRC_B <- c(all = 0.10, below20 = 0.20, below5 = 0.05)                        # the samples of (b): exporters below this share of their markets; those after the first at PRC_MAIN only
 PRC_VARS <- c("z", "market", "p", "r", "i")                                  # growth of the others' sales, of the whole market; price; sales; the price the published gamma implies
@@ -169,7 +170,7 @@ prc_read <- function(A, B, lag, k = "z") {
 #' @return g, response, se, first (the first stage's t), n.
 prc_by_product <- function(s) {
   s <- s[, .(zp = sum(zp), zr = sum(zr), zz = sum(zz), n = sum(n)), by = .(g, imp)]; s[, `:=`(b = sum(zp) / sum(zr), f = sum(zr) / sum(zz), k = .N), by = g]
-  s[, .(response = b[1L], se = sqrt(sum((zp - b * zr)^2) * k[1L] / pmax(k[1L] - 1L, 1L)) / abs(sum(zr)), first = sum(zr) / sqrt(sum((zr - f * zz)^2)), n = sum(n)), by = g]
+  s[, .(response = b[1L], se = sqrt(sum((zp - b * zr)^2) * k[1L] / pmax(k[1L] - 1L, 1L)) / abs(sum(zr)), first = sum(zr) / sqrt(sum((zr - f * zz)^2)), n = sum(n), importers = k[1L]), by = g]
 }
 
 #' The mean and the true spread of slopes that each have an error (DerSimonian and Laird). @return mean, se, sd, real: the share of the spread
@@ -251,12 +252,13 @@ prc_apart <- function(o, inside, N, G, T, y0, chap) {
 #' @return products: by horizon, how many could be read, the median and the mean slope, the s.d. of the true ones and the share of the spread that is
 #'   real, the rank correlation between the halves and with the published gamma; by_product: the slopes at `main`.
 prc_products <- function(P, mid, goods, lags, main) {
-  own <- function(s) prc_by_product(s)[first > PRC_FIRST & is.finite(se) & se > 0]; by_product <- NULL
+  own <- function(s) prc_by_product(s)[importers >= PRC_IMPORTERS & first > PRC_FIRST & is.finite(se) & se > 0]; by_product <- NULL
   z <- lapply(lags, function(L) {
-    s <- P[lag == L]; a <- own(s); if (nrow(a) < 4L) return(NULL); h <- merge(own(s[half == 1L])[, .(g, early = response)], own(s[half == 2L])[, .(g, late = response)], by = "g"); sp <- prc_spread(a$response, a$se); r <- if (nrow(h) > 3L) prc_rank(h$early, h$late) else list(r = NA_real_, lo = NA_real_, hi = NA_real_); w <- prc_rank(a$response, mid[a$g])
+    s <- P[lag == L]; a <- own(s); if (nrow(a) < 4L) return(data.table(lag = L, products = nrow(a), of = length(goods))); h <- merge(own(s[half == 1L])[, .(g, early = response)], own(s[half == 2L])[, .(g, late = response)], by = "g"); sp <- prc_spread(a$response, a$se); r <- if (nrow(h) > 3L) prc_rank(h$early, h$late) else list(r = NA_real_, lo = NA_real_, hi = NA_real_); w <- prc_rank(a$response, mid[a$g])
     if (L == main) by_product <<- merge(a, h, by = "g", all.x = TRUE)[, .(good = goods[g], response, se, first, early, late, implied = mid[g])]
     data.table(lag = L, products = nrow(a), of = length(goods), median = stats::median(a$response), implied = stats::median(mid[a$g]), mean = sp$mean, mean_se = sp$se, sd = sp$sd, real = sp$real, halves = r$r, halves_lo = r$lo, halves_hi = r$hi, halves_products = nrow(h), with_published = w$r, with_published_lo = w$lo, with_published_hi = w$hi)
-  }); list(products = rbindlist(z), by_product = by_product)
+  }); z <- rbindlist(z, fill = TRUE); for (k in setdiff(c("median", "implied", "mean", "mean_se", "sd", "real", "halves", "halves_lo", "halves_hi", "halves_products", "with_published", "with_published_lo", "with_published_hi"), names(z))) set(z, j = k, value = NA_real_)
+  list(products = z, by_product = by_product)
 }
 
 #' The rule of docs/next_session_queue.md, (g). @param pairs,together,products of prc_measure().
@@ -273,15 +275,16 @@ PRC_LABEL_B <- c(all = "exporters below 10% of their markets", below20 = "below 
 PRC_YEARS <- c(all = "", early = ", changes within the first half", late = ", changes within the second half", no_new_hs = ", changes without a new HS edition")
 
 prc_md <- function(z, meta) {
-  f <- function(x, d = 2) formatC(x, digits = d, format = "f"); n <- function(x) format(x, big.mark = ",", trim = TRUE); g <- function(b) b / (1 - b); r <- z$reading; yr <- function(L) paste(L, ifelse(L > 1L, "years", "year"))
+  f <- function(x, d = 2) ifelse(is.finite(x), formatC(x, digits = d, format = "f"), "--"); n <- function(x) format(x, big.mark = ",", trim = TRUE); g <- function(b) b / (1 - b); r <- z$reading; yr <- function(L) paste(L, ifelse(L > 1L, "years", "year"))
   tab <- function(x, lab) c("| | change over | price response to 1% more sales, % [95% interval] | the published gamma implies | sales on the instrument | changes |", "|---|---|---|---|---|---|", x[, sprintf("| %s%s | %s | %s [%s, %s] | %s | %s | %s |", lab[sample], PRC_YEARS[years], yr(lag), f(response, 3), f(lo, 3), f(hi, 3), f(implied), f(first), n(n))])
   m <- z$pairs[sample == "all" & years == "all" & lag == PRC_MAIN]; fa <- function(k) if (is.na(k)) "more than 1" else formatC(k, digits = 2, format = "fg")
   c(sprintf("# How much prices rise with demand, and what the published gamma implies (%s)", meta$release), "", sprintf("Generated by `analysis/price_response_census.R` (rev %s, %s, %s minutes). What is measured and why: the script's header. Published table: %s. Raw cache: %s rows, %s-%s, %d countries, %s products.", meta$git_rev, meta$timestamp, meta$minutes, meta$published, n(z$rows), z$years[1L], z$years[2L], z$importers, n(z$goods)), "",
     "**Reading by the rule (`docs/next_session_queue.md`, (g), step 2).**", "", sprintf("- A pair's own market, against the published level: %s.%s", r$pairs, if (r$pairs != "TOO HIGH") paste0(" Not below half of what the published gamma implies (sample/years/horizon): ", paste(r$above, collapse = "; "), ".") else ""), sprintf("- An exporter's markets together: %s.", r$together), sprintf("- The products' order in the other half of the years: %s.", r$products), "",
     sprintf("Over %s, prices rise by %s%% when an exporter sells 1%% more because its market buys more. As a gamma that is %s (interval %s to %s). The published gammas imply %s%% on the same rows; to give what prices show they would all have to be multiplied by %s (interval %s to %s).", yr(PRC_MAIN), f(m$response, 3), f(g(m$response), 3), f(g(m$lo), 3), f(g(m$hi), 3), f(m$implied), fa(z$factor$response), fa(z$factor$lo), fa(z$factor$hi)), "",
     "## (a) A pair's own market", "", "Exporter x product x year and importer x year effects.", "", tab(z$pairs, PRC_LABEL_A), "", "## (b) An exporter's markets together", "", "Its average price against its total sales of the product; product x year and exporter x year effects.", "", tab(z$together, PRC_LABEL_B), "",
-    "## Products", "", sprintf("Each product's own slope, as in (a), with standard errors clustered by importer. Left out: products whose exporters' sales follow the market too loosely (a first-stage t of %g or less).", PRC_FIRST), "", "| change over | products | median slope | the published gamma implies | mean (s.e.) | s.d. of the true slopes | share of the spread that is real | order in the other half, rank correlation | with the published gamma |", "|---|---|---|---|---|---|---|---|---|",
-    z$products[, sprintf("| %s | %s of %s | %s | %s | %s (%s) | %s | %s%% | %s [%s, %s] | %s [%s, %s] |", yr(lag), n(products), n(of), f(median, 3), f(implied), f(mean, 3), f(mean_se, 3), f(sd), f(100 * real, 0), f(halves), f(halves_lo), f(halves_hi), f(with_published), f(with_published_lo), f(with_published_hi))] |> gsub(pattern = "NA [NA, NA]", replacement = "too few products", fixed = TRUE))
+    "## Products", "", sprintf("Each product's own slope, as in (a), with standard errors clustered by importer. Left out: products whose exporters' sales follow the market too loosely (a first-stage t of %g or less)%s.%s", PRC_FIRST, if (is.null(meta$min_importers)) "" else sprintf(" and those with fewer than %d importers", meta$min_importers),
+                                if (!is.null(meta$min_importers) || all(is.finite(z$products$mean))) "" else " Where `--` stands, a product with a single importer, whose standard error is 0 but for rounding, was still in and spoiled the figure; since patch 0193 such products are left out."), "", "| change over | products | median slope | the published gamma implies | mean (s.e.) | s.d. of the true slopes | share of the spread that is real | order in the other half, rank correlation | with the published gamma |", "|---|---|---|---|---|---|---|---|---|",
+    z$products[, sprintf("| %s | %s of %s | %s | %s | %s (%s) | %s | %s%% | %s [%s, %s] | %s [%s, %s] |", yr(lag), n(products), n(of), f(median, 3), f(implied), f(mean, 3), f(mean_se, 3), f(sd), f(ifelse(is.finite(mean), 100 * real, NA_real_), 0), f(halves), f(halves_lo), f(halves_hi), f(with_published), f(with_published_lo), f(with_published_hi))] |> gsub(pattern = "-- [--, --]", replacement = "too few products", fixed = TRUE) |> gsub(pattern = "-- (--) | -- | --%", replacement = "-- | -- | --", fixed = TRUE))
 }
 
 if (sys.nframe() == 0L) {
@@ -297,6 +300,6 @@ if (sys.nframe() == 0L) {
   if (is_pub && !identical(range(code$d$year), c(1995L, 2024L))) stop("the raw cache holds ", paste(range(code$d$year), collapse = "-"), ", not the published table's 1995-2024"); if (is_pub && !all(unique(as.character(tab$good)) %in% code$goods)) stop("the raw cache lacks products of the published table: give one of all products")
   z <- prc_measure(code, tab, region = assign_regions(code$countries), chunk = as.numeric(get_arg("--chunk", "3000000")), say = say); z$reading <- prc_reading(z$pairs, z$together, z$products)
   rev <- tryCatch(system2("git", c("-C", shQuote(root), "rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_)
-  meta <- list(script = "analysis/price_response_census.R", release = sub("^v(\\d)(\\d+)(\\d)$", "v\\1.\\2.\\3", rel), published = if (is_pub) paste0(sub("^.*/resolve/([^/]+)/.*$", "\\1", pin$hf_url), "'s") else paste0("`", pub, "`"), raw = basename(dirname(cache)), git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1))
-  for (p in c(json, md)) dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE); write_json(c(list(meta = meta), z), json, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null"); L <- prc_md(z, meta); writeLines(enc2utf8(L), md, useBytes = TRUE); say("done"); cat("\n", paste(L[-(1:4)], collapse = "\n"), "\n\n-> ", md, "\n", sep = "")
+  meta <- list(script = "analysis/price_response_census.R", release = sub("^v(\\d)(\\d+)(\\d)$", "v\\1.\\2.\\3", rel), stage2b_sha256 = sha, published = if (is_pub) paste0(sub("^.*/resolve/([^/]+)/.*$", "\\1", pin$hf_url), "'s") else paste0("`", pub, "`"), raw = basename(dirname(cache)), min_importers = PRC_IMPORTERS, git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1))
+  for (p in c(json, md)) dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE); write_json(c(list(meta = meta), z), json, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null"); L <- prc_md(z, meta); writeLines(enc2utf8(L), md, useBytes = TRUE); say("done"); writeLines(c("", L[-(1:4)], "", paste("->", md)))
 }

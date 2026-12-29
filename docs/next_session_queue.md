@@ -6,8 +6,8 @@ a run, and the record of what was measured on the way to each release since v0.1
 
 ## Open questions
 
-Nothing is planned for the first three yet. Whoever takes one up fixes its rule here
-before looking at any numbers. The fourth is being measured.
+Nothing is planned yet. Whoever takes one up fixes its rule here before looking at any
+numbers. The fourth comes first: it decides what the table can say about supply.
 
 1. **The overall level of sigma** ((e), step 15). Two biases pull it in opposite
    directions: the gammas it is solved at are estimated at a sigma that is too low,
@@ -24,18 +24,26 @@ before looking at any numbers. The fourth is being measured.
    0.5% of gamma. It reaches 15.4% of the cells and takes out the largest supplier
    in 4.5% (`docs/results/tail_trim_census_v0160.md`). Whether capping these gammas
    instead serves `opt_tariff` better in those cells has not been measured.
-4. **The level of gamma** ((f), step 2). When a market spends 1% more on an
-   exporter's goods because demand there has grown, their price goes up by 0.04%
-   at the median product. At the published gammas it would be 0.42%. In the
-   imports of the United States and China alone it is at most 0.10% over one year
-   and 0.05% over three and five, the upper ends of the 95% intervals
-   (`docs/methodology/stage2_country.md`, "The level of γ, seen from outside").
-   Taken at face value that is a median gamma of about 0.04, not 0.74. The
-   published level is no evidence against that: on a synthetic panel with a true
-   median of 0.04 the released configuration gives 0.43. To be measured first: the
-   response of all products, with standard errors, with what is common to an
-   importer's year taken out, in both halves of the years, and for an exporter's
-   markets together as well as against each other. That is (g) in the record.
+4. **What to build the supply side on** ((g), step 2). Supply to a single market is
+   close to flat, and the published gammas are far too high: when a market buys 1%
+   more from an exporter because demand there has grown, the price there rises by
+   0.010% (-0.009 to 0.030), not by 0.42%. An exporter's markets together do move
+   its prices, by 0.135% (0.104 to 0.166) for each 1%. README and card say so since
+   patch 0193, and that the levels of `gamma`, `supply_elasticity` and the tariffs are
+   not to be used. Two ways to levels that prices support; which one is the author's choice:
+   - *A curve per pair, as in Soderbery (2018), at the level prices show.* Every gamma
+     times 0.01. Quick, but the factor's interval runs from 0 to 0.032, so the table would
+     say little more than that supply is flat: a median `opt_tariff` of 0.8%, 2.5% at most.
+   - *One curve per exporter and product*, in what it sells to all its markets. With an
+     inverse elasticity h (from (b): about 0.16), an importer that buys the share s of
+     those sales faces the inverse elasticity h s / (1 + h (1 - s) e), where e is the
+     demand elasticity of the exporter's other markets. Its market power then comes from
+     how much of an exporter's sales it buys, as the demand elasticity an exporter faces
+     comes from its share of the market. To be measured first, all of it local: whether h
+     differs between products and comes back in the other half of the years; whether a
+     market's growth moves an exporter's prices in proportion to that market's share of
+     its sales, as the formula says; and, at known truth, whether the tariffs built this
+     way are right.
 
 ## Queued now
 
@@ -135,6 +143,10 @@ Roughly in the order it happened. (e), with its steps 1 to 16, led to v0.16.0.
 2. *BACI* (`analysis/price_response_census.R`; local, $0, about half an hour). All products of the published table, 1995-2024. Read against what the published gammas imply on the same rows. **Rule for (a)**, with 95% intervals: **TOO HIGH** if the upper end of the response lies below half of what the published gammas imply in every reading: over 1, 3 and 5 years; in both halves of the years; without the years of a new HS edition; and over 3 years for each group of importers by size, for flows above $1 million, for products traded by weight, for pairs below 5% of their market, and by the growth of the whole market. **IN LINE** if not, and the interval over 3 years reaches at least four fifths of what they imply. Otherwise **UNCLEAR**. **Rule for (b)**: **FLAT AS WELL** if the upper end lies below a quarter of what the published gammas imply at all three horizons; **SLOPES UP** if over 1 and 3 years the lower end is above 0 and the response above that quarter, and the comparison within regions does not lie below it; otherwise **UNCLEAR**. **The products' order**: the rank correlation between the two halves of the products' own slopes over 3 years, read as patch 0130 did (0.50 and 0.30).
 
    What follows, whichever comes out. TOO HIGH: README and card say, in the next patch, by how much the levels of `gamma`, `supply_elasticity` and `opt_tariff` are too high, and a level taken from this measurement is planned under a rule of its own. If (b) is FLAT AS WELL, that holds for what a large buyer can do to prices, too. If it SLOPES UP, they say instead that a pair's own curve is flat and an exporter's is not, and how `opt_tariff` could be built from an importer's share in each exporter's sales becomes the open question. IN LINE: open question 4 is closed and the warning in the methodology is withdrawn. UNCLEAR, in either part: they say that the level is uncertain, and give the interval. If the products' order comes back, their own slopes become a candidate for ordering products by gamma. No estimate changes without the author's decision on a release.
+
+   **Reading (2026-12-28, on the author's machine, 39 minutes; `docs/results/price_response_census_v0161.md`): (a) TOO HIGH, (b) UNCLEAR, the products' order PARTLY.** (a) Over 1, 3 and 5 years the response is 0.027% (0.011 to 0.044), 0.010% (-0.009 to 0.030) and 0.005% (-0.012 to 0.023), where the published gammas imply 0.41, 0.42 and 0.42%. No reading comes near half of that; the highest upper end is 0.060%. The factor for all gammas is 0.01 (0 to 0.032). (b) Over the same horizons 0.132% (0.098 to 0.166), 0.135% (0.104 to 0.166) and 0.119% (0.080 to 0.158), above zero in all eight readings and between 18% and 22% of what the published gammas would imply for an exporter's total sales: too little for SLOPES UP, whose line is a quarter, and too much for FLAT AS WELL. The products' own slopes over 3 years come back in the other half of the years at 0.48 (0.40 to 0.55), so they are no candidate for ordering products, and go with the published gammas at 0.39 (0.33 to 0.45). **Done in patch 0193:** README, record (section 14) and card say by how much the levels are too high, and that what a very large buyer can do is uncertain, with the interval. A level from this measurement is open question 4. (R broke off while printing the last table, after both files had been written; since patch 0193 every script prints its report line by line.)
+
+3. *Does sigma survive it?* (`validation/known_truth_flat_supply.R`; not on BACI, $0, 25 minutes a run). If gamma's level is wrong, README and card must say whether sigma, which is solved at those gammas, can still be used. The released configuration on panels with nearly flat supply, median gamma 0.042. Seen before: seed 20261021, with shocks that go together at 0.4 and with unrelated ones. **Rule** (fixed while seeds 20261022 and 20261023 were running): README and card say that sigma and `demand_elasticity` can be used if, on the mean of these two with shocks correlated at 0.4, the products' sigma correlates with the true one at 0.80 or more and is off by at most 0.20 in ln(sigma - 1) at the median product; otherwise that sigma's level is in doubt as well. **Reading (2026-12-28): it holds**, 0.97 and 0.12 (`docs/results/known_truth_flat_supply.md`). Gamma comes out at 0.52 for a true 0.04 there (mean of the three panels), and the products' gamma and `opt_tariff` correlate with the truth at 0.26 and 0.38, against 0.56 and 0.77 where supply is steep.
 
 **Small items of the fresh-eyes audit of 2026-12-22, closed in patch 0183 (2026-12-26):** six configurations on the dataset card that did not load, because they were CSV files beside Parquet ones; two help texts; and two things the README did not say, both measured by `analysis/tail_trim_census.R` and re-run on each release by `scripts/refresh_table_censuses.R`: what the tail trim does to a cell, and that a ridge weight near 1 does not place a row at the prior. **Done in patch 0184 (2026-12-26):** the PDFs of Soderbery (2018) and of Grant and Soderbery's working paper left the repository for the private S3 bucket (`docs/methodology/reference_papers.md`). Patch 0185 took them out of every earlier version too, which gave all commits new hashes (`docs/commit_map.md`). **Not measured:** whether capping the gammas in the tails, instead of taking the rows out, serves `opt_tariff` better in the cells that lose their largest supplier.
 

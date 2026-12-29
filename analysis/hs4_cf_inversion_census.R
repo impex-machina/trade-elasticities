@@ -187,5 +187,5 @@ md <- c(
 )
 dir.create(dirname(out_md), showWarnings = FALSE, recursive = TRUE)
 writeLines(md, out_md)
-cat(paste(md, collapse = "\n"), "\n")
+writeLines(md)
 cat(sprintf("\nwrote %s and %s\n", out_json, out_md))

@@ -215,6 +215,6 @@ if (sys.nframe() == 0L) {
   L <- c(L, "", "## 4. The final table by trim reason", "")
   L <- c(L, if (is.null(r4)) "No final table in the run directory." else c("| trim_reason | rows |", "|---|---|", sprintf("| %s | %s |", r4$trim_reason, format(r4$rows, big.mark = ","))))
   writeLines(enc2utf8(L), md, useBytes = TRUE)
-  cat(paste(L, collapse = "\n"), "\n")
+  writeLines(L)
   cat(sprintf("sigma_update_sensitivity_census: wrote %s and %s\n", md, js))
 }

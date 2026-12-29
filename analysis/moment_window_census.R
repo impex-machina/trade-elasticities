@@ -203,7 +203,7 @@ if (sys.nframe() == 0L) {
       "| trim, absolute d ln p below | changes kept | variance | lag 1 | lag 2 | variance of lasting changes: variance + 2 x first autocovariance | mean annual x three-year product |", "|---|---|---|---|---|---|---|",
       sprintf("| %s | %.1f%% | %s | %s | %s | %s | %s |", e$trim, 100 * e$kept, f(e$variance), f(e$r1), f(e$r2), f(e$lasting_annual), f(e$lasting_window)), "",
       "With a normal error of one size the rows for 2, 3 and none would be nearly the same. Without a trim the two estimates of the lasting variance agree if every change has a neighbour; under one the first is too high, because the trim drops the years in which a large error reverses.")), md, useBytes = TRUE)
-    cat(paste(sprintf("|d ln p| < %s: variance %.3f, lag 1 %.3f, lasting %.3f / %.3f", e$trim, e$variance, e$r1, e$lasting_annual, e$lasting_window), collapse = "\n"), "\n -> ", md, "\n", sep = "")
+    writeLines(c(sprintf("|d ln p| < %s: variance %.3f, lag 1 %.3f, lasting %.3f / %.3f", e$trim, e$variance, e$r1, e$lasting_annual, e$lasting_window), paste(" ->", md)))
     quit(save = "no", status = 0L)
   }
   raw[, good := as.character(good)]

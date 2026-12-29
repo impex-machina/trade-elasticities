@@ -20,3 +20,8 @@ inst/legacy_verification/
 data/
 grid/
 te_*/
+
+# Documents and records (patch 0193): some four hundred files and no R code. In a
+# OneDrive folder looking through them took 14 seconds at every start of R.
+docs/
+results/

@@ -115,6 +115,6 @@ if (sys.nframe() == 0L) {
                   fi(res$stage2b_rows), fi(res$stage2b_rows_tier3), fi(res$stage2b_sigma_robust_true), res$stage2b_gamma_median_these, res$stage2b_gamma_median_all_estimated), "")
   writeLines(md, out_md)
   fwrite(cells, sub("\\.json$", "_cells.csv", out_json))
-  cat(paste(md, collapse = "\n"), "\n")
+  writeLines(md)
   cat(sprintf("pole_na_se_census: wrote %s, %s and the per-cell CSV\n", out_json, out_md))
 }

@@ -109,5 +109,5 @@ if (!is.na(log_p) && file.exists(log_p)) {
 
 L <- c(L, "", "## Result", "", if (length(fails)) c("**FAIL**", "", paste0("- ", fails)) else "**PASS**")
 dir.create(dirname(out_p), showWarnings = FALSE, recursive = TRUE); writeLines(L, out_p)
-cat(paste(L, collapse = "\n"), "\n"); cat(sprintf("gate_v0100: wrote %s\n", out_p))
+writeLines(L); cat(sprintf("gate_v0100: wrote %s\n", out_p))
 if (length(fails)) quit(status = 1L)

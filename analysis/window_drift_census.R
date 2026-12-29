@@ -119,6 +119,6 @@ if (sys.nframe() == 0L) {
           "| exporter | rows | median change | p25 | p75 |", "|---|---|---|---|---|",
           sprintf("| %s | %s | %s | %s | %s |", res$top_exporters$exporter, fi(res$top_exporters$rows), f3(res$top_exporters$median_change),
                   f3(res$top_exporters$p25), f3(res$top_exporters$p75)), "")
-  writeLines(md, out_md); cat(paste(md, collapse = "\n"), "\n")
+  writeLines(md, out_md); writeLines(md)
   cat(sprintf("window_drift_census: wrote %s and %s\n", out_json, out_md))
 }

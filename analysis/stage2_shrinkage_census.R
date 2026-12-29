@@ -231,5 +231,5 @@ if (sys.nframe() == 0L && !exists("SHRINKAGE_CENSUS_NO_MAIN")) {
   dir.create(dirname(out_json), showWarnings = FALSE, recursive = TRUE); dir.create(dirname(out_md), showWarnings = FALSE, recursive = TRUE)
   write_json(res, out_json, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null")
   md <- .render_md(res, s2b_path, s2a_path)
-  writeLines(md, out_md); cat(paste(md, collapse = "\n"), "\n"); cat("wrote", out_json, "and", out_md, "\n")
+  writeLines(md, out_md); writeLines(md); cat("wrote", out_json, "and", out_md, "\n")
 }

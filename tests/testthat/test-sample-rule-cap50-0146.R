@@ -71,5 +71,5 @@ test_that("the cap-50 column, the methodology paragraph and the card are the cap
 
 test_that(".renvignore keeps renv's dependency discovery out of the data trees", {
   ri <- trimws(readLines(file.path(.sr_root(), ".renvignore"), warn = FALSE))
-  for (e in c("data/", "grid/", "te_*/", "inst/legacy_verification/")) expect_true(e %in% ri, info = e)
+  for (e in c("data/", "grid/", "te_*/", "inst/legacy_verification/", "docs/", "results/")) expect_true(e %in% ri, info = e)          # the last two: patch 0193
 })

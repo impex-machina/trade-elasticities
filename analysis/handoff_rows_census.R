@@ -63,4 +63,4 @@ md <- c("# Stage-2a rows handed to Stage 2b: all vs published (patch 0110)", "",
   "Starting values (init_from_regional()) move with the same rows and are not censused; they affect only the optimizer's path.")
 dir.create(dirname(out_md), showWarnings = FALSE, recursive = TRUE)
 writeLines(md, out_md)
-cat(paste(md, collapse = "\n"), "\n")
+writeLines(md)

@@ -9,7 +9,8 @@
 #   1. both generated files match a fresh build (the lock, in-suite);
 #   2. the record carries its numbered sections -- eleven, and since v0.14.0 a
 #      twelfth on the gamma_V refreshes' unsettled tail (patch 0171), present
-#      only when that release's census is -- numbered without gaps, and the
+#      only when that release's census is; a thirteenth since v0.16.0 and a
+#      fourteenth since patch 0193 -- numbered without gaps, and the
 #      clause-generated bullets, and nothing rendered contains a leftover
 #      placeholder;
 #   3. the README's section is short, links to the record, and keeps the
@@ -48,9 +49,10 @@ test_that("the record is complete and placeholder-free", {
   expect_true(any(grepl("^# Known limitations", rec)))
   expect_true(any(grepl("GENERATED FILE", rec, fixed = TRUE)))
   secs <- grep("^- \\*\\*\u00a7[0-9]+\\. ", rec, value = TRUE)
-  # patch 0171: section 12 when the refreshes did not settle; patch 0182: section 13, the moments, the ridge and one sigma per product
-  nr <- as.integer(sub("^- \\*\\*\u00a7([0-9]+)\\. .*$", "\\1", secs)); expect_true(identical(nr, 1:13) || identical(nr, c(1:11, 13L)))
-  expect_match(secs[length(secs)], "\u00a713. Since v0.16.0: moments without the one-off error, a ridge to match, and one \u03c3 per product.", fixed = TRUE)
+  # patch 0171: section 12 when the refreshes did not settle; patch 0182: section 13, the moments, the ridge and one sigma per product; patch 0193: section 14, the level of gamma
+  nr <- as.integer(sub("^- \\*\\*\u00a7([0-9]+)\\. .*$", "\\1", secs)); expect_true(identical(nr, 1:14) || identical(nr, c(1:11, 13L, 14L)))
+  expect_match(secs[nr == 13L], "\u00a713. Since v0.16.0: moments without the one-off error, a ridge to match, and one \u03c3 per product.", fixed = TRUE)
+  expect_match(secs[nr == 14L], "\u00a714. The level of \u03b3, against what prices show.", fixed = TRUE)
   # the clause-generated bullets the README cites by name
   expect_true(any(grepl("^- \\*\\*Stage 1's Step-2 route overstates", rec)))
   expect_true(any(grepl("^- \\*\\*A ridge that does not scale with price volatility", rec)))
@@ -76,7 +78,7 @@ test_that("the README's Known limitations are the short form and point to the re
     expect_true(grepl(phrase, txt, fixed = TRUE), info = phrase)
   expect_false(grepl("{{", txt, fixed = TRUE))
   bullets <- grep("^- \\*\\*", sec, value = TRUE)
-  expect_length(bullets, 9L)
+  expect_length(bullets, 10L)                              # patch 0193: the level of gamma, first
 })
 
 test_that("the hook, the CI step and the e2e smoke test build the record too", {

@@ -2246,7 +2246,7 @@ Medians carry over from γ to its inverse, averages do not: the mean of 1 / γ l
 
 **What the demand elasticity holds fixed.** The other exporters' prices and E. The model's importer spends a given share of its budget on the imports of each product, whatever they cost, so its demand for the product from all exporters together has an elasticity of 1: an assumption, not an estimate. If that spending fell when the imports get dearer, because buyers turn to home production or to other products, a large supplier would face a higher elasticity than the formula says, and a lower one if it rose; BACI has no domestic sales to measure this with. For a small supplier, the usual case, it does not matter: its price hardly moves P.
 
-**What the supply elasticity holds fixed.** V's costs, η_V. What V ships to other importers does not enter at all: Eq. (3) gives every pair a supply curve of its own. That is an assumption, the supply side's counterpart of the fixed spending. Under it a tariff in one market sends none of V's goods to another. Where such redirection (trade deflection) matters, an analysis has to add it. V's supply to all its importers together would be the average of its 1 / γ, weighted by what it ships to each; the table does not report it. Nor does the supply elasticity depend on V's market share or on the year: γ is one number for 1995–2024, while the demand elasticity moves with the share.
+**What the supply elasticity holds fixed.** V's costs, η_V. What V ships to other importers does not enter at all: Eq. (3) gives every pair a supply curve of its own. That is an assumption, the supply side's counterpart of the fixed spending. Prices do not bear it out, and they put γ far lower than the published level ("The level of γ, seen from outside", below). Under it a tariff in one market sends none of V's goods to another. Where such redirection (trade deflection) matters, an analysis has to add it. V's supply to all its importers together would be the average of its 1 / γ, weighted by what it ships to each; the table does not report it. Nor does the supply elasticity depend on V's market share or on the year: γ is one number for 1995–2024, while the demand elasticity moves with the share.
 
 **The share**, `import_share`. V's value in BACI summed over 1995–2024 over that of all exporters, from the flows the estimation starts from (value and quantity both recorded). For a run on part of the period (`--minyear`, `--maxyear`) it is that period's, also where the run starts from a longer run's raw cache (patch 0189; patch 0188 took the shares over all of the cache). It is not `total_trade` over its sum in the cell: that column counts the years of the estimation panel, which leaves out the first year of every run of trade, and the cell lists only the exporters that got a row. BACI's values are free on board, while the model's share is of what buyers pay, freight and duty included; where these differ much between exporters, so do the two shares. The share of one year, or one after a policy change, goes into the same formula.
 
@@ -2289,7 +2289,9 @@ The order of products, importers and exporters is nearer to the truth throughout
 
 **On BACI** (`docs/results/direct_supply_trial.md`; 2026-12-28). The direct estimate's order of products comes back better between 1995–2009 and 2010–2024 than the published one, at 0.71 against 0.60 for γ and 0.72 against 0.50 for `opt_tariff`. But it does not go with the products' own price response: 0.10 [−0.02, 0.23] over a fifth of the products. For the published γ it is 0.13 [0.00, 0.24]. So the trial ends here. For a product's importers and a cell's exporters the check sees the published order and hardly the direct one, but at known truth it could not tell which of two orders of importers was better, so that decides nothing.
 
-## The level of γ, seen from outside (open; patches 0191 and 0192)
+## The level of γ, seen from outside (patches 0191 to 0193)
+
+**In short.** Supply to a single market is close to flat, and the published γ are far too high. When an exporter sells 1% more in a market because demand there has grown, its price there rises by 0.010% (95% interval −0.009 to 0.030); the published γ imply 0.42%. What all of its markets buy together does move its prices, by 0.135% (0.104 to 0.166) for each 1%. σ is not affected. How this was found:
 
 The outside check of the last section also gives a level, and it is far from the published one. On Soderbery's supply curve, when a market spends 1% more on an exporter's goods because demand there has grown, their price rises by γ / (1 + γ) percent. At the published γ that is 0.42% at the median product. What prices did:
 
@@ -2329,6 +2331,30 @@ Where the truth is known (`validation/known_truth_price_response.R`, `docs/resul
 | middling, 0.25 | 0.22 | 0.20 | 0.21 | 0.25 | UNCLEAR, SLOPES UP |
 | steep, 0.7 | 0.38 | 0.37 | 0.45 | 0.48 | IN LINE, SLOPES UP |
 
-(a) errs upward, by up to 0.08, because an exporter's cost in a market moves the others' sales there. So it can make flat supply look a little steep, and not the other way round. What BACI says is step 2 of (g) in `docs/next_session_queue.md`.
+(a) errs upward, by up to 0.08, because an exporter's cost in a market moves the others' sales there. So it can make flat supply look a little steep, and not the other way round. The rule was fixed in `docs/next_session_queue.md`, (g), before any of it was run on BACI.
 
-**Until this is settled**, the levels of `gamma`, `supply_elasticity` and `opt_tariff` should not be relied on.
+**What BACI says** (2026-12-28; `docs/results/price_response_census_v0161.md`; all 1,240 products, 1995–2024). Percent by which prices rise with 1% more sales, 95% intervals:
+
+| | over 1 year | over 3 years | over 5 years | the published γ imply |
+|---|---|---|---|---|
+| (a) a pair's own market | 0.027 (0.011 to 0.044) | 0.010 (−0.009 to 0.030) | 0.005 (−0.012 to 0.023) | 0.41, 0.42, 0.42 |
+| (b) an exporter's markets together | 0.132 (0.098 to 0.166) | 0.135 (0.104 to 0.166) | 0.119 (0.080 to 0.158) | 0.60, 0.64, 0.65 |
+
+(a) reads **TOO HIGH**: in every reading the upper end lies below half of what the published γ imply. The highest is that of importers outside the 100 largest, 0.036% (0.012 to 0.060) against 0.43%. To give what prices show over three years every γ would have to be multiplied by 0.01 (0 to 0.032).
+
+(b) reads **UNCLEAR**: above zero in every reading, but 21% of what the published γ would imply for an exporter's total sales, where the rule asked for a quarter to call it a slope and for an upper end below a quarter to call it flat.
+
+Taken together this is what one supply curve per exporter would look like, in what it sells to all its markets. More demand in one market then raises its price a little everywhere, which a comparison between its markets cannot show and (b) does. Soderbery's model has a curve per pair instead, and under it a price would rise where demand has grown. Read as such a curve, 0.135% is an inverse elasticity of 0.156 (0.116 to 0.199), a supply elasticity of about 6. At known truth (b) errs downward by up to 0.06, so the curve may be somewhat steeper.
+
+**What it means for the columns.** At 0.01 times the published γ the median γ is 0.0078 in place of 0.775, the median `supply_elasticity` about 130 in place of 1.29 and the median `opt_tariff` 0.8% in place of 61%; at the upper end of the interval they are 0.025, 40 and 2.5%. The tariffs were computed on the published table with
+
+```sql
+SELECT median(tariff) FROM (
+  SELECT sum(avg_trade * k * gamma / (1 + k * gamma * sigma)) / sum(avg_trade / (1 + k * gamma * sigma)) AS tariff
+  FROM 'hf://datasets/impex-machina/trade-elasticities@v0.16.1/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.parquet'
+  WHERE trim_reason IS NULL AND tier < 3 AND convergence <> -1 GROUP BY importer, good)     -- k: the factor; 1 gives the published median
+```
+
+**σ comes out right all the same** (`validation/known_truth_flat_supply.R`, `docs/results/known_truth_flat_supply.md`). On panels with nearly flat supply, whose γ the released configuration puts at 0.52 in place of 0.04, the products' σ correlates with the true one at 0.97 and is off by 0.12 in ln(σ − 1) at the median product (two panels not read when the rule was fixed; shocks correlated at 0.4). The products' order by γ and by `opt_tariff` suffers: over three panels they correlate with the truth at 0.26 and 0.38, against 0.56 and 0.77 where supply is steep.
+
+**Until a release changes them**, the levels of `gamma`, `supply_elasticity` and the tariffs should not be used. What the supply side could be built on instead is open question 4 of `docs/next_session_queue.md`.

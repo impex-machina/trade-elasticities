@@ -250,5 +250,5 @@ if (sys.nframe() == 0L) {
   rev <- tryCatch(system2("git", c("-C", shQuote(root), "rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_)
   meta <- list(script = "analysis/direct_supply_trial.R", early = dirs$early, late = dirs$late, published = if (is_pub) paste0(sub("^.*/resolve/([^/]+)/.*$", "\\1", pin$hf_url), "'s") else paste0("`", pub, "`"), share = share, seed = seed, git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1))
   for (p in c(json, md)) dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE)
-  write_json(c(list(meta = meta), z), json, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null"); L <- dst_md(z, meta); writeLines(enc2utf8(L), md, useBytes = TRUE); say("done"); cat("\n", paste(L[-(1:4)], collapse = "\n"), "\n\n-> ", md, "\n", sep = "")
+  write_json(c(list(meta = meta), z), json, auto_unbox = TRUE, pretty = TRUE, digits = 8, na = "null"); L <- dst_md(z, meta); writeLines(enc2utf8(L), md, useBytes = TRUE); say("done"); writeLines(c("", L[-(1:4)], "", paste("->", md)))
 }

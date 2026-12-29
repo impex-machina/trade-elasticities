@@ -87,5 +87,5 @@ md <- c(sprintf("# Stage-2b optimizer convergence census (%s)", label), "",
         "| tier | rows | directly estimated | optimizer non-converged | imputed (-1) |", "|---|---|---|---|---|",
         sprintf("| %s | %s | %s | %s | %s |", by_tier$tier, fi(by_tier$rows), fi(by_tier$estimated), fi(by_tier$non_converged), fi(by_tier$imputed)), "")
 writeLines(md, out_md)
-cat(paste(md, collapse = "\n"), "\n")
+writeLines(md)
 cat(sprintf("stage2b_convergence_census: wrote %s and %s\n", out_json, out_md))

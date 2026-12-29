@@ -158,7 +158,7 @@ summarise_threshold <- function(a, b, thresh, sub_trim_rows, t_a, t_b, out_json,
     sprintf("- time: untrimmed %.0f s, trimmed %.0f s (%d cores, sigma cap %s)", t_a, t_b, ncores, format(sigma_cap)), "",
     "Route transitions (rows shipped, cols trimmed):", "", "| shipped | trimmed | N |", "|---|---|---|",
     apply(res$route_transitions, 1, function(r) sprintf("| %s | %s | %s |", r[1], r[2], r[3])), "")
-  writeLines(md, out_md); cat(paste(md, collapse = "\n"), "\n"); cat("wrote", out_json, "and", out_md, "\n")
+  writeLines(md, out_md); writeLines(md); cat("wrote", out_json, "and", out_md, "\n")
 }
 
 # (patch 0145) does the untrimmed run reproduce the published Stage-1 table?

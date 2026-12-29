@@ -186,5 +186,5 @@ if (nrow(j)) { j[, d := abs(log(g_new) - log(g_old))]
 if (!is.na(passes)) L <- c(L, "", "## gamma_V pass log", "", paste0("    ", capture.output(print(pl))))
 L <- c(L, "", "## Result", "", if (length(fails)) c("**FAIL**", "", paste0("- ", fails)) else "**PASS**")
 dir.create(dirname(out_p), showWarnings = FALSE, recursive = TRUE); writeLines(L, out_p)
-cat(paste(L, collapse = "\n"), "\n"); cat(sprintf("gate_release: wrote %s\n", out_p))
+writeLines(L); cat(sprintf("gate_release: wrote %s\n", out_p))
 if (length(fails)) quit(status = 1L)

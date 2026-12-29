@@ -105,6 +105,6 @@ if (sys.nframe() == 0L) {
           sprintf("| 1995-2009 vs 2010-2024 | %s | %s | %s | %s | %s | %s | %s | %s |", fi(el$cells), fi(el$cells_with_se), pc(el$share_z$se_x1), pc(el$share_z$se_x1.5), f3(el$rho), f3(el$median_abs_change), f3(el$median_signed_change), pc(el$share_change_gt_x2)),
           sprintf("| full panel vs 2010-2024 | %s | %s | %s | %s | %s | %s | %s | %s |", fi(fl$cells), fi(fl$cells_with_se), pc(fl$share_z$se_x1), pc(fl$share_z$se_x1.5), f3(fl$rho), f3(fl$median_abs_change), f3(fl$median_signed_change), pc(fl$share_change_gt_x2)), "",
           sprintf("Reading (rule fixed in patch 0119, on 1995-2009 vs 2010-2024 at 1.5x SE): **%s**.", verdict), "")
-  writeLines(md, out_md); cat(paste(md, collapse = "\n"), "\n")
+  writeLines(md, out_md); writeLines(md)
   cat(sprintf("sigma_window_census: wrote %s and %s\n", out_json, out_md))
 }

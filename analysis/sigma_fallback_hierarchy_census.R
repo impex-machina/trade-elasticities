@@ -156,6 +156,6 @@ if (sys.nframe() == 0L) {
           sprintf("| %s | %s | %s | %s | %s | %s | %s |", fb$by_source$sigma_source, fi(fb$by_source$cells), fi(fb$by_source$rows), f3(fb$by_source$ladder_median),
                   f3(fb$by_source$move_median), fi(fb$by_source$cells_move_gt_25pct), fi(fb$by_source$rows_move_gt_25pct)), "",
           "Reading rule (fixed before the run): docs/methodology/stage2_country.md, \"A hierarchical sigma fallback\".", "")
-  writeLines(md, out_md); cat(paste(md, collapse = "\n"), "\n")
+  writeLines(md, out_md); writeLines(md)
   cat(sprintf("sigma_fallback_hierarchy_census: wrote %s and %s\n", out_json, out_md))
 }

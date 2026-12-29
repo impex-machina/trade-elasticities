@@ -900,12 +900,12 @@ release_truth_overview <- function(ktr) {
   if (is.null(ktr)) return("")
   sprintf("\n\nChecked against known truth (`validation/known_truth_release.R`): on synthetic panels built to the estimator's own assumptions, with one-off errors in the quantities as BACI's show them, %s. Read the table at the product level; see Known limitations.", .ktr_core(ktr))
 }
-release_truth_support <- function(ktr) {
+release_truth_support <- function(ktr, kf = NULL, prc = NULL) {
   if (is.null(ktr)) return("")
-  lv <- exp(ktr_mean(ktr, "products_tariff_level")) - 1; cl <- !is.na(ktr_mean(ktr, "products_sigma_r", "none"))
-  sprintf(" On synthetic panels built to the estimator's own assumptions, with one-off errors in the quantities as BACI's show them (%d panels, %d products, %d importers), %s. At the median product `opt_tariff` comes out %s%% too %s%s (`docs/results/known_truth_release.md`). BACI has five times as many importers per product and a better Stage-1 prior than these panels, so the figures are not its own.",
-          length(req(req(ktr, "meta"), "seeds")), as.integer(req(ktr$meta, "products")), as.integer(req(ktr$meta, "importers")), .ktr_core(ktr), sprintf("%.0f", 100 * abs(lv)), if (lv >= 0) "high" else "low",
-          if (cl) sprintf("; without those errors the products' three correlations are %s, %s and %s", .r2(ktr_mean(ktr, "products_sigma_r", "none")), .r2(ktr_mean(ktr, "products_gamma_r", "none")), .r2(ktr_mean(ktr, "products_tariff_r", "none"))) else "")
+  order <- if (is.null(prc)) "" else { q <- Filter(function(z) as.integer(z$lag) == 3L, req(prc$data, "products"))[[1L]]; sprintf(" Prices bear out part of the products' order by \u03b3: it goes with their own price response at a rank correlation of %s (95%% interval %s to %s).", .sg(q$with_published, 2L), .sg(q$with_published_lo, 2L), .sg(q$with_published_hi, 2L)) }
+  flat <- if (is.null(kf)) "" else sprintf(" Where supply is nearly flat, as prices suggest for BACI, the products' three are %s, %s and %s (`docs/results/known_truth_flat_supply.md`).", .r2(.kf_mean(kf, "products_sigma_r")), .r2(.kf_mean(kf, "products_gamma_r")), .r2(.kf_mean(kf, "products_tariff_r")))
+  sprintf(" On synthetic panels built to the estimator's own assumptions, with one-off errors in the quantities as BACI's show them (%d panels, %d products, %d importers), %s (`docs/results/known_truth_release.md`).%s The panels are far smaller than BACI, so the figures are not its own.%s",
+          length(req(req(ktr, "meta"), "seeds")), as.integer(req(ktr$meta, "products")), as.integer(req(ktr$meta, "importers")), .ktr_core(ktr), flat, order)
 }
 # What a product's sigma may be read as: the check against CEPII's tariff-based elasticities (analysis/sigma_cepii_check.R)
 sigma_meaning_sentence <- function(ce) {
@@ -944,7 +944,7 @@ same_response_gamma <- function(g, s, at) { d <- 1 + (s - at) * g; ifelse(d > 0,
 gamma_level_text <- function(s2b) {
   z <- .gl_parts(s2b, c(2.5, 4))
   sprintf(paste0(" The level of \u03b3 depends on it, and neither `gamma_se` nor the published \u03b3 shows how much. An exporter's prices and values tie \u03b3 and \u03c3 together without fixing either: behind the median \u03b3, %s, stands a price that rises by %.2f%% when demand rises by 1%%, \u03b3 / (1 + \u03c3\u03b3), and the same rise would mean a \u03b3 %s and %s. ",
-                 "At another \u03c3 the published \u03b3's would move far less than that, because the ridge keeps them near their product's prior. Read the level of `gamma`, `supply_elasticity` and the tariffs as less certain than `gamma_se` says (record \u00a79)."),
+                 "At another \u03c3 the published \u03b3's would move far less than that, because the ridge keeps them near their product's prior. So `gamma_se` says too little about the level of `gamma` (record \u00a79); what prices say about it is in Known limitations."),
           z$g, z$rise, z$at[1], z$at[2])
 }
 gamma_level_record <- function(s2b, shrink, ktu) {
@@ -956,6 +956,55 @@ gamma_level_record <- function(s2b, shrink, ktu) {
                  "an exporter's prices and values tie its \u03b3 to \u03c3 and fix neither. The published \u03b3's follow \u03c3 far less than that, because the ridge keeps them near their product's prior (median `gamma_shrink_wt` %s) and, in Stage 2a, that prior near Stage 1's. When v0.12.0 solved \u03c3 again, a directly estimated row's \u03b3 moved by 3.6%% at the median and by 48%% at the 90th percentile, and the median \u03b3 from 0.804 to 0.822 (`docs/results/known_truth_eq11.md`, section 11).%s ",
                  "A level of \u03b3 that stays where it is when \u03c3 moves comes from the prior; the data do not confirm it."),
           z$g, z$s, z$rise, z$at[1], z$at[2], z$at[3], format_num(req(shrink$data$q1$shrink_wt, "p50")), kt)
+}
+# (patch 0193) the level of gamma against what prices show: the newest analysis/price_response_census.R, `fresh` if it was made on the shipped table.
+# It takes 40 minutes and the raw data, so a release that changes gamma may come before it: the text then names the table it was made on.
+pick_price_response <- function(res = r) {
+  p <- pick_latest("price_response_census", res); if (is.null(p)) return(NULL)
+  p$vintage <- release_of_suffix(sub("^price_response_census_", "", p$key)); sha <- p$data$meta[["stage2b_sha256"]]
+  p$fresh <- if (is.null(sha)) identical(p$vintage, release_tag) else identical(tolower(sha), shipped_sha256())
+  p
+}
+.sg <- function(v, d) sub("-", "\u2212", formatC(as.numeric(v), digits = d, format = "f"), fixed = TRUE)
+.prc_row <- function(p, part, lag = 3L, sample = "all", years = "all") {
+  x <- Filter(function(z) identical(z$sample, sample) && identical(z$years, years) && as.integer(z$lag) == lag, req(p$data, part))
+  if (length(x) != 1L) stop(sprintf("README: %s has %d rows '%s, %s, %d years' in %s", p$key, length(x), sample, years, lag, part), call. = FALSE)
+  x[[1L]]
+}
+.prc_iv <- function(x, d, lead = "95% interval ") sprintf("%s%% (%s%s to %s)", .sg(x$response, d), lead, .sg(x$lo, d), .sg(x$hi, d))
+.k2 <- function(v) trimws(.g2(as.numeric(v)))
+.prc_check <- function(p) if (!identical(as.character(req(p$data$reading, "pairs")), "TOO HIGH")) stop("README: ", p$key, " reads ", p$data$reading$pairs, "; only TOO HIGH has a wording", call. = FALSE)
+.prc_on <- function(p) if (isTRUE(p$fresh)) "" else sprintf(", measured on the %s table", p$vintage)
+# the first section's paragraph, word for word on the card as well
+supply_level_text <- function(p) {
+  if (is.null(p)) return(""); .prc_check(p); a <- .prc_row(p, "pairs"); b <- .prc_row(p, "together"); k <- req(p$data, "factor")
+  sprintf(paste0("**Do not use the levels of the supply side.** When a market buys 1%% more from an exporter because demand there has grown, the exporter's price there rises by %s, not by the %s%% that the published \u03b3 imply%s. To match, every \u03b3 would have to be multiplied by %s, or by %s at most. So `gamma` and the optimal tariffs are far too high and `supply_elasticity` is far too low. The demand side is not affected: \u03c3 and `demand_elasticity` can be used. ",
+                 "What a very large buyer can do to prices is uncertain: when all of an exporter's markets together buy 1%% more, its prices rise by %s."),
+          .prc_iv(a, 2L), .sg(a$implied, 2L), .prc_on(p), .sg(k$response, 2L), .sg(k$hi, 2L), .prc_iv(b, 2L, ""))
+}
+level_note <- function(p, way) if (is.null(p)) "" else { .prc_check(p); sprintf(" **Its level is far too %s: do not use it** (Known limitations).", way) }
+# what the released configuration makes of flat supply (validation/known_truth_flat_supply.R): means over the panels whose shocks go together, the harder ones
+.kf_mean <- function(kf, k) { m <- req(kf, "meta"); mean(vapply(Filter(function(z) as.numeric(z$cor) == as.numeric(m$rule$cor), req(kf, "runs")), function(z) as.numeric(req(z, k)), 1)) }
+.kf_sigma <- function(kf) { if (!isTRUE(req(kf, "reading")$holds)) stop("README: sigma is in doubt where supply is flat; the sentences on it need another wording", call. = FALSE); TRUE }
+# Known limitations, short form
+supply_level_bullet <- function(p, kf) {
+  if (is.null(p)) return(""); .prc_check(p); a <- .prc_row(p, "pairs"); b <- .prc_row(p, "together"); k <- req(p$data, "factor")
+  t <- if (is.null(kf) || !.kf_sigma(kf)) "" else sprintf("The estimation cannot tell: where true supply is nearly flat it returns a median \u03b3 of %s all the same, though it gets \u03c3 right. ", .r2(.kf_mean(kf, "gamma")))
+  sprintf(paste0("- **The level of \u03b3 is far too high.** When a market buys 1%% more from an exporter because demand there has grown, the price there rises by %s over three years, not by the %s%% that the published \u03b3 imply%s. Over one year and five, in both halves of the period and for importers of any size the gap is as wide. To match, every \u03b3 would have to be multiplied by %s (%s to %s). ",
+                 "%sDo not use the levels of `gamma`, `supply_elasticity` and the tariffs, here or in the product table. What all of an exporter's markets buy together does move its prices, by %s for each 1%% (`docs/results/%s.md`; record \u00a714).\n"),
+          .prc_iv(a, 3L), .sg(a$implied, 2L), .prc_on(p), .k2(k$response), .k2(k$lo), .k2(k$hi), t, .prc_iv(b, 3L, ""), p$key)
+}
+# the long record, section 14
+supply_level_record <- function(p, kf) {
+  if (is.null(p)) return(""); .prc_check(p); L <- c(1L, 3L, 5L); at <- function(part) lapply(L, function(l) .prc_row(p, part, l)); a <- at("pairs"); b <- at("together"); k <- req(p$data, "factor"); three <- function(x, d, lead) paste(.prc_iv(x[[1L]], d, lead), .prc_iv(x[[2L]], d, ""), .prc_iv(x[[3L]], d, ""), sep = " / ")
+  o <- Filter(function(z) !identical(z$sample, "no_importer_year") && !(identical(z$sample, "all") && identical(z$years, "all")), p$data$pairs); v <- function(x, f) vapply(x, function(z) as.numeric(z[[f]]), 0); q <- Filter(function(z) as.integer(z$lag) == 3L, req(p$data, "products"))[[1L]]; co <- function(x, f) sprintf("%s (%s to %s)", .sg(x[[f]], 2L), .sg(x[[paste0(f, "_lo")]], 2L), .sg(x[[paste0(f, "_hi")]], 2L))
+  t <- if (is.null(kf) || !.kf_sigma(kf)) "" else sprintf(" The published level is no evidence against this. From panels with nearly flat supply (median \u03b3 %s) the released configuration returns %s, while \u03c3 comes out right: the products' \u03c3 correlates with the true one at %s and is off by %s in ln(\u03c3 \u2212 1) at the median product. The products' order by \u03b3 and by `opt_tariff` is recovered less well there than where supply is steep, at %s and %s (`docs/results/known_truth_flat_supply.md`).",
+                                                          .r2(.kf_mean(kf, "gamma_true")), .r2(.kf_mean(kf, "gamma")), .r2(.kf_mean(kf, "products_sigma_r")), .r2(.kf_mean(kf, "products_sigma_error")), .r2(.kf_mean(kf, "products_gamma_r")), .r2(.kf_mean(kf, "products_tariff_r")))
+  sprintf(paste0("\n- **\u00a714. The level of \u03b3, against what prices show.** On Soderbery's supply curve an exporter's price in a market rises by \u03b3 / (1 + \u03b3) percent when it sells 1%% more there because demand has grown. `analysis/price_response_census.R` measures that without \u03c3 and without the estimator's assumption that demand and cost shocks are unrelated: a pair's price change against its change in sales, as far as the growth of the other exporters' sales in the market moves it, compared with the exporter's other markets and net of what the importer's year has in common. ",
+                 "Over one, three and five years the response is %s; the published \u03b3 imply %s, %s and %s%%%s. In the other readings (halves of the period, years without a new HS edition, importers by size, flows above $1 million, products traded by weight, small shares, the growth of the whole market) it lies between %s%% and %s%%, and no upper end exceeds %s%%. By the rule fixed before the numbers the level is TOO HIGH: to give what prices show over three years every \u03b3 would have to be multiplied by %s (%s to %s).%s ",
+                 "When all of an exporter's markets together buy 1%% more, its average price rises by %s%s: %s of what the published \u03b3 would imply for its total sales, by the rule %s. The products' own slopes over three years come back in the other half of the period at a rank correlation of %s (%s) and go with the products' published \u03b3 at %s (`docs/results/%s.md`; `docs/methodology/stage2_country.md`, \"The level of \u03b3, seen from outside\"; the rules: `docs/next_session_queue.md`, (g))."),
+          three(a, 3L, "95% interval "), .sg(a[[1L]]$implied, 2L), .sg(a[[2L]]$implied, 2L), .sg(a[[3L]]$implied, 2L), .prc_on(p), .sg(min(v(o, "response")), 3L), .sg(max(v(o, "response")), 3L), .sg(max(v(o, "hi")), 3L), .k2(k$response), .k2(k$lo), .k2(k$hi), t,
+          three(b, 3L, ""), if (all(v(p$data$together, "lo") > 0)) ", above zero in every reading" else "", .pc0(as.numeric(b[[2L]]$response) / as.numeric(b[[2L]]$implied)), req(p$data$reading, "together"), co(q, "halves"), req(p$data$reading, "products"), co(q, "with_published"), p$key)
 }
 # sigma is solved once, at the first pass's gammas: what a second solution would give, on BACI and at known truth (validation/known_truth_sigma_second_update.R)
 # (patch 0183) what the tail trim does to a cell, and how far from the prior a ridge weight near 1 can be: analysis/tail_trim_census.R
@@ -1058,7 +1107,7 @@ product_table_text <- function(ps, pw, spc, s2b) {
   sp <- function(x, k) .r2(as.numeric(req(req(x, k), "spearman"))); pc <- function(v) sprintf("%.0f%%", 100 * (exp(as.numeric(v)) - 1)); ind <- ""
   if (!is.null(pw)) {
     r <- req(pw, "reproducibility"); g <- req(r, "gamma_median"); o <- req(r, "opt_tariff_median")
-    ind <- sprintf(" Estimated independently on 1995\u20132009 and on 2010\u20132024 (each period's own Stages 1, 2a and 2b, the same %d products) product medians correlate at %s for \u03b3 and %s for `opt_tariff`%s: \"%s\" by the rule fixed in patch 0130 (`docs/results/product_window_census.md`). Between those periods a product's median \u03b3 differs by a median of %s (%s at the 90th percentile) and its median `opt_tariff` by %s (%s). Part of that is change over time, but it is the scale of uncertainty to read the table's values with: its ranking of products is better supported than its levels (for \u03c3 see Known limitations).",
+    ind <- sprintf(" Estimated independently on 1995\u20132009 and on 2010\u20132024 (each period's own Stages 1, 2a and 2b, the same %d products) product medians correlate at %s for \u03b3 and %s for `opt_tariff`%s: \"%s\" by the rule fixed in patch 0130 (`docs/results/product_window_census.md`). Between those periods a product's median \u03b3 differs by a median of %s (%s at the 90th percentile) and its median `opt_tariff` by %s (%s). Part of that is change over time, but it is the scale of uncertainty to read the table's values with: its ranking of products is better supported than its levels, and those of \u03b3 and the tariffs are far too high (Known limitations, also for \u03c3).",
                    as.integer(req(g, "products")), sp(r, "gamma_median"), sp(r, "opt_tariff_median"), if (is.null(spc)) "" else sprintf(", and the products' \u03c3 at %s", .r2(as.numeric(spc$data$reproduce$spearman))), req(pw, "reading"),
                    pc(g$gap_median), pc(g$gap_p90), pc(o$gap_median), pc(o$gap_p90))
   }
@@ -1165,6 +1214,9 @@ for (.f in c("overview_sigma_text", "release_truth_overview", "release_truth_sup
   assign(.f, get(.f), envir = render_env)
 render_env$trim_cells_text <- trim_cells_text; render_env$shrink_wt_text <- shrink_wt_text   # patch 0183
 render_env$gamma_level_text <- gamma_level_text; render_env$gamma_level_record <- gamma_level_record   # patch 0189
+for (.f in c("supply_level_text", "level_note", "supply_level_bullet", "supply_level_record")) assign(.f, get(.f), envir = render_env)   # patch 0193
+render_env$PRC <- pick_price_response()                                 # patch 0193: how much prices rise with demand; NULL until committed
+render_env$KFLAT <- r[["known_truth_flat_supply"]]                      # patch 0193: what the released configuration makes of flat supply
 render_env$ELC <- pick_census_opt("elasticities_census")                # patch 0188: the elasticities under plain names; NULL until committed
 render_env$TRIMC <- pick_census_opt("tail_trim_census")                 # patch 0183: what the tail trim does to a cell; NULL until committed
 render_env$KTU <- r[["known_truth_sigma_second_update"]]                # patch 0182: sigma solved once or twice

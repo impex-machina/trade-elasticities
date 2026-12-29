@@ -192,6 +192,6 @@ if (sys.nframe() == 0L) {
           "## By true sigma (pooled over omega)", "", tab(sm$by_sigma, "sigma"), "",
           "## By grid point", "", tab(sm$by_point, "sigma, omega"), "",
           "Reading rules (fixed in docs/methodology/stage2_country.md before the run): see \"The sigma-pole rule at known truth\".", "")
-  writeLines(md, out_md); cat(paste(md, collapse = "\n"), "\n")
+  writeLines(md, out_md); writeLines(md)
   cat(sprintf("pole_rule_accuracy: wrote %s and %s\n", out_json, out_md))
 }

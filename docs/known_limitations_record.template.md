@@ -130,4 +130,4 @@ Stated forthrightly:
   reshape the cross-exporter second moments that identify σ and ω, and
   contribute to differences from Soderbery independently of the estimator
   and period.{{gvr_settle_section(r$stage2b, SETTLE, DAMP, STICKY)}}
-- **§13. Since v0.16.0: moments without the one-off error, a ridge to match, and one σ per product.** {{moments_record_text(MWC, r$stage2b)}} {{ridge_record_text(r$stage2b, SHRINK)}} {{sigma_product_record_text(SPC, r$stage2b)}}{{elasticities_record(ELC)}}{{sigma_order_record(SORD, SSHK)}} {{release_truth_record(KTR)}}
+- **§13. Since v0.16.0: moments without the one-off error, a ridge to match, and one σ per product.** {{moments_record_text(MWC, r$stage2b)}} {{ridge_record_text(r$stage2b, SHRINK)}} {{sigma_product_record_text(SPC, r$stage2b)}}{{elasticities_record(ELC)}}{{sigma_order_record(SORD, SSHK)}} {{release_truth_record(KTR)}}{{supply_level_record(PRC, KFLAT)}}

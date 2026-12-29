@@ -185,5 +185,5 @@ if (sys.nframe() == 0L && !exists("RELIABILITY_NO_MAIN")) {
           if (is.null(boot)) character(0) else c(sprintf("## Goods bootstrap (patch 0117): %d draws over %d goods, seed %d%s", boot$B, boot$n_goods_union, boot$seed,
                                                           if (is.null(boot_base)) "" else sprintf(", differences from `%s` on the same draws", boot_base)), "",
                                                   "r_lo / r_hi and delta_lo / delta_hi are 2.5% / 97.5% percentiles.", "", .md_table(boot$table), ""))
-  writeLines(md, out_md); cat(paste(md, collapse = "\n"), "\n"); cat("wrote", out_json, "and", out_md, "\n")
+  writeLines(md, out_md); writeLines(md); cat("wrote", out_json, "and", out_md, "\n")
 }

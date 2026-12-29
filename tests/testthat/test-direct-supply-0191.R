@@ -35,8 +35,7 @@ test_that("the queue and the methodology quote the record", {
   .dc_has(m, sprintf("at %s against %s for \u03b3 and %s against %s for `opt_tariff`", b("direct", "gamma"), b("release", "gamma"), b("direct", "tariff"), b("release", "tariff")), minus(ci(p[p$what == "direct", ])), minus(ci(p[p$what == "release", ])))
   # the levels: the median product's response, and what either gamma would make it
   l <- z$levels[1, ]; k <- z$published$medians; expect_equal(stats::median(k$response), l$response, tolerance = 1e-6); expect_equal(nrow(k), z$published$products)
-  .dc_has(q, sprintf("(%s at the median product, against %s and %s)", two(l$response), two(l$g_release), two(l$g_direct)), sprintf("goes up by %s%% at the median product. At the published gammas it would be %s%%.", two(l$response), two(l$g_release)),
-          sprintf("a median gamma of about %s, not %s.", two(l$response / (1 - l$response)), two(stats::median(k$gamma_release))))
+  .dc_has(q, sprintf("(%s at the median product, against %s and %s)", two(l$response), two(l$g_release), two(l$g_direct)))                    # what became of the level: test-supply-level-0193.R
   .dc_has(m, sprintf("At the published \u03b3 that is %s%% at the median product.", two(l$g_release)), sprintf("median of %d products | 1 year | %s |", z$published$products, two(l$response)))
 })
 
