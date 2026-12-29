@@ -87,6 +87,14 @@
 #     its pairs). More demand in one market raises the exporter's price in all of
 #     them alike.
 #
+# What moves a market's spending on a product (patch 0194), again off by default
+# and, where drawn, from a stream of its own:
+#   * demand_common c: a share c^2 of the variance of demand_sd's innovations is
+#     common to all products of an importer, as when its income grows;
+#   * spend_price k: spending on a product rises by k% when its price index in the
+#     market rises by 1%, in place of being given (0). Buyers who cannot do without
+#     it have k > 0; then what one exporter charges moves what the market spends.
+#
 # CLI:
 #   Rscript validation/synthetic_baci.R --out DIR [--seed N] [--shock-scale S]
 #           [--goods G] [--countries C] [--years 1995:2024]
@@ -119,14 +127,14 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
 }
 
 #' (patch 0192) One good's markets when each exporter has one supply curve in its sales to all of them: every year's prices and quantities.
-#' @param markets per importer: I, ex, sig, gam, lb, le (exporters x years), lE, active. @return data.tables t, i, j, hs4, p, x.
+#' @param markets per importer: I, ex, sig, gam, lb, le (exporters x years), lE, active, k (spend_price). @return data.tables t, i, j, hs4, p, x.
 .shared_markets <- function(markets, g, years) {
   V <- sort(unique(unlist(lapply(markets, `[[`, "ex"))))
   lapply(seq_along(years), function(t) {
-    m <- lapply(markets, function(k) { a <- which(k$active[, t]); list(I = k$I, at = match(k$ex[a], V), sig = k$sig, gam = k$gam[a], lb = k$lb[a, t], le = k$le[a, t], lE = k$lE[t]) }); m <- m[vapply(m, function(k) length(k$at) > 0L, NA)]
+    m <- lapply(markets, function(k) { a <- which(k$active[, t]); list(I = k$I, at = match(k$ex[a], V), sig = k$sig, gam = k$gam[a], lb = k$lb[a, t], le = k$le[a, t], lE = k$lE[t], k = if (is.null(k$k)) 0 else k$k) }); m <- m[vapply(m, function(k) length(k$at) > 0L, NA)]
     gam <- step <- rep(NA_real_, length(V)); for (k in m) { gam[k$at] <- k$gam; step[k$at] <- pmax(step[k$at], 1 + k$sig * k$gam, na.rm = TRUE) }; lX <- ifelse(is.na(gam), NA_real_, 0)      # ln of what an exporter sells in all
     for (it in 1:500) {
-      z <- lapply(m, function(k) { lp <- k$le + k$gam * lX[k$at]; lP <- log(sum(exp(k$lb + (1 - k$sig) * lp))) / (1 - k$sig); list(lp = lp, lx = k$lb + (k$sig - 1) * lP + k$lE - k$sig * lp) })
+      z <- lapply(m, function(k) { lp <- k$le + k$gam * lX[k$at]; lP <- log(sum(exp(k$lb + (1 - k$sig) * lp))) / (1 - k$sig); list(lp = lp, lx = k$lb + (k$sig - 1 + k$k) * lP + k$lE - k$sig * lp) })
       new <- rowsum(exp(unlist(lapply(z, `[[`, "lx"))), unlist(lapply(m, `[[`, "at"))); at <- as.integer(rownames(new)); d <- log(new[, 1L]) - lX[at]; if (max(abs(d)) < 1e-11) break
       lX[at] <- lX[at] + d / step[at]                                        # a Newton step where an exporter's sales fall by sigma gamma per unit of ln X
     }
@@ -163,6 +171,9 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
 #' @param common_cost,shock_cor (patch 0190) the loading of a pair's supply
 #'   shocks on a shock its exporter has in every destination of the good, and
 #'   the correlation of its demand and supply shocks (0 = none, the default).
+#' @param demand_common,spend_price (patch 0194) the loading of demand_sd's
+#'   innovations on one that all products of an importer share, and the elasticity
+#'   of a market's spending on a good in its price index (0 = none, the default).
 #' @param gamma_level (patch 0192) the median gamma (0.7, the default).
 #' @param shared_supply (patch 0192) one supply curve per exporter and good, in
 #'   its sales to all markets, in place of one per pair (see the header).
@@ -177,9 +188,10 @@ make_synthetic_baci_dir <- function(out_dir,
                                     good_sd = 0, importer_sd = 0, within_sd = 0.7,
                                     uv_noise = 0, lines = NULL, sigma_good_sd = 0, shock_good_sd = 0,
                                     demand_sd = 0, common_cost = 0, shock_cor = 0,
-                                    gamma_level = 0.7, shared_supply = FALSE) {
+                                    gamma_level = 0.7, shared_supply = FALSE, demand_common = 0, spend_price = 0) {
   if (!(length(uv_noise) == 1L && is.finite(uv_noise) && uv_noise >= 0)) stop("uv_noise must be one number >= 0")
   if (!(is.finite(demand_sd) && demand_sd >= 0 && abs(common_cost) < 1 && abs(shock_cor) < 1)) stop("demand_sd must be >= 0, common_cost and shock_cor between -1 and 1")
+  if (!(abs(demand_common) < 1 && is.finite(spend_price) && spend_price < 1)) stop("demand_common must be between -1 and 1, spend_price below 1")
   if (!(length(gamma_level) == 1L && is.finite(gamma_level) && gamma_level > 0)) stop("gamma_level must be one number > 0")
   set.seed(seed)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -222,7 +234,7 @@ make_synthetic_baci_dir <- function(out_dir,
     main_state <- get(".Random.seed", envir = .GlobalEnv); on.exit(assign(".Random.seed", main_state, envir = .GlobalEnv)); set.seed(seed + offset)
     array(stats::rnorm(length(goods) * length(countries) * TT, 0, sd), c(length(goods), length(countries), TT), list(goods, as.character(countries), NULL))
   }
-  if (demand_sd > 0) { spend <- own_stream(40009L, demand_sd); spend[, , 1L] <- 0; for (t in 2:TT) spend[, , t] <- spend[, , t] + spend[, , t - 1L] }
+  if (demand_sd > 0) { spend <- own_stream(40009L, demand_sd); if (demand_common != 0) spend <- sqrt(1 - demand_common^2) * spend + demand_common * array(rep(own_stream(59009L, demand_sd)[1L, , ], each = length(goods)), dim(spend), dimnames(spend)); spend[, , 1L] <- 0; for (t in 2:TT) spend[, , t] <- spend[, , t] + spend[, , t - 1L] }
   if (common_cost != 0) common <- own_stream(47017L, 1)
   own_gamma <- if (shared_supply) own_stream(53003L, within_sd)[, , 1L, drop = FALSE]; markets <- list()   # patch 0192: an exporter's own deviation, one per good; the markets, solved together below
   for (g in goods) {
@@ -257,18 +269,18 @@ make_synthetic_baci_dir <- function(out_dir,
         active[j, ] <- seq_len(TT) >= s & seq_len(TT) <= e
         if (runif(1) < 0.15) active[j, sample(seq_len(TT), 2)] <- FALSE
       }
-      if (shared_supply) { markets[[length(markets) + 1L]] <- list(I = I, ex = ex, sig = sig, gam = gam, lb = lb, le = le, lE = lE, active = active); next }
+      if (shared_supply) { markets[[length(markets) + 1L]] <- list(I = I, ex = ex, sig = sig, gam = gam, lb = lb, le = le, lE = lE, active = active, k = spend_price); next }
       for (t in seq_len(TT)) {
         a <- which(active[, t]); if (!length(a)) next
         lP <- 0
         for (it in 1:60) {                               # fixed point in ln P
-          lA <- lb[a, t] + (sig - 1) * lP + lE[t]
+          lA <- lb[a, t] + (sig - 1 + spend_price) * lP + lE[t]
           lp <- (le[a, t] + gam[a] * lA) / (1 + sig * gam[a])
           lP_new <- (1 / (1 - sig)) * log(sum(exp(lb[a, t] + (1 - sig) * lp)))
           if (abs(lP_new - lP) < 1e-12) { lP <- lP_new; break }
           lP <- 0.5 * lP + 0.5 * lP_new
         }
-        lA <- lb[a, t] + (sig - 1) * lP + lE[t]
+        lA <- lb[a, t] + (sig - 1 + spend_price) * lP + lE[t]
         lp <- (le[a, t] + gam[a] * lA) / (1 + sig * gam[a])
         lx <- lA - sig * lp
         rows[[length(rows) + 1L]] <- data.table(t = years[t], i = ex[a], j = I, hs4 = g,
@@ -302,7 +314,7 @@ make_synthetic_baci_dir <- function(out_dir,
                             countries = countries, years = range(years), n_hs6_rows = nrow(d),
                             good_sd = good_sd, importer_sd = importer_sd, within_sd = within_sd, uv_noise = uv_noise,
                             good_effects = g_eff, importer_effects = i_eff, sigma_good_sd = sigma_good_sd, sigma_good_effects = s_eff, shock_good_sd = shock_good_sd, demand_shock_effects = b_eff, supply_shock_effects = e_eff,
-                            demand_sd = demand_sd, common_cost = common_cost, shock_cor = shock_cor, gamma_level = gamma_level, shared_supply = shared_supply))
+                            demand_sd = demand_sd, common_cost = common_cost, shock_cor = shock_cor, gamma_level = gamma_level, shared_supply = shared_supply, demand_common = demand_common, spend_price = spend_price))
   invisible(truth)
 }
 

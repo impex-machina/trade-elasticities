@@ -60,7 +60,7 @@ layout.
 | File | Coverage |
 |------|----------|
 | `stage1_liml.md` | Stage 1 (Grant-Soderbery 2024 HLIML): estimator, F-stat diagnostics, Stock-Yogo screening, status flags |
-| `stage2_country.md` | Stage 2b (country γ with fixed σ + shrinkage): output schema, σ provenance, SE status breakdown, downstream filtering policy; the elasticities by pair |
+| `stage2_country.md` | Stage 2b (country γ with fixed σ + shrinkage): output schema, σ provenance, SE status breakdown, downstream filtering policy; the elasticities by pair; the level of γ, and a supply curve per exporter in its place |
 | `stage2_derivation.md` | Symbolic derivation of the residual Jacobian and Gauss-Newton variance formula used for γ standard errors |
 | `sigma_gamma_ridge.md` | σ–γ identification ridge diagnostic: IPW-weighted analysis on the LIML-only subsample |
 
@@ -192,6 +192,20 @@ Supporting scripts in `validation/`:
   without it, beside v0.15.0's: the numbers of the README's *At known truth*
   (`stage2_country.md`, "The defaults since v0.16.0"). The harnesses above it
   run with `--defaults-of v0.15.0`, the configuration they were written for.
+- `known_truth_direct_supply.R` (patch 0190) — γ from one regression per pair
+  (`R/direct_supply.R`) beside the released configuration, on panels that keep
+  the estimator's assumptions and on harder ones (`stage2_country.md`, "γ from one
+  regression: a trial, not adopted"). On BACI: `analysis/direct_supply_trial.R`.
+- `known_truth_price_response.R` (patch 0192) — does
+  `analysis/price_response_census.R` read the level of supply right, on flat,
+  middling, steep and shared supply (`stage2_country.md`, "The level of γ, seen from
+  outside")?
+- `known_truth_flat_supply.R` (patch 0193) — what the released configuration makes
+  of nearly flat supply: γ comes out far too high, σ comes out right.
+- `known_truth_exporter_supply.R` (patch 0194) — one supply curve per exporter: can
+  `analysis/exporter_supply_census.R` tell it from a curve per pair and measure it,
+  and are the tariffs built on it (`R/exporter_supply.R`) right (`stage2_country.md`,
+  "One supply curve per exporter")?
 - `../../analysis/sigma_cepii_check.R` (patch 0181) — products' σ against CEPII's
   tariff-based elasticities: whether what differs between products can be read as
   substitution (`../next_session_queue.md`, (e), step 13).
