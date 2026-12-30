@@ -103,7 +103,7 @@ ktc_read_products <- function(x, s0, sx, pr) {
 
 #' A kind of lines. The median line is given the panel's own median; half, twice: what is said with sigma - 1 at half and at twice that.
 ktc_read_lines <- function(x, s0, sl, sx, pr) {
-  code <- pr$prc_code(copy(x$raw)); t <- x$truth[match(code$goods, good)]; tmp <- NULL; z <- sl$slc_lines(list(n = 1L, get = function(k) code$d), function(k, y) tmp <<- y, function(k) tmp, code$goods, code$countries, range(code$d$year), s0, sx, pr, level = stats::median(t$sigma), slope = x$slope, slope_se = 0, left = KTC_LEFT)
+  code <- pr$prc_code(copy(x$raw)); t <- x$truth[match(code$goods, good)]; tmp <- NULL; z <- sl$slc_lines(sl$slc_sums(list(n = 1L, get = function(k) code$d), function(k, y) tmp <<- y, function(k) tmp, code$goods, code$countries, range(code$d$year), s0, sx, pr, left = KTC_LEFT), code$goods, s0, sx, level = stats::median(t$sigma), slope = x$slope, slope_se = 0)
   g <- z$gaps[half == "both"]; dv <- function(v) v - stats::ave(v, t$head); y <- log(t$sigma - 1); s <- log(z$table$sigma - 1); data.table(lines = z$read, headings = z$headings, true_spread = sqrt(sum(dv(y)^2) / (length(y) - uniqueN(t$head))), r_within = stats::cor(dv(s), dv(y), method = "spearman"), halves = z$halves$r, gap = g$est[!g$net], lo = g$lo[!g$net], hi = g$hi[!g$net], gap_net = g$est[g$net], lo_net = g$lo[g$net], hi_net = g$hi[g$net], own = g$own[!g$net], reading = z$reading, at_half = z$levels$reading[1L], at_twice = z$levels$reading[2L])
 }
 

@@ -102,8 +102,9 @@ spc_second <- function(n_parts, take, chap, Z, cluster, N, y0, sx, pr, chunk = 3
 }
 
 #' A sigma, a gap between two or a difference between two gaps, with its interval: sum of sign times the sigma of each set of sums. As sxp_read(), of which it is
-#' the general form. @param sets a list of A (sums by c) and B (by t). @return est, lo, hi, se, se_years.
+#' the general form. @param sets a list of A (sums by c) and B (by t). @return est, lo, hi, se, se_years; all NA if one of the sets is empty.
 spc_contrast <- function(sets, sign, w, w_se, sx, lag = SPC_LAG, level = 0.95) {
+  if (any(vapply(sets, function(s) nrow(s$A) == 0L, NA))) return(data.table(est = NA_real_, lo = NA_real_, hi = NA_real_, se = NA_real_, se_years = NA_real_))
   ids <- unique(unlist(lapply(sets, function(s) s$A$c))); yrs <- sort(unique(unlist(lapply(sets, function(s) s$B$t)))); full <- function(m, id) { o <- matrix(0, length(id), ncol(m), dimnames = list(id, colnames(m))); o[rownames(m), ] <- m; o }; plus <- function(f) Reduce(`+`, Map(f, sets, sign))
   fit <- function(m, w) sx$.sxp_fit(m, w); all <- lapply(sets, function(s) colSums(sx$.sxp_rows(s$A, "c"))); at <- function(w) sum(sign * vapply(all, function(S) unname(fit(t(S), w)), 0)); s <- at(w)
   j <- plus(function(x, k) { a <- full(sx$.sxp_rows(x$A, "c"), as.character(ids)); k * fit(sweep(-a, 2L, colSums(a), "+"), w) }); e <- plus(function(x, k) k * sx$.sxp_years(full(sx$.sxp_rows(x$B, "t"), as.character(yrs)), w)); names(e) <- yrs
@@ -121,7 +122,7 @@ spc_sets <- function(R, x, own, net, read = 1:2) {
 #' The gaps of several orders, and of the first less the second. @param orders named list of x and own (see spc_sets()).
 #' @return order, net, half ("both", "early", "late"), low, high (sigma of the thirds), est, lo, hi, own (the gap in the order's own sigma, same weights).
 spc_gaps <- function(R, orders, w, w_se, sx) {
-  own <- function(s) sum(s$A$zs) / sum(s$A$zp); one <- function(s) unname(sx$.sxp_fit(t(colSums(sx$.sxp_rows(s$A, "c"))), w))
+  own <- function(s) sum(s$A$zs) / sum(s$A$zp); one <- function(s) if (nrow(s$A)) unname(sx$.sxp_fit(t(colSums(sx$.sxp_rows(s$A, "c"))), w)) else NA_real_
   rbindlist(lapply(c(FALSE, TRUE), function(nt) rbindlist(lapply(list(both = 1:2, early = 1L, late = 2L), function(h) {
     s <- lapply(orders, function(o) spc_sets(R, o$x, o$own, nt, h)); g <- rbindlist(lapply(names(s), function(k) cbind(data.table(order = k, low = one(s[[k]]$low), high = one(s[[k]]$high)), spc_contrast(rev(s[[k]]), c(1, -1), w, w_se, sx), own = own(s[[k]]$high) - own(s[[k]]$low))))
     if (length(orders) > 1L) g <- rbind(g, cbind(data.table(order = "difference"), spc_contrast(c(rev(s[[1L]]), rev(s[[2L]])), c(1, -1, -1, 1), w, w_se, sx)), fill = TRUE); g[, net := nt]
@@ -130,7 +131,7 @@ spc_gaps <- function(R, orders, w, w_se, sx) {
 
 #' The rule for products: BETTER if the pooled order's gap is the larger one, with the interval of the difference above 0 both as it stands and net; WORSE if both lie below 0.
 #' @param gaps spc_gaps() of the pooled order and the published one.
-spc_reading <- function(gaps) { d <- gaps[order == "difference" & half == "both"]; if (nrow(d) < 2L || !all(is.finite(d$hi))) "NO DIFFERENCE" else if (all(d$lo > 0)) "BETTER" else if (all(d$hi < 0)) "WORSE" else "NO DIFFERENCE" }
+spc_reading <- function(gaps) { d <- gaps[order == "difference" & half == "both"]; if (nrow(d) < 2L || !all(is.finite(c(d$lo, d$hi)))) "NO DIFFERENCE" else if (all(d$lo > 0)) "BETTER" else if (all(d$hi < 0)) "WORSE" else "NO DIFFERENCE" }
 
 #' Everything that is read from a raw cache. @param code prc_code(). @param published each product's published sigma, in the order of code$goods. @param slope,slope_se the supply slope and its standard error.
 #' @return table (good, sigma, early, late: the pooled sigma, all years and by half; published; A, B, C, n), kappa, gaps, reading.
@@ -145,8 +146,9 @@ spc_products <- function(code, published, sx, pr, level = SPC_LEVEL, slope = sx$
 #' Moments side by side: one row per product (1..G). @return A, B, C, n and the same for either half (A_early, ...).
 spc_wide <- function(m, G) { o <- data.table(g = seq_len(G)); for (k in c("all", "early", "late")) { x <- m[part == k][match(o$g, g)]; for (v in c("A", "B", "C", "n")) set(o, j = if (k == "all") v else paste(v, k, sep = "_"), value = if (v == "n") fifelse(is.na(x$n), 0, as.numeric(x$n)) else x[[v]]) }; o[] }
 
-#' The sigmas: all years, and by half where a product has SPC_MIN pair-years there (NA otherwise). sigma - 1 no lower than SPC_FLOOR.
-spc_sigmas <- function(m, kappa) { s <- function(A, B, C, n) { x <- 1 + pmax(spc_solve(A, B, C, kappa), SPC_FLOOR); x[n < SPC_MIN] <- NA_real_; x }; m[, `:=`(sigma = s(A, B, C, n), early = s(A_early, B_early, C_early, n_early), late = s(A_late, B_late, C_late, n_late))][] }
+#' The sigmas: all years, and by half where a product has SPC_MIN pair-years there (NA otherwise). sigma - 1 no lower than SPC_FLOOR. A product whose lasting variance
+#' of price is not above 0 over all years has none by half either (patch 0202): the changes that lie across the split are in no half, so both halves can be above 0 without it.
+spc_sigmas <- function(m, kappa) { s <- function(A, B, C, n) { x <- 1 + pmax(spc_solve(A, B, C, kappa), SPC_FLOOR); x[n < SPC_MIN] <- NA_real_; x }; m[, `:=`(sigma = s(A, B, C, n), early = s(A_early, B_early, C_early, n_early), late = s(A_late, B_late, C_late, n_late))]; m[is.na(sigma), `:=`(early = NA_real_, late = NA_real_)][] }
 
 .spc_rank <- function(a, b, B = 2000L, seed = 20261230L) { k <- is.finite(a) & is.finite(b); a <- a[k]; b <- b[k]; n <- length(a); if (n < 10L) return(list(r = NA_real_, lo = NA_real_, hi = NA_real_, products = n)); f <- function(i) stats::cor(rank(a[i]), rank(b[i])); set.seed(seed); q <- stats::quantile(replicate(B, f(sample.int(n, replace = TRUE))), c(0.025, 0.975), names = FALSE); list(r = f(seq_len(n)), lo = q[1L], hi = q[2L], products = n) }
 

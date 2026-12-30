@@ -29,18 +29,21 @@
 #                  sigma;
 #   UNCLEAR        otherwise.
 #
-# Left out: lines with fewer than 100 pair-years of changes in either half, and lines
+# Left out: lines with fewer than 100 pair-years of changes in either half, lines whose
+# lasting variance of price is not above 0 in either half or over all years, and lines
 # whose heading has no other. HS 1992 lines are converted by CEPII from the edition a
 # country reports in; a line that was split or merged since then carries that noise.
 #
 # An exporter's average price change is taken over its flows by line here, of other
 # chapters, 200 at least.
 #
-# Usage (repo root; local, no EC2, $0; the time goes into reading all of BACI by line):
-#   Rscript analysis/sigma_line_census.R --data BACI_DIR [--release v0170]
+# Usage (repo root; local, no EC2, $0; about 10 minutes, for reading all of BACI by line):
+#   Rscript analysis/sigma_line_census.R --data BACI_DIR [--release v0170] [--sums F.rds]
 #       [--parts 16] [--tmp DIR] [--json F] [--md F] [--table F.csv]
 # BACI's files are cut into parts on disk (--tmp, the session's own by default: about 8 GB
-# for a while) so that one part is held at a time. --table writes the lines' sigmas.
+# for a while) so that one part is held at a time. --sums keeps what they come down to, and
+# starts from there if the file exists: reading it takes seconds. --table writes the lines'
+# sigmas.
 # ============================================================================
 
 suppressPackageStartupMessages({ library(data.table); library(jsonlite) })
@@ -72,19 +75,25 @@ slc_deviations <- function(m, head) {
 }
 
 slc_reading <- function(gaps) {
-  g <- gaps[order == "lines" & half == "both"]; h <- gaps[order == "lines" & half != "both" & !net]; if (nrow(g) < 2L || !all(is.finite(g$hi))) return("UNCLEAR")
+  g <- gaps[order == "lines" & half == "both"]; h <- gaps[order == "lines" & half != "both" & !net]; if (nrow(g) < 2L || !all(is.finite(c(g$lo, g$hi, g$own)))) return("UNCLEAR")
   if (all(g$lo > 0) && nrow(h) == 2L && all(h$est > 0)) "BORNE OUT" else if (all(g$lo <= 0 & g$hi < g$own / 2)) "NOT BORNE OUT" else "UNCLEAR"
 }
 
-#' From the parts to the reading. @param s0 analysis/sigma_pooled.R, sourced. @param parts,put,take see spc_first(), spc_second(). @param lines HS6 codes as text, in the order of g.
-#' @param level the median line's sigma. @return table (line, head, sigma, early, late, d_early, d_late, n, A, B, C), headings, read, spread, halves, level, kappa, gaps, reading; levels: the same reading at SLC_LEVELS.
-slc_lines <- function(parts, put, take, lines, countries, years, s0, sx, pr, level = s0$SPC_LEVEL, slope = sx$SXP_SLOPE[[1L]], slope_se = sx$SXP_SLOPE_SE, left = sx$SXP_LEFT, chunk = 3e6, say = function(...) NULL) {
-  N <- length(countries); chap <- as.integer(substr(lines, 1L, 2L)); head <- substr(lines, 1L, 4L); one <- s0$spc_first(parts, chap, put, N, years, sx, pr, chunk, say); w <- s0$spc_wide(one$moments, length(lines))
-  own <- function(L) { kappa <- s0$spc_kappa(w[n_early >= s0$SPC_MIN & n_late >= s0$SPC_MIN], L); m <- s0$spc_sigmas(copy(w), kappa); list(level = L, kappa = kappa, m = m, d = slc_deviations(m, head)) }; o <- lapply(1 + c(1, SLC_LEVELS) * (level - 1), own); ok <- is.finite(o[[1L]]$d$d_early); if (sum(ok) < 9L) stop("fewer than nine lines of headings with two or more can be read", call. = FALSE)
-  th <- function(v) { k <- is.finite(v); r <- integer(length(v)); r[k] <- sx$sxp_thirds(v[k]); r }; cl <- countries; cl[cl %in% sx$SXP_EURO] <- 0L; R <- s0$spc_second(parts$n, take, chap, s0$spc_costs(one$sums, N, years[2L] - years[1L] + 1L, left), cl, N, years[1L], sx, pr, chunk, say)
-  gaps <- lapply(o, function(x) s0$spc_gaps(R, list(lines = list(x = list(early = th(x$d$d_late), late = th(x$d$d_early)), own = x$m$sigma)), slope, slope_se, sx)); m <- o[[1L]]$m; d <- o[[1L]]$d; g <- gaps[[1L]]; k <- uniqueN(head[ok])
+#' Both passes over the parts. @param s0 analysis/sigma_pooled.R, sourced. @param parts,put,take see spc_first(), spc_second(). @param lines HS6 codes as text, in the order of g.
+#' @return w: the lines' moments, spc_wide(); R: the sums that every reading is made of, spc_second().
+slc_sums <- function(parts, put, take, lines, countries, years, s0, sx, pr, left = sx$SXP_LEFT, chunk = 3e6, say = function(...) NULL) {
+  N <- length(countries); chap <- as.integer(substr(lines, 1L, 2L)); one <- s0$spc_first(parts, chap, put, N, years, sx, pr, chunk, say); cl <- countries; cl[cl %in% sx$SXP_EURO] <- 0L
+  list(w = s0$spc_wide(one$moments, length(lines)), R = s0$spc_second(parts$n, take, chap, s0$spc_costs(one$sums, N, years[2L] - years[1L] + 1L, left), cl, N, years[1L], sx, pr, chunk, say))
+}
+
+#' From the sums to the reading. @param x slc_sums(). @param level the median line's sigma.
+#' @return table (line, head, sigma, early, late, d_early, d_late, n, A, B, C), headings, read, spread, halves, level, kappa, gaps, reading; levels: the same reading at SLC_LEVELS.
+slc_lines <- function(x, lines, s0, sx, level = s0$SPC_LEVEL, slope = sx$SXP_SLOPE[[1L]], slope_se = sx$SXP_SLOPE_SE) {
+  head <- substr(lines, 1L, 4L); own <- function(L) { kappa <- s0$spc_kappa(x$w[n_early >= s0$SPC_MIN & n_late >= s0$SPC_MIN], L); m <- s0$spc_sigmas(copy(x$w), kappa); list(level = L, kappa = kappa, m = m, d = slc_deviations(m, head)) }
+  o <- lapply(1 + c(1, SLC_LEVELS) * (level - 1), own); m <- o[[1L]]$m; d <- o[[1L]]$d; ok <- is.finite(d$d_early); if (sum(ok) < 9L) stop("fewer than nine lines of headings with two or more can be read", call. = FALSE); k <- uniqueN(head[ok]); th <- function(v) { k <- is.finite(v); r <- integer(length(v)); r[k] <- sx$sxp_thirds(v[k]); r }
+  gaps <- lapply(o, function(y) s0$spc_gaps(x$R, list(lines = list(x = list(early = th(y$d$d_late), late = th(y$d$d_early)), own = y$m$sigma)), slope, slope_se, sx)); g <- gaps[[1L]]
   list(table = m[, .(line = lines, head, sigma, early, late, d_early = d$d_early, d_late = d$d_late, n, A, B, C)], read = sum(ok), headings = k, spread = sqrt(max(0, sum(d$d_early[ok] * d$d_late[ok]) / (sum(ok) - k))), halves = s0$.spc_rank(d$d_early, d$d_late), level = level, kappa = o[[1L]]$kappa, gaps = g, reading = slc_reading(g),
-       levels = rbindlist(Map(function(x, y) cbind(data.table(level = x$level, kappa = x$kappa), y[half == "both" & !net, .(est, lo, hi, own)], reading = slc_reading(y)), o[-1L], gaps[-1L])))
+       levels = rbindlist(Map(function(y, h) cbind(data.table(level = y$level, kappa = y$kappa), h[half == "both" & !net, .(est, lo, hi, own)], reading = slc_reading(h)), o[-1L], gaps[-1L])))
 }
 
 slc_md <- function(z, meta, ci) {
@@ -101,14 +110,17 @@ slc_md <- function(z, meta, ci) {
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE); get_arg <- function(flag, default = NULL) { i <- match(flag, args); if (is.na(i) || i == length(args)) default else args[i + 1L] }
   root <- normalizePath(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])), ".."), winslash = "/"); t0 <- Sys.time(); say <- function(...) cat(sprintf("[%4.1f min] ", as.numeric(difftime(Sys.time(), t0, units = "mins"))), ..., "\n", sep = ""); src <- function(f) { e <- new.env(); sys.source(file.path(root, f), envir = e); e }
-  data <- get_arg("--data"); rel <- get_arg("--release", "v0170"); if (is.null(data)) stop("usage: Rscript analysis/sigma_line_census.R --data BACI_DIR [--release v0170] [--parts 16] [--tmp DIR] [--json F] [--md F] [--table F]", call. = FALSE); files <- sort(list.files(data, "^BACI_HS.*_Y\\d{4}_V.*\\.csv$", full.names = TRUE)); if (!length(files)) stop("no BACI year files in ", data, call. = FALSE)
+  data <- get_arg("--data"); rel <- get_arg("--release", "v0170"); if (is.null(data)) stop("usage: Rscript analysis/sigma_line_census.R --data BACI_DIR [--release v0170] [--sums F] [--parts 16] [--tmp DIR] [--json F] [--md F] [--table F]", call. = FALSE); files <- sort(list.files(data, "^BACI_HS.*_Y\\d{4}_V.*\\.csv$", full.names = TRUE)); if (!length(files)) stop("no BACI year files in ", data, call. = FALSE)
   k <- file.path(root, "results/known_truth_sigma_pooled.json"); if (!file.exists(k) || !isTRUE(fromJSON(k)$reading$lines)) stop("the check at known truth does not hold (results/known_truth_sigma_pooled.json): this step is not run", call. = FALSE)
   s0 <- src("analysis/sigma_pooled.R"); pr <- src("analysis/price_response_census.R"); sx <- src("analysis/sigma_exporter_prices_census.R"); dir <- tempfile("te_lines_", get_arg("--tmp", tempdir()))
-  z <- tryCatch({      # the parts are deleted whatever happens
-    info <- slc_split(files, dir, as.integer(get_arg("--parts", "16")), say); lines <- sprintf("%06d", info$lines); say(format(info$rows, big.mark = ","), " flows with a quantity, ", length(lines), " lines, ", length(info$countries), " countries, in ", length(info$parts), " parts")
-    at <- function(k) file.path(dir, sprintf("changes_%02d.rds", k)); parts <- list(n = length(info$parts), get = function(k) { d <- slc_part(dir, info$parts[k], info); unlink(list.files(dir, sprintf("^p%02d_", info$parts[k]), full.names = TRUE)); d })
-    slc_lines(parts, function(k, x) saveRDS(x, at(k), compress = FALSE), function(k) { x <- readRDS(at(k)); unlink(at(k)); x }, lines, info$countries, range(info$years), s0, sx, pr, say = say)
-  }, finally = unlink(dir, recursive = TRUE))
+  keep <- get_arg("--sums"); if (!is.null(keep) && file.exists(keep)) { x <- readRDS(keep); say("the sums are there already: ", keep) } else {
+    x <- tryCatch({      # the parts are deleted whatever happens
+      info <- slc_split(files, dir, as.integer(get_arg("--parts", "16")), say); lines <- sprintf("%06d", info$lines); say(format(info$rows, big.mark = ","), " flows with a quantity, ", length(lines), " lines, ", length(info$countries), " countries, in ", length(info$parts), " parts")
+      at <- function(k) file.path(dir, sprintf("changes_%02d.rds", k)); parts <- list(n = length(info$parts), get = function(k) { d <- slc_part(dir, info$parts[k], info); unlink(list.files(dir, sprintf("^p%02d_", info$parts[k]), full.names = TRUE)); d })
+      c(slc_sums(parts, function(k, x) saveRDS(x, at(k), compress = FALSE), function(k) { x <- readRDS(at(k)); unlink(at(k)); x }, lines, info$countries, range(info$years), s0, sx, pr, say = say), list(info = info))
+    }, finally = unlink(dir, recursive = TRUE)); if (!is.null(keep)) { dir.create(dirname(keep), recursive = TRUE, showWarnings = FALSE); saveRDS(x, keep); say("the sums are kept in ", keep) }
+  }
+  info <- x$info; z <- slc_lines(x, sprintf("%06d", info$lines), s0, sx); say("read")
   rev <- tryCatch(system2("git", c("-C", shQuote(root), "rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1L], error = function(e) NA_character_); meta <- list(script = "analysis/sigma_line_census.R", release = sub("^v(\\d)(\\d+)(\\d)$", "v\\1.\\2.\\3", rel), rows = info$rows, years = range(info$years), slope = sx$SXP_SLOPE[[1L]], slope_se = sx$SXP_SLOPE_SE, git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1))
   json <- get_arg("--json", file.path(root, sprintf("results/sigma_line_census_%s.json", rel))); md <- get_arg("--md", file.path(root, sprintf("docs/results/sigma_line_census_%s.md", rel))); for (p in c(json, md)) dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE); tb <- get_arg("--table"); if (!is.null(tb)) fwrite(z$table, tb)
   write_json(c(list(meta = meta), z[setdiff(names(z), "table")], list(lines = z$table[, .(line, n, sigma = round(sigma, 4), early = round(early, 4), late = round(late, 4))])), json, auto_unbox = TRUE, digits = 8, na = "null"); L <- slc_md(z, meta, s0$.spc_ci); writeLines(enc2utf8(L), md, useBytes = TRUE); say("done"); writeLines(c("", L[-(1:4)], "", paste("->", md)))
