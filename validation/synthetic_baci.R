@@ -178,6 +178,9 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
 #' @param sigma_good_sd (patch 0179) s.d. of a good's effect on ln(sigma - 1),
 #'   shared by all of its importers (0 = none, the default: sigma differs by
 #'   cell around one level).
+#' @param sigma_good (patch 0201) a good's effect on ln(sigma - 1) given instead of
+#'   drawn: a vector named by good, for goods that are to share one (NULL = none, the
+#'   default). Not together with sigma_good_sd.
 #' @param shock_good_sd (patch 0182) s.d. of a good's effects on the logs of the
 #'   demand and of the supply shocks' s.d., drawn independently (0 = none, the
 #'   default: every good's shocks are drawn from one distribution).
@@ -186,6 +189,8 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
 #' @param common_cost,shock_cor (patch 0190) the loading of a pair's supply
 #'   shocks on a shock its exporter has in every destination of the good, and
 #'   the correlation of its demand and supply shocks (0 = none, the default).
+#' @param shock_cor_good_sd (patch 0201) s.d. of a good's effect on that correlation, on
+#'   Fisher's scale, atanh(shock_cor) (0 = none, the default: one for all goods).
 #' @param demand_common,spend_price (patch 0194) the loading of demand_sd's
 #'   innovations on one that all products of an importer share, and the elasticity
 #'   of a market's spending on a good in its price index (0 = none, the default).
@@ -207,8 +212,8 @@ make_synthetic_baci_dir <- function(out_dir,
                                     years = 1995:2024, seed = 20261015L,
                                     shock_scale = 1, p_trade = 0.75,
                                     good_sd = 0, importer_sd = 0, within_sd = 0.7,
-                                    uv_noise = 0, lines = NULL, sigma_good_sd = 0, shock_good_sd = 0,
-                                    demand_sd = 0, common_cost = 0, shock_cor = 0,
+                                    uv_noise = 0, lines = NULL, sigma_good_sd = 0, sigma_good = NULL, shock_good_sd = 0,
+                                    demand_sd = 0, common_cost = 0, shock_cor = 0, shock_cor_good_sd = 0,
                                     gamma_level = 0.7, shared_supply = FALSE, demand_common = 0, spend_price = 0,
                                     cost_scale = 1, demand_scale = 1, sigma_scale = 1, exporter_cost = 0, exporter_demand = 0) {
   if (!(length(uv_noise) == 1L && is.finite(uv_noise) && uv_noise >= 0)) stop("uv_noise must be one number >= 0")
@@ -246,10 +251,20 @@ make_synthetic_baci_dir <- function(out_dir,
     set.seed(seed + 23003L); s_eff[] <- stats::rnorm(length(goods), 0, sigma_good_sd)
     assign(".Random.seed", main_state, envir = .GlobalEnv)
   }
+  if (!is.null(sigma_good)) {                          # patch 0201; nothing is drawn, so the rest of the world is the one without it
+    if (sigma_good_sd > 0 || length(sigma_good) != length(goods) || !setequal(names(sigma_good), goods) || !all(is.finite(sigma_good))) stop("sigma_good must name every good once and is not to be combined with sigma_good_sd")
+    s_eff[] <- sigma_good[goods]
+  }
   b_eff <- e_eff <- stats::setNames(rep(0, length(goods)), goods)
   if (shock_good_sd > 0) {                             # patch 0182; separate stream: products differ in how volatile demand and supply are
     main_state <- get(".Random.seed", envir = .GlobalEnv)
     set.seed(seed + 31013L); b_eff[] <- stats::rnorm(length(goods), 0, shock_good_sd); e_eff[] <- stats::rnorm(length(goods), 0, shock_good_sd)
+    assign(".Random.seed", main_state, envir = .GlobalEnv)
+  }
+  k_eff <- stats::setNames(rep(shock_cor, length(goods)), goods)
+  if (shock_cor_good_sd > 0) {                         # patch 0201; separate stream: products differ in how closely demand goes with costs
+    main_state <- get(".Random.seed", envir = .GlobalEnv)
+    set.seed(seed + 37019L); k_eff[] <- tanh(atanh(shock_cor) + stats::rnorm(length(goods), 0, shock_cor_good_sd))
     assign(".Random.seed", main_state, envir = .GlobalEnv)
   }
   spend <- common <- NULL                              # patch 0190; separate streams: good x country x year
@@ -265,7 +280,7 @@ make_synthetic_baci_dir <- function(out_dir,
   for (g in goods) {
     for (I in countries) {
       sig <- 1.6 + rlnorm(1, log(1.2), 0.5)            # sigma_Ig > 1
-      if (sigma_good_sd > 0) sig <- 1 + (sig - 1) * exp(s_eff[[g]])
+      if (sigma_good_sd > 0 || !is.null(sigma_good)) sig <- 1 + (sig - 1) * exp(s_eff[[g]])
       if (sigma_scale != 1) sig <- 1 + (sig - 1) * sigma_scale                   # patch 0197
       EI  <- exp(rnorm(1, 8, 1))                        # expenditure on g in I
       ex  <- setdiff(countries, I)
@@ -282,7 +297,7 @@ make_synthetic_baci_dir <- function(out_dir,
       for (t in 2:TT) {
         zb <- rnorm(J); ze <- rnorm(J)
         if (!is.null(common)) ze <- sqrt(1 - common_cost^2) * ze + common_cost * common[g, as.character(ex), t]   # patch 0190
-        if (shock_cor != 0) zb <- sqrt(1 - shock_cor^2) * zb + shock_cor * ze
+        if (k_eff[[g]] != 0) zb <- sqrt(1 - k_eff[[g]]^2) * zb + k_eff[[g]] * ze
         lb[, t] <- lb[, t - 1] + sd_b * zb
         le[, t] <- le[, t - 1] + sd_e * ze
         if (!is.null(own_cost)) le[, t] <- le[, t] + own_cost[as.character(ex), t]               # patch 0197

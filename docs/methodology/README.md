@@ -217,6 +217,14 @@ Supporting scripts in `validation/`:
   (`../results/sigma_exporter_prices_census_v0170.md`).
 - `../../analysis/sigma_order_own.R` (patch 0198) — the published order of products
   and v0.15.0's, each against the products' own σ from that measurement.
+- `known_truth_sigma_pooled.R` (patch 0201) — σ solved once per product or HS6
+  line, from the moments of all its markets added up, beside the released settings,
+  on panels that move as BACI does and on one that keeps the estimator's
+  assumptions; and whether it can be seen that the HS6 lines of a heading differ in
+  σ. On BACI: `../../analysis/sigma_line_census.R` (`../next_session_queue.md`, (l)).
+- `../../scripts/demand_by_year.R` (patch 0201) — `demand_elasticity` with each year's
+  own import share, one file a year, beside the main table; nothing is estimated
+  (`../next_session_queue.md`, (m)).
 - `../../analysis/sigma_cepii_check.R` (patch 0181) — products' σ against CEPII's
   tariff-based elasticities: whether what differs between products can be read as
   substitution (`../next_session_queue.md`, (e), step 13).

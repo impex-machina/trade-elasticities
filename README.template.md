@@ -182,7 +182,7 @@ Columns:
 | `good` | **HS4 product code, stored as a character string with leading zeros** (e.g. `"0302"`, not `302`). Read it as character; coercing to integer drops the leading zero and silently mismatches chapters 01–09. |
 | `substitution_elasticity` | Since v0.16.1. **The substitution elasticity between the exporters of the product**, one number per product: the model's σ under a name that says what it is. The same value as `sigma`, where its estimation is described.{{sigma_level_note(SXP)}} |
 | `demand_elasticity` | {{demand_row_text(ELC, SXP)}} |
-| `import_share` | Since v0.16.1. The exporter's share of the importer's imports of the product: its value in BACI summed over 1995–2024, over that of all exporters (flows with a recorded quantity, the data the estimation starts from). Exporters without a row in this table count in the total. For the elasticity in a single year put that year's share into the formula of `demand_elasticity`. |
+| `import_share` | Since v0.16.1. The exporter's share of the importer's imports of the product: its value in BACI summed over 1995–2024, over that of all exporters (flows with a recorded quantity, the data the estimation starts from). Exporters without a row in this table count in the total. For the elasticity in a single year put that year's share into the formula of `demand_elasticity`; `scripts/demand_by_year.R` does so for every pair and year. |
 | `avg_trade`, `total_trade` | The pair's mean and total customs value over its observations in the Stage-2 estimation panel (in the supply file, the weights of `opt_tariff` and `opt_tariff_total`). That panel is the differenced one: a pair's observation is a year whose previous calendar year it also traded, so the first year of each consecutive run is not counted, and the years the \|Δ ln p\| ≥ 2 unit-value trim removed are not either -- a pair that trades every year of 1995–2024 contributes 29 values, not 30, and `total_trade` is not the pair's total trade over the period. Their ratio is the pair's number of panel observations. |
 | `sigma` | {{sigma_row_text(r$stage2b, SPC, KTR, CEPII, UVT, KSL, SXP)}} |
 | `sigma_source` | Where the row's `sigma` comes from. {{sigma_source_text(r$stage2b)}} |
@@ -261,7 +261,7 @@ trade-elasticities/
 └── README.md          # GENERATED from README.template.md + results/*.json
 ```
 
-Results and notes written before patch 0185 quote commit hashes from before the
+Results and notes written before 2026-12-30 quote commit hashes from before the
 history was rewritten; [`docs/commit_map.md`](docs/commit_map.md) says why and
 translates them.
 
