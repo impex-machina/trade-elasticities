@@ -62,7 +62,15 @@ are the pair, the product and these three:
 
 **The main table has no supply side, because prices do not bear out its level.** Soderbery's (2018) method also gives γ, the inverse of the supply elasticity that an importer faces from an exporter, and an optimal tariff made from it. But when a market buys 1% more from an exporter because demand there has grown, the exporter's price there rises by 0.01% (95% interval −0.01 to 0.03), not by the 0.42% that the estimated γ imply. To match, every γ would have to be multiplied by 0.01, or by 0.03 at most. Even a very large buyer can move an exporter's prices only a little: the exporter's price in one market rises by 0.03% (0.02 to 0.04) when it sells 1% more in all because its other markets have grown. So supply is close to perfectly elastic, as far as prices show, and the estimated γ and tariffs are far too high. They are in a file of their own, for comparison with papers that use the method. What is in that file is below ("The columns of the supply file").
 
-**The level of σ has not been confirmed, nor the order of products by it.** The estimator takes for granted that what gets dearer for good sells less. On BACI that hardly shows, because what gets dearer is often better, more wanted or another mix of goods as well. On synthetic panels made that way the released settings return a median σ of 2.2 where it is 1.6, 2.5 where it is 2.8 and 3.0 where it is 3.7: too high where it is low, too low where it is high. Their products follow the true order at a correlation of −0.24 to 0.76. So take σ and `demand_elasticity` as rough figures, and check what rests on them with σ − 1 at half and at twice its value. A measurement that does without the estimator is under way (`docs/next_session_queue.md` in the repository, (j)).
+**σ tells products apart, but its level is too high for the first years after a price change.** The estimator takes for granted that what gets dearer for good sells less. On BACI that hardly shows, because what gets dearer is often better, more wanted or another mix of goods as well. So σ was measured a second way, on all of BACI and without the estimator: when all other products of an exporter get dearer, how much less does it sell of this one? For the average product that gives (95% intervals in parentheses):
+
+| σ, by the change over | 1 year | 3 years | 5 years | 10 years |
+|---|---|---|---|---|
+| measured | 1.1 (0.2 to 1.9) | 1.9 (1.0 to 2.9) | 2.4 (1.3 to 3.6) | 3.0 (1.7 to 4.3) |
+| measured, each exporter's own trend taken out | 1.4 (0.5 to 2.3) | 1.7 (0.6 to 2.7) | 1.8 (0.7 to 2.9) | 1.7 (1.1 to 2.2) |
+| published | 3.6 | 3.6 | 3.6 | 3.6 |
+
+By a rule fixed beforehand the published level is too high over three years. Over ten years it is unclear, because the two readings part. The differences between products are borne out: over three years the third with the highest published σ lies 1.2 (0.6 to 1.8) above the third with the lowest, against 1.3 as published. So use σ and `demand_elasticity` to compare products, as a loose guide and not as a ranking. Where the level counts, lower σ by the table's gap for your horizon: 1.6 for three years, between 0.6 and 1.9 for ten. Do not go below 1. `demand_elasticity` follows from σ by the formula in the table above.
 
 **Who faces what.** Demand is the importer's own behavior: the exporter faces it,
 the importer does not. Supply is the exporter's own behavior: the importer faces
@@ -104,17 +112,17 @@ single importer adds to it does not come back in other years. The `_elasticity`
 columns are new in v0.16.1; for an earlier release compute them from `sigma`,
 `gamma` and BACI.
 
-**What the estimates support.** σ by product, as a loose guide to how readily
-buyers switch, whose level has not been confirmed. On synthetic data with known
-elasticities and with errors like BACI's, a product's σ correlates with the true
-one at 0.87, but only at −0.24 to 0.76 where prices and sales hardly go
-together, as on BACI. On the supply side a product's median γ and median
-`opt_tariff` correlate with the truth at 0.56 and 0.77, and at 0.26 and 0.38
-where supply is nearly flat: the order of products is a weak guide there.
-Between the importers of a product γ and `opt_tariff` correlate with the truth
-at 0.33 and 0.24, and between the exporters of a market γ at 0.09: do not read a
-single exporter's γ as information about that exporter. The repository's README
-has the limitations in full.
+**What the estimates support.** σ by product, for comparing products: what trade
+shows on BACI bears out the differences between them, not the level (above). On
+synthetic data with known elasticities and with errors like BACI's, a product's
+σ correlates with the true one at 0.87, but only at −0.24 to 0.76 where prices
+and sales hardly go together, as on BACI. On the supply side a product's median
+γ and median `opt_tariff` correlate with the truth at 0.56 and 0.77, and at 0.26
+and 0.38 where supply is nearly flat: the order of products is a weak guide
+there. Between the importers of a product γ and `opt_tariff` correlate with the
+truth at 0.33 and 0.24, and between the exporters of a market γ at 0.09: do not
+read a single exporter's γ as information about that exporter. The repository's
+README has the limitations in full.
 
 ## The columns of the main table
 
@@ -126,8 +134,8 @@ definitions.
 |---|---|---|
 | `importer`, `exporter` | row (key) | Numeric country codes, as in BACI. |
 | `good` | row (key) | HS4 product code, text with leading zeros (`0302`). |
-| `substitution_elasticity` | product | The substitution elasticity between the exporters of the product. |
-| `demand_elasticity` | importer × exporter × product | The demand elasticity the exporter faces in this market, `sigma - (sigma - 1) * import_share`. No standard error. |
+| `substitution_elasticity` | product | The substitution elasticity between the exporters of the product. **Its level is too high for the first years after a price change** (above). |
+| `demand_elasticity` | importer × exporter × product | The demand elasticity the exporter faces in this market, `sigma - (sigma - 1) * import_share`. No standard error. **Its level is too high for the first years after a price change** (above). |
 | `import_share` | importer × exporter × product | The exporter's share of the importer's imports of the product, value summed over 1995–2024. |
 | `avg_trade`, `total_trade` | importer × exporter × product | The pair's mean and total trade over the years the estimation uses, in thousand US dollars. |
 | `sigma` | product | The model's σ: the same number as `substitution_elasticity`. |
@@ -273,8 +281,13 @@ repo) is licensed separately under **MIT**.
 
 ## Citation
 
-If you use these data, please cite the paper (DOI to be added on
-publication) and the underlying sources:
+If you use these data, please cite the dataset, with the release you used (there is
+no DOI yet):
+
+> impex-machina (2026). *Trade Elasticities (BACI HS92 V202601)*, v0.17.0 [Data set].
+> Hugging Face. https://huggingface.co/datasets/impex-machina/trade-elasticities
+
+and the sources it is built on:
 
 - Soderbery, A. (2018). Trade elasticities, heterogeneity, and optimal
   tariffs. *Journal of International Economics*, 114, 44-62.
@@ -304,7 +317,7 @@ the |Δ ln p| ≥ 2 rule; how the updated σ moves with the threshold has not be
 *Measured since (2026-11-11, patch 0166): see "Measurements" below; on the full panel, the v0.13.0 entry.*
 *The sentence on identifying price variance is withdrawn: see (3) of the next paragraph.*
 
-**Correction (2026-12-29, patch 0197; no estimate changes): σ has not been confirmed.** Since patch 0193
+**Correction (2026-12-29, patches 0197 and 0198; no estimate changes): the level of σ.** Since patch 0193
 this card said that `substitution_elasticity` and `demand_elasticity` can be used although the supply side
 cannot, because the release gets σ right on synthetic panels with nearly flat supply. Those panels lack a
 feature of BACI. In them what gets dearer for good sells less, as the estimator takes for granted: lasting
@@ -313,9 +326,16 @@ the imports of the United States and China in a public extract, because what get
 more wanted or another mix of goods as well. On panels that share this with BACI the released settings
 return a median σ of 2.2 where it is 1.6, 2.5 where it is 2.8 and 3.0 where it is 3.7: too high where it is
 low, too low where it is high. Their products follow the true order at a correlation of −0.24 to 0.76. So
-neither the level of σ nor the order of products by it has been confirmed, in this release or an earlier
-one. A measurement that does without the estimator is defined, with a rule fixed before its numbers; its
-reading on BACI will be reported here. In the repository: `docs/results/known_truth_sigma_level.md`,
+the estimator alone confirms neither the level of σ nor the order of products by it, in this release or an
+earlier one. Both were then measured without it on all of BACI, by a rule fixed before the numbers: when all
+other products of an exporter get dearer, how much less does it sell of this one? Over three years the
+average product's σ is 1.9 (1.0 to 2.9), or 1.7 (0.6 to 2.7) with each exporter's own trend taken out,
+against 3.6 as published (95% intervals in parentheses): the published level is too high. Over ten years it
+is 3.0 (1.7 to 4.3) or 1.7 (1.1 to 2.2), which leaves it open. That rests on supply as flat as prices show;
+at the steepest slope that BACI has shown the first reading over three years would be 6.2 and the second
+2.1. The order of products is borne out: the third with the highest published σ lies 1.2 (0.6 to 1.8) above
+the third with the lowest, against 1.3 as published. In the repository:
+`docs/results/sigma_exporter_prices_census_v0170.md`, `docs/results/known_truth_sigma_level.md`,
 `docs/methodology/stage2_country.md` ("The level of σ, seen from outside") and `docs/next_session_queue.md`,
 (j).
 

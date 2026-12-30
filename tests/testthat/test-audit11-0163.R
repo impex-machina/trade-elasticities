@@ -210,7 +210,7 @@ test_that("the generated documents say what the table holds", {
   }
   expect_match(readme, "| `gamma_exposure` | Number of moment rows that involve the row's \u03b3", fixed = TRUE)
   expect_false(grepl("Number of exporters in the estimating set for the cell", readme, fixed = TRUE))
-  expect_match(readme, "drops differenced observations with |Δ ln p| ≥ 2", fixed = TRUE)   # the trimmed-panel caveat (measured since patch 0166)
+  expect_match(readme, "The level also depends on the unit-value rule of the panel it is solved on, which drops changes with \\|Δ ln p\\| ≥ 2", fixed = TRUE)   # the trimmed-panel caveat (measured since patch 0166; since patch 0198 only in the `sigma` row)
   # the card carries the corrections, and the legacy filter section of the methodology note is marked
   card <- paste(readLines(file.path(root, "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   expect_match(card, "**Corrections (2026-11-09, patch 0163; no estimate changes).**", fixed = TRUE)

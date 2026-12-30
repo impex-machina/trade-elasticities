@@ -53,7 +53,7 @@ test_that("the record is complete and placeholder-free", {
   nr <- as.integer(sub("^- \\*\\*\u00a7([0-9]+)\\. .*$", "\\1", secs)); expect_true(identical(nr, 1:15) || identical(nr, c(1:11, 13:15)))
   expect_match(secs[nr == 13L], "\u00a713. Since v0.16.0: moments without the one-off error, a ridge to match, and one \u03c3 per product.", fixed = TRUE)
   expect_match(secs[nr == 14L], "\u00a714. The level of \u03b3, against what prices show.", fixed = TRUE)
-  expect_match(secs[nr == 15L], "\u00a715. The level of \u03c3 and the products' order, where prices and sales move as BACI's do.", fixed = TRUE)
+  expect_match(secs[nr == 15L], "\u00a715. The level of \u03c3 and the products' order.", fixed = TRUE)
   # the clause-generated bullets the README cites by name
   expect_true(any(grepl("^- \\*\\*Stage 1's Step-2 route overstates", rec)))
   expect_true(any(grepl("^- \\*\\*A ridge that does not scale with price volatility", rec)))
@@ -74,7 +74,7 @@ test_that("the README's Known limitations are the short form and point to the re
   expect_lt(words, 1550L)                                  # the long form ran to ~2,900 words through patch 0142; 1,400 until patch 0197 added a limitation
   txt <- paste(sec, collapse = "\n")
   expect_true(grepl("[`docs/known_limitations_record.md`](docs/known_limitations_record.md)", txt, fixed = TRUE))
-  expect_true(grepl("The result is \u03c3 by product, and a rough one.", txt, fixed = TRUE))          # patch 0196: the supply side is in a file of its own; patch 0197: sigma is not confirmed
+  expect_true(grepl("The result is \u03c3 by product, for comparing products.", txt, fixed = TRUE))          # patch 0196: the supply side is in a file of its own; patch 0198: trade bears out the differences between products, not the level
   for (phrase in c("\u03c3 is one number per product", "read `gamma_se` as a lower bound", "(record \u00a7"))
     expect_true(grepl(phrase, txt, fixed = TRUE), info = phrase)
   expect_false(grepl("{{", txt, fixed = TRUE))

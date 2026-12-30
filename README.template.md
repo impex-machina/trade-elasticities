@@ -26,7 +26,7 @@ and these three:
 
 {{supply_level_text(PRC, EXS)}} What is in that file: [The supply file](#the-supply-file).
 
-{{sigma_level_text(KSL)}}
+{{sigma_level_text(SXP)}}
 
 **Who faces what.** Demand is the importer's own behavior: the exporter faces it,
 the importer does not. Supply is the exporter's own behavior: the importer faces
@@ -104,13 +104,19 @@ replication artifact when it is submitted.
 
 ## Citation
 
-If you use these elasticities or this code in your work, please cite:
+If you use these elasticities in your work, please cite the dataset, with the
+release you used:
 
-> [Paper citation placeholder — to be updated upon submission]
-> Trade elasticities (BACI HS92 V202601, HS4) [Dataset, 2026].
+> impex-machina (2026). *Trade Elasticities (BACI HS92 V202601)*, {{release_tag}}
+> [Data set]. Hugging Face.
 > https://huggingface.co/datasets/impex-machina/trade-elasticities
 
-and the underlying source data:
+if you use the code, this repository ([`CITATION.cff`](CITATION.cff)):
+
+> impex-machina (2026). *trade-elasticities*, {{release_tag}} [Computer software].
+> GitHub. https://github.com/impex-machina/trade-elasticities
+
+and in either case the underlying source data:
 
 > Gaulier, Guillaume and Soledad Zignago (2010), "BACI: International
 > Trade Database at the Product-Level. The 1994–2007 Version." CEPII
@@ -174,11 +180,11 @@ Columns:
 |---|---|
 | `importer`, `exporter` | Numeric country codes (BACI/COMTRADE convention). |
 | `good` | **HS4 product code, stored as a character string with leading zeros** (e.g. `"0302"`, not `302`). Read it as character; coercing to integer drops the leading zero and silently mismatches chapters 01–09. |
-| `substitution_elasticity` | Since v0.16.1. **The substitution elasticity between the exporters of the product**, one number per product: the model's σ under a name that says what it is. The same value as `sigma`, where its estimation is described. |
-| `demand_elasticity` | {{demand_row_text(ELC)}} |
+| `substitution_elasticity` | Since v0.16.1. **The substitution elasticity between the exporters of the product**, one number per product: the model's σ under a name that says what it is. The same value as `sigma`, where its estimation is described.{{sigma_level_note(SXP)}} |
+| `demand_elasticity` | {{demand_row_text(ELC, SXP)}} |
 | `import_share` | Since v0.16.1. The exporter's share of the importer's imports of the product: its value in BACI summed over 1995–2024, over that of all exporters (flows with a recorded quantity, the data the estimation starts from). Exporters without a row in this table count in the total. For the elasticity in a single year put that year's share into the formula of `demand_elasticity`. |
 | `avg_trade`, `total_trade` | The pair's mean and total customs value over its observations in the Stage-2 estimation panel (in the supply file, the weights of `opt_tariff` and `opt_tariff_total`). That panel is the differenced one: a pair's observation is a year whose previous calendar year it also traded, so the first year of each consecutive run is not counted, and the years the \|Δ ln p\| ≥ 2 unit-value trim removed are not either -- a pair that trades every year of 1995–2024 contributes 29 values, not 30, and `total_trade` is not the pair's total trade over the period. Their ratio is the pair's number of panel observations. |
-| `sigma` | {{sigma_row_text(r$stage2b, SPC, KTR, CEPII, UVT, KSL)}} |
+| `sigma` | {{sigma_row_text(r$stage2b, SPC, KTR, CEPII, UVT, KSL, SXP)}} |
 | `sigma_source` | Where the row's `sigma` comes from. {{sigma_source_text(r$stage2b)}} |
 | `sigma_update` | The σ solved for the row's own cell: the minimiser of the import-block objective over σ at the estimated γ, before it is pooled over the product's importers. `NA` where the minimum lies at the cap or the floor and where the cell has no estimated exporter to solve it from. A single cell's value does not carry over from one period to another (the `sigma` row); it is here to rebuild the product's σ, or another average, from. Constant within an `importer × good` cell. |
 | `sigma_stage1` | The σ the cell carried into the update: its Stage-1 σ, or the median of the usable Stage-1 estimates (≈ 2.47) where Stage 1 gave none. Constant within an `importer × good` cell. |
@@ -250,6 +256,7 @@ trade-elasticities/
 ├── inst/              # one-off verification scripts, kept for the record
 ├── results/           # generated summary JSONs feeding the README build
 ├── renv.lock          # pinned package versions
+├── CITATION.cff       # how to cite code and dataset
 ├── README.template.md # README source; do not edit README.md directly
 └── README.md          # GENERATED from README.template.md + results/*.json
 ```
@@ -342,7 +349,7 @@ are not redistributed (see [Getting BACI](#replication-setup)).
 
 In short form. The long form — every measurement that bears on each point and the release in which each rule changed — is generated from the same `results/*.json` into [`docs/known_limitations_record.md`](docs/known_limitations_record.md), so its numbers are as current as these; the release-by-release history is the dataset card's changelog ([`docs/hf_dataset_card.md`](docs/hf_dataset_card.md)).
 
-{{supply_level_bullet(PRC, KFLAT, EXS)}}{{sigma_level_bullet(KSL)}}- **What the published numbers support.**{{release_truth_support(KTR, KFLAT, PRC, KSL)}} The result is σ by product, and a rough one. In the supply file the order of products is a weak guide, and differences between exporters are none (record §1 and §4).
+{{supply_level_bullet(PRC, KFLAT, EXS)}}{{sigma_level_bullet(SXP)}}- **What the published numbers support.**{{release_truth_support(KTR, KFLAT, PRC, KSL)}} The result is σ by product, for comparing products. In the supply file the order of products is a weak guide, and differences between exporters are none (record §1 and §4).
 - **σ is one number per product.** What a single cell adds to its product's σ does not carry over from one period to the other, so none is published; importers may differ, but these data do not show how. `demand_elasticity` adds market shares to it, nothing else. {{sigma_outside_text(CEPII, SORD, SSHK)}}{{second_update_sentence(KTU)}} (Record §13.)
 - **σ at Stage 1: small-sample bias, weak instruments, the σ = 1 pole.** On the Pillar-2 grid{{pillar2_cap_note(r$pillar2, r$stage1)}} the estimator returns an estimate in {{format_prop_pct(req(r$pillar2$tier1a_summary, "min_success_rate"))}}–{{format_prop_pct(req(r$pillar2$tier1a_summary, "max_success_rate"))}} of replications (a yield, not a recovery rate) and, conditional on success, the median σ bias runs from {{format_prop_pct(min(sapply(r$pillar2$tier1a, function(x) x$sigma_bias)))}} to {{format_prop_pct(max(sapply(r$pillar2$tier1a, function(x) x$sigma_bias)))}}, so no upward bias of the Feenstra–Broda–Weinstein kind should be assumed. {{format_pct(req(r$stage1, "sy_fails"), req(r$stage1, "sy_evaluated"))}} of cells fail the Stock–Yogo 10% maximal-size screen and {{format_pct(req(r$stage1, "sy_pass_gs25"), req(r$stage1, "sy_gs25_evaluated"))}} pass Grant–Soderbery's 25% rule; per-cell flags ship in the Stage-1 table. Since v0.12.0 the Stage-1 σ is not the published one; it starts Stage 2 (the `sigma_stage1` row). The Step-2 route overstates σ at known truth; it stays because the alternative predicts the other period's σ worse (record §1, §6 and the Step-2 route bullet after §4).
 - **Estimator-provenance composition.** {{provenance_lead(r$stage1)}}{{boundary_phrase(r$stage1$routing_summary, req(r$stage1, "n_cells"), r$stage1$edge_se)}}. Conditional on `status == "ok"` the interior rate is {{format_pct(req(r$stage1$provenance_rates$interior_conditional_on_ok, "numerator"), req(r$stage1$provenance_rates$interior_conditional_on_ok, "denominator"))}}. Headline σ medians are reported on the canonical {{format_int(req(r$stage1, "n_products"))}}-product universe (record §6).
@@ -350,7 +357,7 @@ In short form. The long form — every measurement that bears on each point and 
 - **Standard errors are conditional on σ.** `gamma_se` holds σ at the common level the γ's are estimated at (`sigma_used_for_gamma`). {{format_pct(req(r$stage2b$se_status, "ok"), req(r$stage2b$se_status, "total"))}} of rows carry a clean cell-specific SE, {{format_pct(req(r$stage2b$se_status, "tier3_prior"), req(r$stage2b$se_status, "total"))}} are the good-level prior with none (Tier 3, and reference rows of cells with nothing else to estimate) and {{format_pct(req(r$stage2b$se_status, "other"), req(r$stage2b$se_status, "total"))}} are extremes or non-converged fits. No SE includes the uncertainty about σ (the `gamma_se_total` row), and none says that the level is off (first point): read `gamma_se` as a lower bound, often as large as the estimate (record §9).
 - **γ within a cell is a λ-dependent presentation.** The log-ridge (λ = 0.017) keeps the median row at a data share of {{format_num(req(SHRINK$data$q1$implied_data_share, "p50"))}} (trade-weighted {{format_num(req(SHRINK$data$q1, "implied_data_share_trade_weighted"))}}){{stale_note(SHRINK)}}; the within-cell spread of γ scales with λ while its ordering does not, and at known truth that ordering does not follow the true one. {{within_short(r[["stage2_reliability_v0160_cfg"]])}} (record §3 and §4).
 - **Specification choices, each measured and kept** by a rule fixed before the numbers: Eq. (11)'s export side on log export values, not the printed shares; the Broda–Weinstein row weights as implemented, not fn. 14 as printed; the reference-exporter and σ-pole rules; the Step-2 route over the boundary search; σ solved again in Stage 2; and, since v0.16.0, the annual × three-year moments with a ridge weight to match, one σ per product and the search in ln γ. Not adopted: a precision-scaled ridge, damped refreshes, σ by cell (record §2 to §5 and §13).
-- **Data and sample.** BACI reconciles the importer's and exporter's reports into one FOB flow, so both sets of moments share one unit value and identification rests on the difference between import and export shares alone. A share of its quantities is imputed and unflagged. HS4 unit values are weight-based composites of HS6 lines and move with product mix. They are shipped prices while demand responds to delivered ones, so changes in tariffs and freight sit in the demand residual, a source of bias where trade policy responds to exporters' supply shocks. The level of σ depends on the rule that drops differenced observations with |Δ ln p| ≥ 2 (the `sigma` row). The panel is longer than Soderbery's, and the HLIML σ agrees poorly with the legacy Feenstra-GMM σ in level and rank (Tier 4), so comparisons with GMM- or Broda–Weinstein-style estimates must account for the estimator, not only for sample and period (record §7, §10 and §11).
+- **Data and sample.** BACI reconciles the importer's and exporter's reports into one FOB flow, so both sets of moments share one unit value and identification rests on the difference between import and export shares alone. A share of its quantities is imputed and unflagged. HS4 unit values are weight-based composites of HS6 lines and move with product mix. They are shipped prices while demand responds to delivered ones, so changes in tariffs and freight sit in the demand residual, a source of bias where trade policy responds to exporters' supply shocks. The panel is longer than Soderbery's, and the HLIML σ agrees poorly with the legacy Feenstra-GMM σ in level and rank (Tier 4), so comparisons with GMM- or Broda–Weinstein-style estimates must account for the estimator, not only for sample and period (record §7, §10 and §11).
 
 ## License
 

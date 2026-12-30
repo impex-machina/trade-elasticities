@@ -4,7 +4,7 @@
 # (patch 0197) The level of sigma and the products' order by it, from what happens
 # to all of an exporter's products at once (analysis/sigma_exporter_prices_census.R),
 # at known truth (validation/known_truth_sigma_level.R), and what README, record,
-# card, methodology and queue say since: that neither has been confirmed.
+# card, methodology and queue say of it. (What the measure says on BACI: patch 0198.)
 #   1. the synthetic markets' new options, each by what it does, and off by default;
 #   2. changes, averages over the other chapters, sigma and both standard errors:
 #      against the same worked out the long way, for every version of the measure;
@@ -14,8 +14,8 @@
 #   4. the rule at its thresholds, and as the queue has it;
 #   5. the check at known truth: its deal, its rule, and the record made of it;
 #   6. the script from end to end, and what it refuses;
-#   7. the sentences: made of the record, word for word on the card, and nothing
-#      left that says sigma is not affected.
+#   7. the documents: the numbers of the record at known truth, and nothing left
+#      that says sigma is not affected.
 # ============================================================================
 
 .sn_root <- function() normalizePath(dirname(locate_source_dir()), winslash = "/")
@@ -113,11 +113,11 @@ test_that("the script runs from end to end, says what the functions say, and ref
 
 test_that("README, record, card, methodology and queue say what the record at known truth says, and no longer that sigma is not affected", {
   skip_if_not_installed("jsonlite"); b <- .sn_b(); k <- jsonlite::fromJSON(file.path(.sn_root(), "results", "known_truth_sigma_level.json"), simplifyVector = FALSE); readme <- .sn_rd("README.md"); rec <- .sn_rd("docs", "known_limitations_record.md"); card <- .sn_rd("docs", "hf_dataset_card.md"); m <- .sn_rd("docs", "methodology", "stage2_country.md"); q <- .sn_rd("docs", "next_session_queue.md"); has <- function(text, ...) for (x in c(...)) expect_true(grepl(x, text, fixed = TRUE), info = x)
-  lead <- b$sigma_level_text(k); for (x in list(readme, card)) { L <- strsplit(x, "\n", fixed = TRUE)[[1]]; i <- which(L == lead); expect_length(i, 1L); expect_true(startsWith(L[i - 2L], "**The main table has no supply side") && startsWith(L[i + 2L], "**Who faces what.**")) }; has(readme, b$sigma_level_bullet(k), sprintf("Where prices and sales hardly correlate, as on BACI, \u03c3's is %s (`docs/results/known_truth_sigma_level.md`)", b$.skl_range(k, "r")), sprintf("where prices and sales move as BACI's do, it is %s and %s (`docs/results/known_truth_sigma_level.md`)", b$.skl_range(k, "r"), b$.skl_range(k, "error"))); has(rec, "- **\u00a715. The level of \u03c3 and the products' order", b$.skl_pairs(k, 2L))
+  has(readme, sprintf("Where prices and sales hardly correlate, as on BACI, \u03c3's is %s (`docs/results/known_truth_sigma_level.md`)", b$.skl_range(k, "r")), sprintf("where prices and sales move as BACI's do, it is %s and %s (`docs/results/known_truth_sigma_level.md`)", b$.skl_range(k, "r"), b$.skl_range(k, "error"))); has(rec, "- **\u00a715. The level of \u03c3 and the products' order", b$.skl_pairs(k, 2L))
   for (x in list(readme, rec, .sn_flat(card), .sn_flat(m), .sn_rd("docs", "methodology", "README.md"))) for (old in c("The demand side is not affected", "It gets \u03c3 right there, so", "though it gets \u03c3 right", "\u03c3 is not affected", "comes out right all the same", "Read \u03c3 by product as the result", "and at 0.97 where supply is nearly flat")) expect_false(grepl(old, x, fixed = TRUE), info = old)
   # by hand: the numbers of the record in the texts that are not generated
   f <- function(x, d = 2) gsub("-", "\u2212", formatC(x, digits = d, format = "f"), fixed = TRUE); K <- b$.skl_kinds(k); has(.sn_flat(card), b$.skl_pairs(k)); for (r in k$released) has(m, sprintf("| %s, %d | %s | %s | %s | %s |", r$kind, r$seed, f(r$true), f(r$sigma), f(r$r), f(r$error))); L <- function(kind, by, net, lag) Filter(function(x) x$kind == kind && x$by == by && x$net == net && x$lag == lag && x$slope > 0 && x$slope < 0.1, k$levels)[[1]]; ci <- function(x) sprintf("%s [%s, %s]", f(x$sigma), f(x$lo), f(x$hi)); for (n in names(K)) for (l in c(1L, 3L, 5L, 10L)) has(m, sprintf("| %s | %d | %s | %s | %s | %s |", n, l, f(L(n, "around", FALSE, l)$published), ci(L(n, "around", FALSE, l)), ci(L(n, "around", TRUE, l)), ci(L(n, "same", FALSE, l))))
   has(q, "**Reading (2026-12-29): T1, T2 and T3 hold, so step 2 is run**"); for (n in names(K)) { a <- L(n, "around", FALSE, 3L); has(q, sprintf("%s for %s", f(a$sigma), f(a$published))) }; expect_false(file.exists(file.path(.sn_root(), "docs", "_drafts", "structure_tree.md")))
-  # no record, no words; one that does not hold, no build
-  for (x in list(b$sigma_level_text(NULL), b$sigma_level_bullet(NULL), b$sigma_level_record(NULL))) expect_identical(x, ""); y <- k; y$reading$holds <- FALSE; expect_error(b$sigma_level_bullet(y), "only a reading that holds has a wording"); expect_error(b$sigma_level_record(y), "only a reading that holds has a wording")
+  # no record, no words; one that does not hold, no build (what BACI says of it: test-sigma-level-0198.R)
+  expect_identical(b$sigma_level_record(NULL), ""); expect_identical(b$sigma_level_record(k), ""); y <- k; y$reading$holds <- FALSE; expect_error(b$sigma_level_record(y, p = list()), "only a reading that holds has a wording")
 })

@@ -2465,24 +2465,27 @@ So this way is closed, and since v0.17.0 the main table has no supply side ("The
 
 ## The level of σ, seen from outside (patch 0197)
 
-**In short.** Nothing outside the estimator has confirmed the level of the published σ, or the order of products by it, and the test that seemed to do so does not apply to BACI. The estimator needs what gets dearer to sell less. On BACI that hardly shows. On panels made that way the released settings return a median σ of 2.16 where it is 1.62, 2.49 where it is 2.81 and 2.99 where it is 3.70: too high where it is low, too low where it is high. Their products follow the true order at a correlation of −0.24 to 0.76. `analysis/sigma_exporter_prices_census.R` measures level and order without the estimator.
+**In short.** The estimator needs what gets dearer to sell less, and on BACI that hardly shows. On panels made that way the released settings say little about the true σ. `analysis/sigma_exporter_prices_census.R` therefore measures it without the estimator, from what an exporter sells of one product when all its others get dearer. On BACI the average product's σ is 1.9 (1.0 to 2.9) over three years by that measure, against 3.6 as published: by the rule the published level is TOO HIGH. Over ten years it is UNCLEAR, because two readings part: 3.0 (1.7 to 4.3), and 1.7 (1.1 to 2.2) with each exporter's own trend taken out. The products' order by σ is BORNE OUT.
 
 **Why the earlier test does not apply.** Patch 0193 ran the release on panels with nearly flat supply, found the products' σ at 0.97 with the true one, and concluded that σ can be used although γ cannot. Given γ, the import block picks the σ at which three numbers of an exporter in a market fit together: the variance of its price, that of its sales, and their covariance. With demand and cost shocks unrelated and γ near 0, the covariance is −(σ − 1) times the variance of price, and σ can be read off. On those panels it can. On BACI it cannot:
 
 | the median product | variance of price | covariance | variance of sales | correlation |
 |---|---|---|---|---|
-| BACI, imports of the United States | 0.098 | 0.006 | 0.424 | 0.03 |
-| BACI, imports of China | 0.111 | 0.014 | 0.552 | 0.06 |
+| BACI, all importers | 0.063 | −0.006 | 0.507 | −0.03 |
+| BACI, imports of the United States | 0.066 | −0.005 | 0.469 | −0.03 |
+| BACI, imports of China | 0.072 | 0.000 | 0.617 | 0.01 |
+| the public extract, United States | 0.098 | 0.006 | 0.424 | 0.03 |
+| the public extract, China | 0.111 | 0.014 | 0.552 | 0.06 |
 | patch 0193's panels (seed 20261021) | 0.301 | −0.443 | 1.383 | −0.69 |
 | the panels below, low σ | 0.106 | 0.014 | 0.470 | 0.06 |
 | middle | 0.106 | −0.007 | 0.409 | −0.03 |
 | high | 0.105 | −0.007 | 0.618 | −0.03 |
 
-These are products of an annual change and the three-year change around it, so that one-off errors in the quantities do not count, net of the market's mean, for changes below 2 in logs. The two BACI rows are from a public extract (`ngc443538/BACI_HS07_Y2009_Y2023_CHN_USA_iso3` on Hugging Face, HS 2007, 2009–2023; quick queries, not a script of this repository). A covariance of 0 or more with σ above 1 means that what gets dearer is at the same time more wanted: it got better, or the mix of goods under the code changed. The import block rules that out and finds a σ all the same, because a γ above 0 makes room for it: prices that rise with demand can hide a demand curve that slopes down. With a covariance of 0, and one γ for all exporters, its answer would be
+These are products of an annual change and the three-year change around it, so that one-off errors in the quantities do not count, net of the market's mean, for changes below 2 in logs. The first three rows are the full data (`docs/results/sigma_exporter_prices_census_v0170.md`, last section). The next two are from a public extract, which the panels below were made to resemble before the full data had been read (`ngc443538/BACI_HS07_Y2009_Y2023_CHN_USA_iso3` on Hugging Face, HS 2007, 2009–2023; quick queries, not a script of this repository). A covariance near 0 with σ above 1 means that what gets dearer is at the same time more wanted: it got better, or the mix of goods under the code changed. The import block rules that out and finds a σ all the same, because a γ above 0 makes room for it: prices that rise with demand can hide a demand curve that slopes down. With a covariance of 0, and one γ for all exporters, its answer would be
 
     σ − 1 = γ / (1 + γ) × (variance of sales / variance of price).
 
-So the level of the published σ comes from how much sales move compared with prices, and from the level of γ, which prices contradict. On the panels below the released σ − 1 is 0.26 to 0.41 times that ratio, at every level of the true one. A better γ would not help: at a γ near 0 the block puts σ at about 1, here and on the extract alike.
+So the level of the published σ comes from how much sales move compared with prices, and from the level of γ, which prices contradict. On the panels below the released σ − 1 is 0.26 to 0.41 times that ratio, at every level of the true one. On BACI the ratio is 8.1, and the published σ − 1 of the median product is 0.30 times it. A better γ would not help: at a γ of 0 the block would put σ at 1.10 on BACI, and at about 1 on the panels.
 
 **What the release returns there** (`validation/known_truth_sigma_level.R`, `docs/results/known_truth_sigma_level.md`; 36 products, 45 importers and a median γ of 0.018 in each panel; medians over products):
 
@@ -2527,4 +2530,34 @@ Read by the rule for BACI, the true level is never called too high or too low, o
 
 **What it cannot tell.** If all that V sells gets better, or if its exports are recorded another way for years, its average price rises without its costs, and σ comes out too low. The slope of 0.028 was measured product by product; if demand for all of V's goods raises its wages, the right slope is steeper and σ higher. For that the script also reads σ at 0.135, the steepest slope that BACI has shown, and works out the slope at which the published σ would be right. An exporter's price level in dollars, which would be free of the first two faults, was tried on the extract and is too weak: a tenth to a fifth of it reaches export prices.
 
-**On BACI** the rule was fixed in `docs/next_session_queue.md`, (j), before any number for all importers was seen, and the reading is there.
+**On BACI** (`docs/results/sigma_exporter_prices_census_v0170.md`; 113.8 million flows, 234 countries, 1,240 products, 1995–2024). The rule was fixed in `docs/next_session_queue.md`, (j), before any number for all importers had been seen. 95% intervals, and the published σ averaged over the same rows:
+
+| change over | around | around, net | same | published |
+|---|---|---|---|---|
+| 1 year | 1.07 [0.21, 1.94] | 1.35 [0.46, 2.25] | 0.68 [0.29, 1.06] | 3.61 |
+| 3 years | 1.94 [0.96, 2.92] | 1.67 [0.59, 2.75] | 1.32 [0.75, 1.90] | 3.58 |
+| 5 years | 2.45 [1.34, 3.55] | 1.78 [0.69, 2.87] | 1.74 [1.07, 2.42] | 3.58 |
+| 10 years | 3.03 [1.71, 4.34] | 1.66 [1.12, 2.19] | 2.50 [1.53, 3.47] | 3.58 |
+
+Over three years both intervals of `around` end below the published level: TOO HIGH. Over ten years the first one holds it and the second does not: UNCLEAR. The estimator's own moments are changes over one and three years, so it is the first two rows that the published σ has to be held against.
+
+- *The supply slope.* `around` depends on it, because some exporters grow far faster than others for decades, and it is their growth times the slope that is taken out. Over three years it would be 0.90 with nothing taken out and 6.21 at 0.135, the steepest slope that BACI has shown; the published σ would be right at 0.071, 2.5 times the measured slope. `net` hardly depends on it, at 1.55 and 2.11, and lies below the published level at all of these slopes.
+- *Ten years.* The data hold only two changes over ten years that do not overlap, so the intervals there are, if anything, too narrow. With each exporter's own trend taken out σ stays near 1.7 from three years on; with the trends in it rises to 3.0. If exporters gain markets over decades because they get cheaper, the trends belong in, and the first reading is right. If they gain them for other reasons, such as new varieties, and their prices only happen to rise less than others' meanwhile, the second one is. The data do not say which.
+- *Samples.* Over three years the interval of `around` ends below the published level in both halves of the years (1.96 [0.55, 3.37] and 1.76 [0.03, 3.49]). `same` comes out too low, at known truth by 0.3 to 0.6, but it is precise enough for smaller samples: 1.15 to 1.54 for importers of three sizes and 1.06 to 1.59 for six groups of products. Every upper end lies 1.3 or more below the published level.
+
+**The products on BACI**, cut into thirds by their published σ, over three years:
+
+| products | published | around | around, net | same |
+|---|---|---|---|---|
+| the third with the lowest published σ | 2.99 | 1.43 [0.37, 2.50] | 1.27 [0.07, 2.47] | 1.03 [0.41, 1.64] |
+| the middle third | 3.46 | 1.83 [0.88, 2.78] | 1.50 [0.49, 2.52] | 1.23 [0.67, 1.79] |
+| the third with the highest | 4.34 | 2.60 [1.60, 3.59] | 2.29 [1.18, 3.40] | 1.73 [1.14, 2.32] |
+| highest less lowest | 1.35 | 1.16 [0.57, 1.76] | 1.02 [0.33, 1.71] | 0.70 [0.38, 1.02] |
+
+The order is BORNE OUT. The gap that the rule reads, the last number of the table, is above 0 in both halves of the years as well (0.43 and 0.96), though in the first half its interval reaches 0. By `around` the differences have about the size that is published, too: what is off is the level, by 1.6, 1.6 and 1.7 in the three thirds. That is why the README says by how much to lower σ, and does not give a factor, which would have to be 0.22 on σ − 1 in the lowest third and 0.48 in the highest.
+
+A product's own σ can be read for 838 of 1,240. They go with the published ones at a rank correlation of 0.41 (0.35 to 0.47). About half of their spread is noise, so the true order would reach about 0.69. v0.15.0's order, which goes more closely with CEPII's elasticities, reaches 0.39 here, so it is no better (`analysis/sigma_order_own.R`, `docs/results/sigma_order_own.md`). Between the two halves of the years the products' own σ come back at 0.29, too weakly to be published in place of the estimator's.
+
+**Other sources** do not settle the level. Changes in tariffs move trade by about 0.8% for 1% after a year and by about 2% after seven to ten ([Boehm, Levchenko and Pandalai-Nayar 2023](https://doi.org/10.1257/aer.20210225)). That is trade valued without the tariff, so with flat supply it is σ itself, and close to what is measured here. Differences in tariffs between countries give far more ([Fontagné, Guimbard and Orefice 2022](https://doi.org/10.1016/j.jinteco.2022.103593)): by class of product a median of 5.6 to 9.7 for σ − 1 (`docs/results/sigma_order_census.md`).
+
+**What follows.** README and card give the measured level beside the published one. No σ at the measured level is released: by the rule that would take a clear reading over ten years as well, and over three the interval, 1.0 to 2.9, is wide for a column that would look exact.

@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "script": "analysis/sigma_order_own.R",
+    "own": "sigma_exporter_prices_census_v0170.json",
+    "preview": "release_preview_v0160.csv",
+    "git_rev": "0759870",
+    "timestamp": "2026-12-29 18:00:42 EST"
+  },
+  "reading": "CLOSED",
+  "orders": {
+    "plain": {
+      "products": 838,
+      "tied": 0.31980907,
+      "ceiling": 0.68580003,
+      "new": {
+        "est": 0.40572214,
+        "lo": 0.34263861,
+        "hi": 0.4654591
+      },
+      "old": {
+        "est": 0.3876275,
+        "lo": 0.32678714,
+        "hi": 0.44470593
+      },
+      "diff": {
+        "est": -0.01809464,
+        "lo": -0.05889928,
+        "hi": 0.02449249
+      }
+    },
+    "net": {
+      "products": 781,
+      "tied": 0.3162612,
+      "ceiling": 0.7302752,
+      "new": {
+        "est": 0.37083855,
+        "lo": 0.302802,
+        "hi": 0.43306956
+      },
+      "old": {
+        "est": 0.34977067,
+        "lo": 0.28457119,
+        "hi": 0.41093981
+      },
+      "diff": {
+        "est": -0.02106788,
+        "lo": -0.06393242,
+        "hi": 0.02071206
+      }
+    }
+  }
+}

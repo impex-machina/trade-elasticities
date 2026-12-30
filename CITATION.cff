@@ -1,0 +1,29 @@
+# GitHub's "Cite this repository" reads this file. version and date-released name the
+# current release (data/manifest.csv); tests/testthat/test-sigma-level-0198.R keeps them so.
+cff-version: 1.2.0
+message: "If you use this code or the elasticities, please cite the code as below and the dataset as under references, with the release you used."
+type: software
+title: "trade-elasticities"
+abstract: "Trade elasticities by HS4 product, importer and exporter, estimated from CEPII BACI (HS92, 1995-2024) after Soderbery (2018) and Grant and Soderbery (2024)."
+authors:
+  - name: "impex-machina"
+version: v0.17.0
+date-released: 2026-12-29
+license: MIT
+repository-code: "https://github.com/impex-machina/trade-elasticities"
+keywords:
+  - "trade elasticities"
+  - "elasticity of substitution"
+  - "international trade"
+  - "BACI"
+references:
+  - type: data
+    title: "Trade Elasticities (BACI HS92 V202601)"
+    authors:
+      - name: "impex-machina"
+    version: v0.17.0
+    date-released: 2026-12-29
+    license: CC-BY-4.0
+    publisher:
+      name: "Hugging Face"
+    url: "https://huggingface.co/datasets/impex-machina/trade-elasticities"

@@ -212,7 +212,11 @@ Supporting scripts in `validation/`:
   BACI's do, at three levels of the true σ: what the released settings return, and
   whether `analysis/sigma_exporter_prices_census.R`, which reads σ from what happens
   to all of an exporter's products at once, finds its level and the products' order
-  (`stage2_country.md`, "The level of σ, seen from outside").
+  (`stage2_country.md`, "The level of σ, seen from outside"). It does; on BACI the
+  published level is too high over three years and the order is borne out
+  (`../results/sigma_exporter_prices_census_v0170.md`).
+- `../../analysis/sigma_order_own.R` (patch 0198) — the published order of products
+  and v0.15.0's, each against the products' own σ from that measurement.
 - `../../analysis/sigma_cepii_check.R` (patch 0181) — products' σ against CEPII's
   tariff-based elasticities: whether what differs between products can be read as
   substitution (`../next_session_queue.md`, (e), step 13).
