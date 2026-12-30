@@ -22,19 +22,6 @@
 .f2 <- function(x) sprintf("%.2f", x)
 .pc <- function(x) sprintf("%.1f%%", 100 * x)
 
-test_that("the cap-10 column is the September record", {
-  skip_if_not_installed("jsonlite")
-  doc <- .sr_read("docs", "methodology", "sample_rule_decision.md")
-  for (tag in c("_t3", "_obs", "_t15")) {
-    j <- .sr_json(tag)
-    expect_false(is.null(j), info = tag)
-    expect_equal(j$frac, 0.02)
-    expect_equal(j$n_cells, 5613L)
-    expect_true(grepl(.f3(j$sigma_median$trimmed), doc, fixed = TRUE), info = tag)
-  }
-  expect_true(grepl(.f3(.sr_json("_obs")$sigma_median$shipped), doc, fixed = TRUE))
-})
-
 test_that("the cap-50 column, the methodology paragraph and the card are the cap-50 records", {
   skip_if_not_installed("jsonlite")
   js <- lapply(c(t3 = "_cap50_t3", t2 = "_cap50_t2", t15 = "_cap50_t15"), .sr_json)

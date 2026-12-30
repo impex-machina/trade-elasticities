@@ -5,7 +5,8 @@ CEPII BACI HS92 V202601 trade data (1995–2024),
 following Soderbery (2018) with the Grant & Soderbery (2024) HLIML
 estimator for Stage 1.
 
-**Status:** Pre-publication. Outputs reproducible from this repo.
+**Status:** Pre-publication. Every number on this page and every data file can be made again:
+[`docs/replication.md`](docs/replication.md) says how.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey.svg)](#license)
@@ -145,6 +146,7 @@ and in either case the underlying source data:
 |---|---|---|
 | Read the methodology and analytic choices | [`docs/methodology/README.md`](docs/methodology/README.md) | — |
 | Reproduce paper figures and tables from published outputs | `Rscript scripts/download_outputs.R` → `Rscript analysis/master.R` | ~30 min |
+| Make a number of this page or a data file again | [`docs/replication.md`](docs/replication.md): the script, the command, what it needs | seconds to hours |
 | Re-run the validation pillars (synthetic recovery, SE Monte Carlo) | `Rscript analysis/master.R --rerun-pillars` | ~1 hour |
 | Re-run the full estimation pipeline from BACI raw → outputs | Download BACI from CEPII, then `Rscript scripts/run_estimation.R --data <dir>` | r7a.16xlarge, 1 to 1½ hours |
 
@@ -204,7 +206,7 @@ Columns:
 | `sigma` | Import-demand (substitution) elasticity of the product, **the same for every importer** since v0.16.0 (through v0.15.0 each importer × product cell had its own, shrunk toward one number) and, as in the model, for every exporter: the model's σ, also in `substitution_elasticity`. Each cell's σ is solved from the import block (Eq. (10)) of the Stage-2 objective at the estimated γ (`sigma_update`); the product's is the median of its n solutions in ln(σ − 1), moved toward the common level 3.538 by the weight K / (n + K) with K = 5.3, which leaves the median product 96% of its own value. Across products σ runs from 2.85 at the 10th percentile to 3.45 at the median and 4.55 at the 90th. One value per product is what reproduces: solved separately on 1995–2009 and on 2010–2024 the products' σ correlate at 0.93 (95% interval 0.82 to 0.97, 25 products), and between two halves of the importers at 0.82, while what a cell adds to its product does not carry over to the other period (`docs/results/sigma_product_census_0180.md`). At known truth, with errors of BACI's kind, the products' σ correlates with the true one at 0.87 and is off by 0.10 in ln(σ − 1) at the median product (`docs/results/known_truth_release.md`); where prices and sales move as BACI's do, it is −0.24 to 0.76 and 0.27 to 0.63 (`docs/results/known_truth_sigma_level.md`). **Its level is too high for the first years after a price change** (first section). The level also depends on the unit-value rule of the panel it is solved on, which drops changes with \|Δ ln p\| ≥ 2: with γ held at its final values the common σ is 3.93 with no such rule, 4.06 with a threshold of 3, 4.06 with 2 and 4.41 with 1.5 (2% subsample, `docs/results/sigma_update_sensitivity_census_0181.md`; solved at the first pass's γ with 2, as released, it is 3.62 there). It goes only weakly with outside measures of how easily buyers switch between origins: a loose guide to substitution, not a ranking (Known limitations). |
 | `sigma_source` | Where the row's `sigma` comes from. `updated_product` on every row: the product's own σ (the `sigma` row). A product without a solved cell would carry the common level and read `updated_level`; this release has none. |
 | `sigma_update` | The σ solved for the row's own cell: the minimiser of the import-block objective over σ at the estimated γ, before it is pooled over the product's importers. `NA` where the minimum lies at the cap or the floor and where the cell has no estimated exporter to solve it from. A single cell's value does not carry over from one period to another (the `sigma` row); it is here to rebuild the product's σ, or another average, from. Constant within an `importer × good` cell. |
-| `sigma_stage1` | The σ the cell carried into the update: its Stage-1 σ, or the median of the usable Stage-1 estimates (≈ 2.47) where Stage 1 gave none. Constant within an `importer × good` cell. |
+| `sigma_stage1` | The σ the cell carried into the update: its Stage-1 σ, or the median of the usable Stage-1 estimates (2.47) where Stage 1 gave none. Constant within an `importer × good` cell. |
 | `sigma_source_stage1` | Where `sigma_stage1` comes from: `estimated`, or `fallback_no_estimate`, `fallback_sigma_edge`, `fallback_sigma_pole` (no converged Stage-1 σ > 1, a Stage-1 σ on an edge of the (σ, ω) box, or within one standard error of the pole at σ = 1). |
 
 A reader reproducing the headline numbers should find a median σ of 3.45 over the
@@ -215,6 +217,8 @@ A reader reproducing the headline numbers should find a median σ of 3.45 over t
 `data/derived/product/baci_hs92_v202601_elast_hs4_product_summary.csv` has one row per HS4 product (1,240), built from the main table by `analysis/product_summary.R`: `substitution_elasticity` (the product's σ, also in `sigma_median`), `sigma_cells` and `sigma_weight` (how many importers it rests on, and the weight of their value against the common level), and the counts `n_cells` (importers), `n_rows` and `trade` (the sum of `avg_trade`) over every row of the main table. It has no demand elasticity, because that depends on the exporter's share of the market. The product is the level the estimates support (Known limitations). Read `good` as character.
 
 Its supply side is in `product/…_product_supply_for_comparison.csv`, over the rows without a `trim_reason`: `gamma_median` (the median γ over directly estimated rows, `n_rows_estimated` of them) and `supply_elasticity_median` (1 / that), `opt_tariff_median` and `opt_tariff_total_median` (the medians over the product's cells). Estimated independently on 1995–2009 and on 2010–2024 (each period's own Stages 1, 2a and 2b, the same 25 products) product medians correlate at 0.60 for γ and 0.50 for `opt_tariff`, and the products' σ at 0.93: "reproduces" by the rule fixed in patch 0130 (`docs/results/product_window_census.md`). Between those periods a product's median γ differs by a median of 27% (98% at the 90th percentile) and its median `opt_tariff` by 17% (62%). Part of that is change over time, but it is the scale of uncertainty to read the values with: the ranking of products is better supported than the levels, and those are far too high (Known limitations, also for σ). Neither table carries intervals: for γ, resampling a product's importers would leave its prior, the main source of uncertainty, untouched and give far too narrow ones.
+
+**There is no table by HS6 line.** Whether the lines of a heading differ in σ was tested on all of BACI, by what happens to sales over three years when all of an exporter's products get dearer. The third of the lines that lie highest in their heading by a σ of their own comes out only 0.10 (95% interval 0.02 to 0.19) above the lowest third, and 0.07 (−0.01 to 0.15) with the exporters' own averages taken out. By the rule fixed beforehand that does not settle it. Between products the same measure shows 0.70 (0.38 to 1.02), so little would be gained by going further down (`docs/results/sigma_line_census_v0170.md`; record §15).
 
 ### The supply file
 
@@ -267,7 +271,7 @@ The same paths work in DuckDB (`SELECT * FROM 'hf://datasets/impex-machina/trade
 ```
 trade-elasticities/
 ├── R/                 # estimation library (HLIML, Stage 2 solvers, SEs, CLI)
-├── scripts/           # entry points: run_estimation.R, download_outputs.R, build_readme.R, refresh_table_censuses.R
+├── scripts/           # entry points: run_estimation.R, make_data_files.R, download_outputs.R, build_readme.R
 ├── analysis/          # master.R + 7 numbered pillar scripts (figures/tables)
 ├── validation/        # synthetic-recovery and SE Monte Carlo harnesses
 ├── tests/             # testthat suite
@@ -276,6 +280,7 @@ trade-elasticities/
 │   ├── derived/       # published outputs (downloaded from HF; gitignored)
 │   └── manifest.csv   # the 24 published data files, with SHA-256 checksums
 ├── docs/methodology/  # methodology write-up + three-pillar evidence base
+├── docs/replication.md # how to make every number and every data file again
 ├── inst/              # one-off verification scripts, kept for the record
 ├── results/           # generated summary JSONs feeding the README build
 ├── renv.lock          # pinned package versions
@@ -349,6 +354,9 @@ and point the runner at it:
 Rscript scripts/run_estimation.R --data /path/to/BACI_HS92_V202601 --agg-level hs4
 ```
 
+The rest of the way, from the run to the published files, is in
+[`docs/replication.md`](docs/replication.md), section 2.
+
 > **Source identifier.** Output filenames embed a source tag parsed from
 > the *path* of the input directory (e.g. `BACI_HS92_V202601`). If the
 > input path does not contain this token, outputs are silently named with
@@ -362,10 +370,9 @@ This pipeline consumes CEPII BACI HS92 V202601. The published *outputs*
 listed, with SHA-256 checksums, in [`data/manifest.csv`](data/manifest.csv);
 `scripts/download_outputs.R` fetches and verifies them. Each release stays on
 the hub, with the files and columns it had, at its data revision (the dataset card lists them) under a tag of the
-release's name; to fetch an earlier one, pass that release's manifest and tag:
-`git show v0.10.2:data/manifest.csv > m.csv`, then
-`Rscript scripts/download_outputs.R --manifest m.csv --revision v0.10.2 --force`
-(the script's header has the Windows variant). BACI raw *inputs*
+release's name;
+`Rscript scripts/download_outputs.R --release v0.10.2 --dir ../te_v0.10.2`
+fetches an earlier one into a folder of its own. BACI raw *inputs*
 are not redistributed (see [Getting BACI](#replication-setup)).
 
 ## Known limitations

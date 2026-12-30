@@ -404,7 +404,6 @@ print(all_summary, row.names = FALSE, digits = 3)
 # Save artifacts to docs/methodology so they're paper-citable
 out_dir <- "docs/methodology"
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
-today <- format(Sys.Date(), "%Y%m%d")
 
 summary_csv <- file.path(out_dir, "se_calibration_mc_summary.csv")
 all_summary$import_constant <- IMPORT_CONSTANT   # patch 0113
@@ -412,8 +411,7 @@ write.csv(all_summary, summary_csv, row.names = FALSE)
 cat("\nSummary written:", summary_csv, "\n")
 
 per_param <- do.call(rbind, lapply(results, function(r) r$per_param))
-per_param_csv <- file.path(out_dir,
-                            paste0("se_calibration_mc_per_param_", today, ".csv"))
+per_param_csv <- file.path(out_dir, "se_calibration_mc_per_param.csv")   # (patch 0204) one file, not one per date: Git keeps the earlier ones
 per_param$import_constant <- IMPORT_CONSTANT     # patch 0113
 write.csv(per_param, per_param_csv, row.names = FALSE)
 cat("Per-parameter detail:", per_param_csv, "\n")

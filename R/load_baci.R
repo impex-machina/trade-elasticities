@@ -7,6 +7,7 @@
 #'
 #' Exported functions:
 #'   load_baci(filepath)  — load a BACI file (.csv / .rds / .dta) as a data.table
+#'   baci_files(dir)      — BACI's yearly files in a directory (patch 0204)
 #'
 #' Depends on: none (haven optional, only for .dta)
 
@@ -14,26 +15,31 @@
 #  DATA LOADING
 # ===========================================================================
 
+#' BACI's trade data files in a directory, one per year, in the order of their names.
+#' Matches only BACI_HS*_Y####_V*.csv: the archive also holds country_codes*.csv and
+#' product_codes*.csv. Without such a file every .csv is taken, with a warning.
+baci_files <- function(dir) {
+  csv_files <- list.files(dir, pattern = "BACI_HS.*_Y\\d{4}_V.*\\.csv$",
+                          full.names = TRUE, recursive = FALSE)
+  if (length(csv_files) == 0L) {
+    csv_files <- list.files(dir, pattern = "\\.csv$",
+                            full.names = TRUE, recursive = FALSE)
+    warning("No files matching BACI_HS*_Y*_V*.csv pattern found. ",
+            "Loading all ", length(csv_files), " CSV files in directory. ",
+            "Remove metadata CSVs (country_codes, product_codes) ",
+            "from the directory to avoid errors.")
+  }
+  if (length(csv_files) == 0L) stop("No CSV files found in: ", dir)
+  csv_files
+}
+
 #' Load BACI data from either a single CSV/RDS or a directory of per-year CSVs.
 #'
 #' BACI is distributed as one CSV per year inside a zip archive.
 #' This function handles both cases.
 load_baci <- function(filepath) {
   if (dir.exists(filepath)) {
-    # Match only BACI trade data files (BACI_HS*_Y####_V*.csv),
-    # excluding metadata files like country_codes*.csv and product_codes*.csv
-    csv_files <- list.files(filepath, pattern = "BACI_HS.*_Y\\d{4}_V.*\\.csv$",
-                            full.names = TRUE, recursive = FALSE)
-    if (length(csv_files) == 0L) {
-      # Fallback: try all CSVs but warn
-      csv_files <- list.files(filepath, pattern = "\\.csv$",
-                              full.names = TRUE, recursive = FALSE)
-      warning("No files matching BACI_HS*_Y*_V*.csv pattern found. ",
-              "Loading all ", length(csv_files), " CSV files in directory. ",
-              "Remove metadata CSVs (country_codes, product_codes) ",
-              "from the directory to avoid errors.")
-    }
-    if (length(csv_files) == 0L) stop("No CSV files found in: ", filepath)
+    csv_files <- baci_files(filepath)
     cat(sprintf("  Loading %d BACI trade data files from: %s\n",
                 length(csv_files), filepath))
     dt_list <- lapply(csv_files, fread, colClasses = list(character = "k"))

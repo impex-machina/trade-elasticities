@@ -5,7 +5,8 @@ CEPII BACI HS92 V202601 trade data (1995–2024),
 following Soderbery (2018) with the Grant & Soderbery (2024) HLIML
 estimator for Stage 1.
 
-**Status:** Pre-publication. Outputs reproducible from this repo.
+**Status:** Pre-publication. Every number on this page and every data file can be made again:
+[`docs/replication.md`](docs/replication.md) says how.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey.svg)](#license)
@@ -128,6 +129,7 @@ and in either case the underlying source data:
 |---|---|---|
 | Read the methodology and analytic choices | [`docs/methodology/README.md`](docs/methodology/README.md) | — |
 | Reproduce paper figures and tables from published outputs | `Rscript scripts/download_outputs.R` → `Rscript analysis/master.R` | ~30 min |
+| Make a number of this page or a data file again | [`docs/replication.md`](docs/replication.md): the script, the command, what it needs | seconds to hours |
 | Re-run the validation pillars (synthetic recovery, SE Monte Carlo) | `Rscript analysis/master.R --rerun-pillars` | ~1 hour |
 | Re-run the full estimation pipeline from BACI raw → outputs | Download BACI from CEPII, then `Rscript scripts/run_estimation.R --data <dir>` | r7a.16xlarge, 1 to 1½ hours |
 
@@ -187,11 +189,11 @@ Columns:
 | `sigma` | {{sigma_row_text(r$stage2b, SPC, KTR, CEPII, UVT, KSL, SXP)}} |
 | `sigma_source` | Where the row's `sigma` comes from. {{sigma_source_text(r$stage2b)}} |
 | `sigma_update` | The σ solved for the row's own cell: the minimiser of the import-block objective over σ at the estimated γ, before it is pooled over the product's importers. `NA` where the minimum lies at the cap or the floor and where the cell has no estimated exporter to solve it from. A single cell's value does not carry over from one period to another (the `sigma` row); it is here to rebuild the product's σ, or another average, from. Constant within an `importer × good` cell. |
-| `sigma_stage1` | The σ the cell carried into the update: its Stage-1 σ, or the median of the usable Stage-1 estimates (≈ 2.47) where Stage 1 gave none. Constant within an `importer × good` cell. |
+| `sigma_stage1` | The σ the cell carried into the update: its Stage-1 σ, or the median of the usable Stage-1 estimates ({{format_num(req(SFH$data$census, "global_fallback"), 2L)}}) where Stage 1 gave none. Constant within an `importer × good` cell. |
 | `sigma_source_stage1` | Where `sigma_stage1` comes from: `estimated`, or `fallback_no_estimate`, `fallback_sigma_edge`, `fallback_sigma_pole` (no converged Stage-1 σ > 1, a Stage-1 σ on an edge of the (σ, ω) box, or within one standard error of the pole at σ = 1). |
 
 A reader reproducing the headline numbers should find a median σ of {{su_num(r$stage2b, "product_sigma_p50", 2L)}} over the
-{{format_int(req(r$stage1, "n_products"))}} products.{{product_table_text(PS, PW, SPC, r$stage2b)}}
+{{format_int(req(r$stage1, "n_products"))}} products.{{product_table_text(PS, PW, SPC, r$stage2b)}}{{sigma_line_text(SLC, SXP)}}
 
 ### The supply file
 
@@ -244,7 +246,7 @@ The same paths work in DuckDB (`SELECT * FROM 'hf://datasets/impex-machina/trade
 ```
 trade-elasticities/
 ├── R/                 # estimation library (HLIML, Stage 2 solvers, SEs, CLI)
-├── scripts/           # entry points: run_estimation.R, download_outputs.R, build_readme.R, refresh_table_censuses.R
+├── scripts/           # entry points: run_estimation.R, make_data_files.R, download_outputs.R, build_readme.R
 ├── analysis/          # master.R + 7 numbered pillar scripts (figures/tables)
 ├── validation/        # synthetic-recovery and SE Monte Carlo harnesses
 ├── tests/             # testthat suite
@@ -253,6 +255,7 @@ trade-elasticities/
 │   ├── derived/       # published outputs (downloaded from HF; gitignored)
 │   └── manifest.csv   # the {{manifest_n_files}} published data files, with SHA-256 checksums
 ├── docs/methodology/  # methodology write-up + three-pillar evidence base
+├── docs/replication.md # how to make every number and every data file again
 ├── inst/              # one-off verification scripts, kept for the record
 ├── results/           # generated summary JSONs feeding the README build
 ├── renv.lock          # pinned package versions
@@ -326,6 +329,9 @@ and point the runner at it:
 Rscript scripts/run_estimation.R --data /path/to/BACI_HS92_V202601 --agg-level hs4
 ```
 
+The rest of the way, from the run to the published files, is in
+[`docs/replication.md`](docs/replication.md), section 2.
+
 > **Source identifier.** Output filenames embed a source tag parsed from
 > the *path* of the input directory (e.g. `BACI_HS92_V202601`). If the
 > input path does not contain this token, outputs are silently named with
@@ -339,10 +345,9 @@ This pipeline consumes CEPII BACI HS92 V202601. The published *outputs*
 listed, with SHA-256 checksums, in [`data/manifest.csv`](data/manifest.csv);
 `scripts/download_outputs.R` fetches and verifies them. Each release stays on
 the hub, with the files and columns it had, at its data revision (the dataset card lists them) under a tag of the
-release's name; to fetch an earlier one, pass that release's manifest and tag:
-`git show v0.10.2:data/manifest.csv > m.csv`, then
-`Rscript scripts/download_outputs.R --manifest m.csv --revision v0.10.2 --force`
-(the script's header has the Windows variant). BACI raw *inputs*
+release's name;
+`Rscript scripts/download_outputs.R --release v0.10.2 --dir ../te_v0.10.2`
+fetches an earlier one into a folder of its own. BACI raw *inputs*
 are not redistributed (see [Getting BACI](#replication-setup)).
 
 ## Known limitations

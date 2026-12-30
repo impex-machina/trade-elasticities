@@ -170,10 +170,8 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   file.copy(c(f$track, f$by_product), file.path(dv, "stage2b"))                                                                      # patch 0182: and the products' sigma
   meth <- file.path(root, "docs", "methodology")
   file.copy(file.path(meth, c("liml_validation_tier1a.csv", "liml_validation_tier1b.csv",
-                              "se_calibration_mc_summary.csv", "bootstrap_se_summary.csv")), file.path(dv, "validation"))
-  newest <- function(pat) sort(list.files(meth, pattern = pat, full.names = TRUE), decreasing = TRUE)[1]
-  file.copy(newest("^se_calibration_mc_per_param_\\d{8}\\.csv$"), file.path(dv, "validation", "se_calibration_mc_per_param.csv"))
-  file.copy(newest("^bootstrap_se_cells_\\d{8}\\.csv$"), file.path(dv, "validation", "bootstrap_se_cells.csv"))
+                              "se_calibration_mc_summary.csv", "se_calibration_mc_per_param.csv",
+                              "bootstrap_se_summary.csv", "bootstrap_se_cells.csv")), file.path(dv, "validation"))
   # (patch 0130) since v0.11.1 the manifest also lists the product-level table;
   # build it from this run's Stage-2b table with the release's own tool, so the
   # table builder runs end to end too (0129's smoke run stopped at master.R's
@@ -210,6 +208,14 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   # must be staged here, or master.R stops)
   expect_true(all(file.exists(file.path(work, man$local_path))),
               info = paste(man$local_path[!file.exists(file.path(work, man$local_path))], collapse = ", "))
+
+  # (patch 0204) docs/replication.md, section 2: from the run's folder to the published files in one step, the same files as staged above
+  if (requireNamespace("nanoparquet", quietly = TRUE)) {
+    mf <- file.path(td, "files"); mk <- .e2e_run(c("scripts/make_data_files.R", "--run", shQuote(out), "--out", shQuote(mf), "--compare", shQuote(file.path(work, "data", "derived"))), wd = root)
+    expect_equal(mk$status, 0L, info = paste(utils::tail(mk$out, 20), collapse = "\n"))
+    made <- sub("^data/derived/", "", man$local_path); made <- made[!startsWith(made, "validation/")]; expect_identical(made[!file.exists(file.path(mf, made))], character(0))
+    said <- grep(" rows in both, ", mk$out, value = TRUE); expect_length(said, 10L); expect_true(all(grepl(", 0 only here, 0 only there; all [0-9]+ columns agree$", said[!grepl("stage2a/", said)])))
+  }
 
   ma <- .e2e_run(file.path("analysis", "master.R"), wd = work)
   expect_equal(ma$status, 0L, info = paste(utils::tail(ma$out, 40), collapse = "\n"))

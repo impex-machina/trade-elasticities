@@ -78,6 +78,7 @@ inst/*.pdf
 # ============================================================================
 *.log
 logs/
+tests/testthat/_problems/
 
 # ============================================================================
 # Scratch tooling and stray archives - not part of the published artifact.

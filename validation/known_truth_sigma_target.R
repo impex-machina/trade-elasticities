@@ -128,7 +128,7 @@ ktt_md <- function(s, flat, r, cmp, bk, cap, meta) {
       c(sprintf("The cells whose profile ends at the cap (%.0f%%) are left out of the medians. Counted as the highest values instead, the products' median error is %s, not %s, their r with the true medians %s, not %s, and the level is off by %s, not %s (means over the worlds; patch 0181).", 100 * o$share, f(a$error, 3), f(o$error, 3), f(a$r), f(o$r), fs(a$level), fs(o$level)), "") },
     "World by world:", "", sprintf(hd[1], "seed, arm"), hd[2], row(s, sprintf("%d, %s", s$seed, nm[s$arm])), "",
     if (length(flat) && nrow(flat)) c("Worlds whose products do not differ in sigma (error over the profile's cells):", "", "| seed | cells | one number | one per product | s.d. of the products' sigma it finds |", "|---|---|---|---|---|", sprintf("| %d | %d | %s | %s | %s |", flat$seed, flat$cells, f(flat$level, 3), f(flat$product, 3), f(flat$sd_product, 3)), ""),
-    "The size of the product differences was set, not estimated: BACI's product medians have a standard deviation of about 0.3 as well (`docs/results/sigma_product_census.md`).")
+    "The size of the product differences was set, not estimated: BACI's product medians have a standard deviation of about 0.3 as well (`docs/results/sigma_product_census_0180.md`).")
 }
 
 if (sys.nframe() == 0L) {

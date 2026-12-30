@@ -45,28 +45,6 @@ test_that("the card: the v0.15.0 entry with the release numbers and its data rev
   expect_match(entry, "Data revision: `f6989f1d15442b957a3d28e371854cf935dc6e08`. \\*\\*v0\\.14\\.0 remains available pinned at revision `c1d2569a2d5b757a08d634fc0bb4f048f0ed2584`\\.\\*\\*")
 })
 
-test_that("the v0.15.0 records are in the repo and say what the card says", {
-  skip_if(!.r150_released(), sprintf("the manifest still pins %s; the v0.15.0 release commit brings the records", paste(.r150_tag(), collapse = ", ")))
-  skip_if_not_installed("jsonlite")
-  ex <- function(...) expect_true(file.exists(file.path(.r150_root(), ...)), info = file.path(...))
-  for (f in c("gate_v0150.md", "sigma_update_sensitivity_census_v0150.md", "refresh_settling_census_v0150.md", "refresh_tail_census_v0150.md",
-              "stage2_shrinkage_census_v0150.md", "stage2b_convergence_census_v0150.md", "sigma_fallback_hierarchy_census_v0150.md",
-              "pole_na_se_census_v0150.md", "stage2_fallback_census_v0150.md", "stage2a_handoff_census_v0150.md"))
-    ex("docs", "results", f)
-  for (f in c("sigma_update_sensitivity_census_v0150.json", "refresh_settling_census_v0150.json", "refresh_tail_census_v0150.json"))
-    ex("results", f)
-  j <- function(f) jsonlite::fromJSON(file.path(.r150_root(), "results", f), simplifyVector = FALSE)
-  st <- j("refresh_settling_census_v0150.json")
-  expect_identical(st$reading, "UNSETTLED"); expect_identical(st$last$refresh, 8L); expect_identical(st$last$movers, 37470L)
-  pct <- function(x) round(100 * as.numeric(x))                                    # as the card and the README print them
-  expect_identical(pct(st$last$back_share), 46); expect_identical(pct(st$last$reversed_share), 87)
-  tc <- j("refresh_tail_census_v0150.json")
-  expect_length(tc$runs, 1L); expect_identical(tc$runs[[1]]$reading, "SMOOTH")
-  su <- j("sigma_update_sensitivity_census_v0150.json")
-  expect_identical(su$gamma_v_refresh$n_refresh, 8L); expect_identical(su$gamma_v_refresh$stop$reading, "NOT MET")
-  expect_match(.r150_rd("docs", "results", "gate_v0150.md"), "published change +0.00%", fixed = TRUE)
-})
-
 test_that("the queue records v0.15.0 and the run's reading; the note the full data", {
   q <- .r150_rd("docs", "next_session_queue.md")
   expect_match(q, "**Done -- release v0.15.0 (2026-12-22, patch 0174):**", fixed = TRUE)

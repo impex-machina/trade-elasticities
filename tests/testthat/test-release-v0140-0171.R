@@ -45,26 +45,10 @@ test_that("the card: the v0.14.0 entry with the release numbers and its data rev
   expect_match(entry, "Data revision: `c1d2569a2d5b757a08d634fc0bb4f048f0ed2584`. \\*\\*v0\\.13\\.0 remains available pinned at revision `38c7a786e4b9c4f201e41ed831fe3849a7138c9b`\\.\\*\\*")
 })
 
-test_that("the v0.14.0 records are in the repo and say what the card says", {
-  skip_if(!.r140_released(), sprintf("the manifest still pins %s; the v0.14.0 release commit brings the records", paste(.r140_tag(), collapse = ", ")))
-  skip_if_not_installed("jsonlite")
-  ex <- function(...) expect_true(file.exists(file.path(.r140_root(), ...)), info = file.path(...))
-  for (f in c("gate_v0140.md", "sigma_update_sensitivity_census_v0140.md", "refresh_settling_census_v0140.md", "refresh_damp_census.md",
-              "stage2_shrinkage_census_v0140.md", "stage2b_convergence_census_v0140.md"))
-    ex("docs", "results", f)
-  for (f in c("sigma_update_sensitivity_census_v0140.json", "refresh_settling_census_v0140.json", "refresh_damp_census.json"))
-    ex("results", f)
-  j <- function(f) jsonlite::fromJSON(file.path(.r140_root(), "results", f), simplifyVector = FALSE)
-  st <- j("refresh_settling_census_v0140.json")
-  expect_identical(st$reading, "UNSETTLED"); expect_identical(st$last$refresh, 8L); expect_identical(st$last$movers, 70075L)
-  expect_identical(st$last$goods, 1138L); expect_identical(st$last$goods_total, 1240L)
-  pct <- function(x) round(100 * as.numeric(x))                                    # as the card and the README print them
-  expect_identical(pct(st$last$tier1_share), 91); expect_identical(pct(st$last$back_share), 34); expect_identical(pct(st$last$reversed_share), 87)
-  dm <- j("refresh_damp_census.json")
+test_that("the rehearsal of the damped refreshes says what the card says (patch 0204: v0.14.0's own records are in the tag v0.17.0)", {
+  skip_if_not_installed("jsonlite"); expect_true(file.exists(file.path(.r140_root(), "docs", "results", "refresh_damp_census.md")))
+  dm <- jsonlite::fromJSON(file.path(.r140_root(), "results", "refresh_damp_census.json"), simplifyVector = FALSE)
   expect_identical(dm$verdict$reading, "NOT ADOPTED"); expect_identical(dm$verdict$met, 3L); expect_identical(dm$verdict$same_point, 0L)
-  su <- j("sigma_update_sensitivity_census_v0140.json")
-  expect_identical(su$gamma_v_refresh$n_refresh, 8L); expect_identical(su$gamma_v_refresh$stop$reading, "NOT MET")
-  expect_match(.r140_rd("docs", "results", "gate_v0140.md"), "published change +0.00%", fixed = TRUE)
 })
 
 # (patch 0174) the product censuses, the README and the record are rewritten by every release: they carry

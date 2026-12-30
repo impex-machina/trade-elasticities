@@ -1,112 +1,15 @@
 # Stage 2 — Country gamma with fixed σ and shrinkage
 
-> **Note:** Originally written as `stage2_liml_202605/README.md` in the
-> pre-refactor working directory. Reflects the May 2026 production run.
-> The `data/legacy/...` paths below are the historical record of the
-> legacy run; that tree is **not** part of this repository. It is
-> preserved at the projects-tree `_archive/` and on S3
-> (`s3://trade-elast-baci-hs92-v202601-hs4/legacy_pipeline_archive_pre_hs6_padding_fix/`).
->
-> **Which numbers are current (patch 0092, 2026-10-10).** The sections
-> "Output schema", "SE status table breakdown", "Exposure quantiles",
-> "Headline numbers", "Sigma provenance breakdown" and "Reproducibility" below
-> describe the May-2026 legacy run (8.13M rows, 20 columns, 60.7% `ok`,
-> fallback σ 2.91) and are kept as its record. The shipped table's numbers
-> are the README's, regenerated from `results/*.json` at every release; the
-> schema is the README's column tables (33 columns since v0.16.1, in two files
-> since v0.17.0), and which number varies by product, by importer and by exporter
-> is the table the README opens with. The dated
-> sections from "## Log-ridge domain" onward are the methodology record of
-> the releases from v0.7.4 on. From patch 0109 a census the README quotes is
-> checked against the shipped table's sha256 (`pick_census()` in
-> `scripts/build_readme.R`): one computed on an earlier table is printed with
-> its vintage rather than as the shipped table's.
-> The reproducibility section at the end documents the *legacy* workflow
-> as a historical record; the equivalent CLI-driven workflow will be
-> documented once parity is verified. See the Provenance section of
-> `README.md`.
+> **How to read this file.** It is the methodology of Stage 2 together with the record of how
+> it got there: the sections follow the patches, so a later one can revise an earlier one. The
+> settings in force are in "The defaults since v0.16.0", the columns and the numbers of the
+> published tables in the repository's README, and how to make each measurement again in
+> [`../replication.md`](../replication.md). A record named here that is not in `docs/results`
+> is in the tag `v0.17.0` (`git show v0.17.0:docs/results/NAME.md`); so are the sections that
+> described the run of May 2026, which nobody could make again (taken out in patch 0204).
 
-Stage 2 output: Soderbery (2018) three-stage fixed-sigma + shrinkage
-estimator. Sigma input from Stage 1 LIML (see `stage1_liml.md`).
-
-Produced: 2026-05-12 (initial Stage 2a + 2b run), 2026-05-13 (provenance
-tagging + inspection), 2026-05-14 (Stage 2b re-run with γ standard errors
-via penalized Gauss-Newton; SE-enabled heterogeneity report). See
-`refactor_history.md` for the code inventory.
-
-## Files
-
-All filenames below are relative to `data/legacy/stage2_liml_202605/`
-in the archived legacy tree (see top note).
-
-### Country-level (Stage 2b — the main deliverable)
-
-| File | Description |
-|------|-------------|
-| `baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds` | Translated LIML output (LIML rows + `gamma_common` renamed to `gamma`, `status == "ok"` mapped to `convergence == 0L`). This is the actual file Stage 2 consumed. |
-| `baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` | **Primary analytical output.** 8.13M cell-exporter rows with γ point estimates, standard errors, status flags, and identification exposure. 15-column schema (see below). |
-| `baci_hs92_v202601_elast_country_hs4_fixed_sigma.csv` | CSV mirror of the above |
-| `baci_hs92_v202601_elast_country_hs4_fixed_sigma_tagged.rds` | Superset with `sigma_provenance` column (`LIML` vs `fallback_median`). Use this for analyses combining γ-SE-based filtering with σ-source filtering. |
-| `baci_hs92_v202601_elast_country_hs4_fixed_sigma_tagged.csv` | CSV mirror |
-| `baci_hs92_v202601_elast_country_hs4_summary.rds` | Per-product summary table |
-| `baci_hs92_v202601_elast_country_hs4_summary.txt` | Human-readable summary report |
-
-### Regional (Stage 2a)
-
-| File | Description |
-|------|-------------|
-| `baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds` | Stage 2a regional gamma estimates. 442,525 rows. Sigma column = regional median of country-level LIML sigma (not directly comparable to country file's sigma). |
-| `baci_hs92_v202601_elast_regional_hs4_fixed_sigma.csv` | CSV mirror |
-| `baci_hs92_v202601_elast_regional_hs4_summary.rds` | Per-product summary |
-| `baci_hs92_v202601_elast_regional_hs4_summary.txt` | Human-readable summary |
-
-### Analysis outputs (2026-05-14 SE-enabled heterogeneity report)
-
-The full heterogeneity report and its supporting CSVs/figures (the
-2026-05-14 legacy run) are retained in the project's local archive and are
-not part of the published repository. The headline findings are summarized
-below.
-
-| File | Description |
-|------|-------------|
-| `heterogeneity_sensitivity_grid.csv` | 18-row table: ratios under each (CV, mode) combination, both sides |
-| `heterogeneity_hs_section_se_strict.csv` | R1 by HS section in the SE-strict CV<0.5 sample |
-| `matched_hs4_cv_{strict,medium,loose}.csv` | Per-HS4 matched comparison vs Soderbery at each CV |
-| `figures/` | Three plots referenced by the report (γ density, σ-γ joint, R1 by HS section). Not migrated into the new repo; available in the legacy snapshot. |
-
-The σ-γ ridge follow-up analysis is at
-`docs/methodology/sigma_gamma_ridge.md`.
-
-### Logs (in `data/legacy/stage2_liml_202605/` if present in the snapshot)
-
-| File | Description |
-|------|-------------|
-| `stage2_full.log` | Original Stage 2a + 2b runner log (2026-05-12) |
-| `stage2b_full.log` | Re-run log with SE methodology (2026-05-14) |
-| `inspection_country.log` | Output of `inspect_country.R` against the tagged file |
-
-## Output schema (country-level, 15 columns)
-
-> *May-2026 legacy run; the current numbers are in the README (see the note at the top of this file).*
-
-| Column | Type | Description |
-|--------|------|-------------|
-| `importer` | character | ISO numeric importer code |
-| `exporter` | character | ISO numeric exporter code |
-| `good` | character | HS4 product code |
-| `sigma` | numeric | Elasticity of substitution. From Stage 1 LIML or global median fallback |
-| `gamma` | numeric | Inverse export supply elasticity |
-| `gamma_se` | numeric | Penalized Gauss-Newton standard error on γ. NA if not estimable (see status column) |
-| `gamma_se_status` | character | SE quality flag: `ok`, `boundary`, `plateau`, `non_converged`, `singular`, `tier3_prior`, `insufficient_df`, or NA for legacy all-tier3 cells |
-| `gamma_exposure` | integer | Count of residual rows contributing to γ identification. Low values (≤2) indicate weak identification |
-| `gamma_shrink_wt` | numeric | Effective-shrinkage diagnostic: share of curvature at the optimum contributed by the log-ridge prior (0 = pure data, 1 = pure prior). NA for Tier-3 rows, non-converged cells and cells with too few moment rows for a variance (`insufficient_df`); a `boundary` or `plateau` row has a weight and no SE. *Added in v0.4.0; absent in earlier outputs.* |
-| `ref_exporter` | character | Reference exporter chosen for this (importer, good) cell |
-| `convergence` | integer | optim() convergence code. 0 = converged, -1 = prior-assigned (Tier 3), other = non-convergence |
-| `obj_value` | numeric | Final SSR at optimizer convergence |
-| `tier` | integer | 0 = reference, 1 = full identification, 2 = import-side only, 3 = prior-assigned |
-| `avg_trade` | numeric | Average bilateral trade value at the cell (for trade-weighted aggregations) |
-| `opt_tariff` | numeric | Optimal-tariff at the cell, computed from Tier 0/1/2 exporters only |
-| `opt_tariff_all` | numeric | Optimal-tariff at the cell, computed from all exporters including Tier 3 imputations |
+Stage 2 is Soderbery's (2018) estimator with σ held fixed and γ shrunk toward a prior by product.
+Its σ comes from Stage 1 at first (`stage1_liml.md`), and since v0.12.0 from Stage 2 itself.
 
 ## Standard errors methodology
 
@@ -169,89 +72,6 @@ during the refactor and are not recoverable. A single reconstructed harness,
 `--stage2-se {sandwich|posterior|legacy}` (config `stage2_se`, checkpoint-stamped) selects: `sandwich` (v0.7.4 default, and the rule for an absent key) = the sampling variance above; `posterior` = `s²(J'WJ + λ/γ²)⁻¹`, a posterior-style variance under the ridge read as a prior — not shipped, because λ is a tuning constant rather than a calibrated prior precision, so the number has no definition of its own; `legacy` = the v0.7.3 reproducer. The same ridge curvature (λ/γ² except under legacy) enters `compute_dgamma_dsigma()`, so `dgamma_dsigma`, `gamma_se_total` and the `sigma_robust` screen move with the form (at production shrinkage the legacy derivative is ≈ 0.4× the exact implicit-function derivative, the λ/γ² one ≈ 0.8–0.9×; the remainder is the Gauss–Newton approximation). `gamma_shrink_wt` is P/(J'WJ + P) with the P of the chosen form: the implied data share is 1 − s under sandwich/posterior and 2(1−s)/(2−s) under legacy (`analysis/stage2_shrinkage_census.R --shrink-wt-def`).
 
 **v0.7.4-rc A/B (points bit-identical across the three passes, `gate_points.txt`).** Median `gamma_se` legacy 0.547 / posterior 0.736 / sandwich 0.165 on a median γ of 0.658; `gamma_se_total` 0.484 → 0.127 (sandwich); `sigma_robust` TRUE 23.9% → 23.3%. Reading rule for consumers: when `gamma_shrink_wt` is near 1 the estimate is mostly the good-level prior, and a small `gamma_se` reflects the stability of that shrunk estimate, not information about γ — read the two columns together. Calibration: on the structural DGP at production shrinkage the sandwich SE is 1.1–2.5× the empirical sampling SD at T ≤ 50 (conservative) against 5–20× for legacy (`audit_experiments2.R`, Experiment D); Pillar 3 captures the shipped form since patch 0076 (`pen_sandwich` in `se_calibration_mc_summary.csv`, five regimes: the original 2×2 grid, whose λ = 0.1 cells sit at `gamma_shrink_wt` ≈ 0.26, plus a *prod-shrink* regime with the design scaled so that `gamma_shrink_wt` ≈ 0.90, the shipped table's median). The shipped SE's median ratio to the empirical sampling SD is 0.98–1.03 across the five regimes and 1.03 in the production-shrinkage regime, where the legacy formula gives 2.19, the White sandwich 8.0 and the unpenalized GN 9.3 — the legacy factor being √(1 + 1/(x² + 2x)) = 2.24 at x = J'WJ/P = 0.12, as derived above. Numbers in `results/pillar3_summary.json`. Stage 2a's SE columns in v0.7.4 are legacy-form (the regional pass ran before the SE decision; nothing downstream consumes them — priors and lookups use the regional points) and are re-run under the default at the next box session.
-
-## SE status table breakdown
-
-> *May-2026 legacy run; the current numbers are in the README (see the note at the top of this file).*
-
-| Status | Count | Share | Interpretation |
-|--------|-------|-------|-----------------|
-| `ok` | 4,932,371 | 60.70% | Finite SE, calibrated. Safe for inference |
-| `tier3_prior` | 2,088,554 | 25.70% | Tier 3 row; γ assigned from prior, no SE |
-| `boundary` | 561,812 | 6.91% | γ < 0.01 (at lower bound); SE undefined |
-| `non_converged` | 300,914 | 3.70% | optim convergence != 0 |
-| `plateau` | 93,485 | 1.15% | γ > 5; SE undefined |
-| NA | 67,826 | 0.83% | Legacy all-tier3 early-return cells (tier 0 ref + tier 3 prior-assigned) |
-| `singular` | 51,600 | 0.63% | J'WJ + λH_prior numerically singular |
-| `insufficient_df` | 29,836 | 0.37% | Fewer observations than parameters |
-
-The 60.7% with `ok` SE is the strongest subset for SE-based downstream
-filtering (CV cuts, confidence intervals).
-
-## Exposure quantiles
-
-| 0% | 25% | 50% | 75% | 100% |
-|----|-----|-----|-----|------|
-|  1 |  2  |  2  |  2  | 211  |
-
-Median exposure of 2 reflects HS4 thinness: most (importer, exporter, HS4)
-cells have only a few residual rows after period_count filtering. Cells with
-exposure ≤2 have SEs that correctly reflect weak identification.
-
-## Headline numbers
-
-> *May-2026 legacy run; the current numbers are in the README (see the note at the top of this file).*
-
-- 1,240 HS4 products × 233 importers × 233 exporters covered
-- Stage 2b country output: 8,126,398 cell-exporter rows
-  - Tier 1 (full identification): 70.6%
-  - Tier 3 (prior-assigned): 26.3%
-  - Tier 0 (reference exporter): 3.0%
-  - Tier 2 (import-side only): 0.2%
-- True convergence rate (among Tier 0/1/2 only): 94.63%
-- γ SE coverage (status == `ok`): 60.7%
-
-## Sigma provenance breakdown
-
-> *May-2026 legacy run; the current numbers are in the README (see the note at the top of this file).*
-
-| Provenance | Rows | Share |
-|------------|------|-------|
-| `LIML` (cell-specific from Stage 1) | 5,775,087 | 71.07% |
-| `fallback_median` (global median 2.911845) | 2,351,311 | 28.93% |
-
-Cross-checked: 0 mismatches in 1,000-row spot-check between Stage 2 sigma
-and Stage 1 LIML sigma for `LIML`-tagged rows. All `fallback_median` rows
-have sigma exactly 2.911845.
-
-Fallback is concentrated in:
-- Tier 1 rows: 27% of Tier 1 rows have fallback sigma. **These rows had
-  gamma genuinely optimized against the wrong sigma.** Their gamma
-  estimates are biased to the extent the true cell sigma deviates from
-  the global median 2.911845.
-- Tier 3 rows: 33% of Tier 3 rows have fallback. Less consequential
-  since Tier 3 gamma is prior-assigned, not optimized.
-- Concentrated in agricultural HS4 codes (0901 coffee, 0402 milk/cream,
-  0804 dates/figs, 0902 tea, etc.) — products with seasonality and
-  unit-value heterogeneity that defeat LIML identification.
-
-## σ-γ ridge diagnostic
-
-A standard concern with Feenstra-style estimators is the σ-γ identification ridge: when σ and γ are estimated jointly, the objective surface has a near-flat ridge along which different (σ, γ) combinations fit the data nearly equally well. Soderbery's three-stage approach is designed to break this by estimating σ first via LIML, then conditioning on σ to estimate γ.
-
-Empirical check: Spearman ρ between σ and γ in the SE-strict (CV<0.5) sample, under three filtering regimes:
-
-| Sample | ρ(σ, γ) | Interpretation |
-|--------|---------|-----------------|
-| Full SE-strict (incl. fallback) | −0.232 | Apparent correlation driven by σ-fallback stripe |
-| LIML-only, unweighted | −0.092 | Ridge effectively broken |
-| LIML-only, IPW-weighted | −0.099 | Same conclusion after correcting for LIML selection bias |
-
-The full-sample ρ = −0.23 is an artifact: the global-median sigma fallback (2.911845) creates a vertical stripe in the joint distribution, and cells in that stripe have slightly elevated γ on average, manufacturing a spurious negative correlation when σ varies.
-
-On the LIML-only subsample (where σ is genuinely cell-specific), ρ collapses to −0.09. Inverse-propensity weighting on (HS section, importer region, log avg_trade) — the observable predictors of LIML success — barely moves the correlation, so the residual −0.10 is not a selection artifact either. It is probably real, mild economic structure (products with higher σ also tending to have slightly lower γ).
-
-See `sigma_gamma_ridge.md` for the full diagnostic.
 
 ## Log-ridge domain (patches 0068/0070; v0.7.4 default `all`)
 
@@ -495,100 +315,6 @@ prior-form `switch()` then selected nothing. `build_config()` always sets
 both keys, so no CLI run was affected; harnesses and tests that rely on
 absent-key defaults were one edit away from it. New config keys should not
 extend an existing key's name.
-
-## Headline findings vs Soderbery (2018)
-
-From the 2026-05-14 SE-enabled heterogeneity report (retained in the local
-archive):
-
-**Distribution.** σ medians match closely (2.91 ours vs 2.87 Soderbery;
-R2 = 1/(σ-1) = 0.523 vs Soderbery's published 0.532). γ medians differ:
-0.22–0.28 ours under SE-strict filtering, vs 0.42 Soderbery — a stable
-~0.10 R1 gap that does not close under stricter filtering.
-
-**Matched-cell rank correlation** (Spearman ρ at HS4 level, symmetric
-SE filtering on both sides):
-
-| CV | Matched HS4 | ρ(γ) | ρ(σ) | ρ(R1) |
-|----|-------------|------|------|-------|
-| 0.25 | 1,076 | 0.307 | 0.180 | 0.307 |
-| 0.50 | 1,119 | 0.400 | 0.126 | 0.401 |
-| 1.00 | 1,129 | 0.394 | 0.042 | 0.394 |
-
-Pre-SE versions showed ρ(γ) around 0.16–0.21 — the SE-based filtering
-roughly doubles the agreement once weakly-identified cells are excluded
-on both sides. ρ(σ) remains weak: σ-level matches Soderbery but the
-**ranking** of HS4 codes by σ doesn't, possibly due to the period
-extension (1995–2024 vs 1994–2008).
-
-**HS section structure.** R1 ranges from 0.13 (Plastics & rubber) to
-0.43 (Works of art) across HS sections, with most sections at 0.15–0.20.
-Economic ordering is sensible (differentiated manufactures lower γ;
-homogeneous agriculture/raw materials higher) — but uniformly shifted
-~0.10 below Soderbery's section-level estimates.
-
-The R1 gap is most plausibly explained by sample-period differences
-(post-2008 trade reshufflings absent from Soderbery's sample) and/or
-methodological differences (LIML-σ + shrinkage-γ pipeline vs Soderbery's
-joint estimator).
-
-## Downstream filtering policy
-
-> **(patch 0163) This section predates v0.4.0 and is kept as history; do not
-> apply it to a published table.** Its row counts (8.13M rows) and the
-> `sigma_provenance` column describe the May 2026 tables, and tier 4 does not do
-> what it says: `gamma_exposure` counts the moment rows that involve a row's γ —
-> 1 or 2 for every non-reference exporter, the cell's import rows plus its own
-> export row for the reference exporter — so `gamma_exposure >= 5` keeps only the
-> reference-exporter rows of cells with at least four other estimated exporters and
-> drops every other row. The README's column table is the reference for filters
-> on the published table (`trim_reason`, `tier`, `gamma_se_status`,
-> `gamma_shrink_wt`).
-
-With `gamma_se` and `gamma_se_status` available, four filtering tiers
-work well:
-
-1. **Raw.** No filters. All 8.13M rows. Use for descriptive scope.
-2. **SE-strict.** `gamma_se_status == "ok"` AND `gamma_se/gamma < 0.5`.
-   ~721K rows. Cleanest subset for confidence intervals and CV-based
-   downstream comparisons.
-3. **LIML-only.** Add `sigma_provenance == "LIML"`. ~501K rows. Cleanest
-   subset for σ-γ joint analysis, but **note selection bias**: LIML
-   succeeds preferentially on high-σ cells (median σ shifts from 2.9 to 5.3).
-4. **Identification-strict.** Add `gamma_exposure >= 5`. Drops cells where
-   prior carries identification rather than data.
-
-## Reproducibility (legacy workflow, 2026-05)
-
-> **Local replication is possible without AWS.** The commands below
-> describe the EC2/S3 workflow as it was actually run in May 2026; the
-> refactored pipeline runs on any local machine via
-> `scripts/run_estimation.R`. See the "Replication setup" section in
-> the root `README.md` for the local workflow.
->
-> **Note:** This section documents the workflow as it was actually run
-> in May 2026 — EC2 + S3 + a handful of separate scripts. The refactored
-> CLI in `scripts/run_estimation.R` consolidates Stages 1, 2a, and 2b
-> into a single command, but numerical parity between the new CLI and
-> the legacy outputs in `data/legacy/` has not been verified. The legacy
-> workflow below is the authoritative reproducibility recipe until
-> parity is established.
-
-To recreate from scratch:
-
-1. Set up EC2 (c7a.16xlarge, 62 cores).
-2. `aws s3 cp s3://.../source/ . --recursive`
-3. `aws s3 cp s3://.../stage1_liml_202605/baci_..._feenstra_sigma_liml.rds .`
-4. `aws s3 cp s3://.../BACI_HS92_V202601/ BACI_HS92_V202601/ --recursive`
-5. `Rscript translate_liml_to_feenstra_schema.R <liml.rds> baci_..._feenstra_sigma.rds`
-6. `Rscript run_est_baci_hs92_v202601_hs4.R` (~60 min)
-7. `Rscript tag_sigma_provenance.R <liml.rds> <fixed_sigma.rds> <tagged.rds>`
-8. `Rscript inspect_country.R 2>&1 | tee inspection_country.log`
-9. `Rscript heterogeneity_full.R` (analysis only; uses tagged file as input)
-10. Upload all outputs to this prefix.
-
-Stage 1 wall-clock not included (skipped because Stage 1 output already
-exists).
 
 ### v0.9.0 defaults, the native γ_V iteration, and the σ-edge rule (patch 0086)
 
@@ -1961,19 +1687,19 @@ On the full data (v0.15.0, patch 0174) it did not meet the rule either, but it h
 
 **What it costs.** A year needs four consecutive years of the exporter and of its reference, and neighbouring products overlap: without noise the long-run variance of a moment's error is three times the annual product's. With error in the data the comparison turns, because the annual product's own sampling error grows with the error's fourth moment: at BACI's first autocorrelation the two are about equal for a normal error of one size, and the annual × three-year product's is the smaller for an error that is large in some years (next paragraphs). An exporter with fewer than three such years is imputed, as one with too few years is; it does not leave the table. On BACI's 2% subsample 72.1% of the directly estimated rows, with 99.2% of their trade, keep three (`docs/results/moment_window_census.md`). For the others the known-truth worlds say the loss is small, because their own estimates were poor: where the smallest third of every cell's exporters trade in spells of two or three years (patch 0176, `--gap-share 0.33`; `docs/results/known_truth_uv_noise_gaps.md`), imputing those rows raises the median error of their ln γ from 0.65 to 0.67 and gives up a within-cell correlation with the truth of 0.17, while on the rows that keep their estimate the error falls from 0.70 to 0.61.
 
-**BACI's error lasts one year.** `analysis/moment_window_census.R` reads three traces of it, net of importer-good-year means. On a public extract of BACI (`richmondkorsah/africa-trade-baci` on Hugging Face, its years recovered from the order of its rows: every exporter to 55 African importers, a fifth of the HS4 goods (259), 1995–2024, 2.04 million annual changes with |Δ ln p| < 2; read 2026-12-23, after the census's rule was written) the autocorrelations of unit-value changes are −0.293, −0.012 and −0.004 at lags 1 to 3: what one-off error on top of lasting price changes leaves, and if all of it is error, 59% of the variance of an annual change. A temporary price change would reverse too, but it moves trade: the changes in value the year before and the year after would both have a slope of about +0.49 on it at the published σ, and they have −0.085 and −0.096. Flows above $1 million a year look the same (−0.327, −0.028, 0.000; −0.110, −0.113). The slopes can reject the error explanation but not prove it, since temporary supply and demand shocks could offset each other. The same census on the 2% subsample, with every importer (25 goods, 1.74 million changes; `docs/results/moment_window_census.md`), is the reading that counts, and it is the same: −0.300, −0.025 and −0.009, value slopes of −0.076 and −0.079 against +0.50 for prices, and first autocorrelations of −0.283, −0.301 and −0.304 for the smallest, middle and largest third of the pairs by value. At the published γ the median σ is 2.76 with annual products and 4.59 with annual × three-year products.
+**BACI's error lasts one year.** `analysis/moment_window_census.R` reads three traces of it, net of importer-good-year means, on the 2% subsample with every importer (25 goods, 1995–2024, 1.74 million annual changes with |Δ ln p| < 2; `docs/results/moment_window_census.md`). The autocorrelations of unit-value changes are −0.300, −0.025 and −0.009 at lags 1 to 3: what one-off error on top of lasting price changes leaves, and if all of it is error, 60% of the variance of an annual change. A temporary price change would reverse too, but it moves trade: the changes in value the year before and the year after would both have a slope of about +0.50 on it at the published σ, and they have −0.076 and −0.079. Pairs of every size look the same: first autocorrelations of −0.283, −0.301 and −0.304 for the smallest, middle and largest third by value. The slopes can reject the error explanation but not prove it, since temporary supply and demand shocks could offset each other. At the published γ the median σ is 2.76 with annual products and 4.59 with annual × three-year products.
 
-**It is large in some years and small in the others** (patch 0176). A normal error of one size would leave the picture nearly the same at unit-value trims of 2, 3 and none. On the public extract (the same goods, 2.59 million annual changes net of importer-good-year means, read 2026-12-23) it changes with it:
+**It is large in some years and small in the others** (patch 0176). A normal error of one size would leave the picture nearly the same at unit-value trims of 2, 3 and none. On a tenth of BACI's products (124 goods, every importer, annual changes net of importer-good-year means; `docs/results/unit_value_error_by_trim.md`) it changes with the trim:
 
 | trim, absolute Δ ln p below | changes kept | variance | first autocorrelation | variance + 2 × first autocovariance | mean annual × three-year product |
 |---|---|---|---|---|---|
-| 1 | 68% | 0.171 | −0.202 | 0.109 | 0.071 |
-| 1.5 | 80% | 0.338 | −0.250 | 0.185 | 0.117 |
-| 2 (shipped) | 87% | 0.528 | −0.289 | 0.251 | 0.152 |
-| 3 | 94% | 0.903 | −0.346 | 0.336 | 0.188 |
-| none (Stage 1) | 100% | 1.756 | −0.445 | 0.350 | 0.155 |
+| 1 | 73% | 0.154 | −0.218 | 0.095 | 0.061 |
+| 1.5 | 82% | 0.287 | −0.263 | 0.153 | 0.095 |
+| 2 (shipped) | 88% | 0.430 | −0.298 | 0.202 | 0.120 |
+| 3 | 93% | 0.696 | −0.349 | 0.263 | 0.147 |
+| none (Stage 1) | 96% | 1.244 | −0.427 | 0.300 | 0.144 |
 
-A mixture, in which a third of the pair-years carry an error 14 times the size of the others', reproduces the first three columns, and it predicts the last one, to which it was not fitted: 0.086, 0.126, 0.155, 0.193 and 0.181. Three things follow. (1) Where nothing is trimmed, as in Stage 1, about nine tenths of the variance of annual changes is error. (2) An error that stands alone cancels in its own pair, e_t in year t against −e_t in year t + 1. With the error of `known_truth_product_ranking.R` (15% of the years at 8 times the size), a true variance of 0.10 and the shipped trim, a pair's mean annual × three-year product over 29 years is 0.105 with a standard deviation of 0.083, its mean annual product 0.28 with one of 0.122: closer to the truth, though noisier relative to its own mean. (3) Under a trim the first autocovariance no longer measures the error: in the mixture the variance of lasting changes at the shipped trim is 0.140, which the products recover (0.155) and the variance plus twice the autocovariance does not (0.239). Taking the error out of annual products by one share per product, −2 r₁, which would cost no row, was built and dropped for this reason: on BACI it would leave a good part of the error in. The extract covers importers in Africa only (`analysis/moment_window_census.R --by-trim` writes this table for any sample of BACI); on the 2% subsample, with every importer, σ falls as the trim is loosened, which is what this error does to it (`docs/results/sigma_update_sensitivity_census.md`).
+A few years with a large error among many with a small one do this. Three things follow. (1) Where nothing is trimmed, as in Stage 1, nearly nine tenths of the variance of annual changes is error. (2) An error that stands alone cancels in its own pair, e_t in year t against −e_t in year t + 1, so a pair's mean annual × three-year product over its years is closer to the truth than its mean annual product, though noisier relative to its own mean. (3) Under a trim the first autocovariance no longer measures the error, because the trim drops the years in which a large error reverses: at the shipped trim the variance plus twice the autocovariance is 0.202 where the products give 0.120. Taking the error out of annual products by one share per product, −2 r₁, which would cost no row, was built and dropped for this reason: on BACI it would leave a good part of the error in. On the 2% subsample σ falls as the trim is loosened, which is what this error does to it (`docs/results/sigma_update_sensitivity_census.md`).
 
 **Known truth: the products pass.** `validation/known_truth_uv_noise.R` adds one-off error to the synthetic worlds and runs the pipeline with and without `--stage2-moment-window 3`, on the same Stage-1 table. Its rule was written, with one seed seen, before the two seeds it is read on were run. The s.d. of the error is 0.1 or 0.2 of the shock scale, which gives unit-value changes a first autocorrelation of −0.25 to −0.27 or −0.34 to −0.41; BACI's −0.29 lies between the two, nearer the first. Biases in logs against the truth, median absolute error in parentheses, medians over the two seeds (`docs/results/known_truth_uv_noise.md`):
 
@@ -2296,28 +2022,19 @@ The order of products, importers and exporters is nearer to the truth throughout
 
 **In short.** Supply to a single market is close to flat, and the published γ are far too high. When an exporter sells 1% more in a market because demand there has grown, its price there rises by 0.010% (95% interval −0.009 to 0.030); the published γ imply 0.42%. Nor do its prices rise much with what it sells to all of them: by 0.028% (0.017 to 0.039) for each 1%, compared with the other sellers in the same market (next section). What this means for σ is in "The level of σ, seen from outside". How this was found:
 
-The outside check of the last section also gives a level, and it is far from the published one. On Soderbery's supply curve, when a market spends 1% more on an exporter's goods because demand there has grown, their price rises by γ / (1 + γ) percent. At the published γ that is 0.42% at the median product. What prices did:
+The outside check of the last section also gives a level, and it is far from the published one. On Soderbery's supply curve, when a market spends 1% more on an exporter's goods because demand there has grown, their price rises by γ / (1 + γ) percent. At the published γ that is 0.42% at the median product. What prices did, on all products and importers of 1995–2024 (`docs/results/price_response_census_v0161.md`):
 
-| flows | change over | price response to 1% more spending (standard error) |
+| flows | change over | price response to 1% more sales, % [95% interval] |
 |---|---|---|
-| all importers, HS92, 1995–2024: median of 201 products | 1 year | 0.04 |
-| imports of the United States and China, HS07, 2009–2023, all products together | 1 year | −0.018 (0.051) |
-| | 3 years | 0.005 (0.022) |
-| | 5 years | −0.022 (0.015) |
-| the same with importer × year effects | 1 year | −0.054 (0.043) |
-| | 3 years | −0.025 (0.026) |
-| | 5 years | −0.038 (0.011) |
-| within HS6 lines, every second HS4 heading | 3 years | 0.020 (0.030) |
-| exports of the United States and China to their 30 largest other markets | 1 year | 0.037 (0.025) |
-| | 3 years | 0.067 (0.016) |
-| to the next 70 | 1 year | 0.006 (0.018) |
-| | 3 years | 0.009 (0.015) |
-| to the rest | 1 year | −0.031 (0.047) |
-| | 3 years | −0.040 (0.031) |
+| all pairs | 1 year | 0.027 [0.011, 0.044] |
+| | 3 years | 0.010 [−0.009, 0.030] |
+| | 5 years | 0.005 [−0.012, 0.023] |
+| the 30 largest importers | 3 years | 0.010 [−0.018, 0.038] |
+| the next 70 | 3 years | −0.008 [−0.028, 0.012] |
+| the others | 3 years | 0.036 [0.012, 0.060] |
+| products traded by weight (HS 01–40, 72–83) | 3 years | −0.011 [−0.029, 0.007] |
 
-The first row is from `docs/results/direct_supply_trial.md` and has no standard error. The others were read on 2026-12-28 from a public extract of BACI (`ngc443538/BACI_HS07_Y2009_Y2023_CHN_USA_iso3` on Hugging Face), as the same slope with the same limits (unit-value changes below 2 in logs, exporters below 20% of a market). Their standard errors allow for what a whole year shares: the slope moves from year to year by up to twice what this table's first version (patch 0191) allowed for, whose errors were clustered by product. For exports, the other country's sales in the same market stand in for demand there, and no limit is set on the share. These were quick queries, not a script of this repository.
-
-So small markets are not the reason, nor the time prices may need, nor the mixing of HS6 lines in one HS4 unit value. Nor are weights that BACI fills in from standard unit values: products recorded in kilograms (HS 01–40 and 72–83) respond no more than the others, 0.04 at the median of 85 and of 116 products in the first row, and in the public extract only 4% of China's import flows and 7% of the United States' have the same unit value, to within 0.05%, as another exporter's of that product in that year. The result agrees with what the US tariffs of 2018 showed: the before-duty prices of the goods they hit did not fall, as if supply were flat (Fajgelbaum, Goldberg, Kennedy and Khandelwal, "The Return to Protectionism", *Quarterly Journal of Economics* 135(1), 2020; NBER working paper 25638).
+So small markets are not the reason, nor the time prices may need. Nor are weights that BACI fills in from standard unit values: products recorded in kilograms respond no more than the others. The result agrees with what the US tariffs of 2018 showed: the before-duty prices of the goods they hit did not fall, as if supply were flat (Fajgelbaum, Goldberg, Kennedy and Khandelwal, "The Return to Protectionism", *Quarterly Journal of Economics* 135(1), 2020; NBER working paper 25638).
 
 **What it leaves out.** An exporter's price in a market is compared with its prices elsewhere in the same year. Soderbery's curve belongs to one pair, so for γ this is the right comparison. A rise in all of an exporter's markets at once, as when a very large buyer bids up its costs, would not show. Nor would a rise that is hidden because a growing market turns to cheaper varieties within an HS6 line.
 
@@ -2474,14 +2191,12 @@ So this way is closed, and since v0.17.0 the main table has no supply side ("The
 | BACI, all importers | 0.063 | −0.006 | 0.507 | −0.03 |
 | BACI, imports of the United States | 0.066 | −0.005 | 0.469 | −0.03 |
 | BACI, imports of China | 0.072 | 0.000 | 0.617 | 0.01 |
-| the public extract, United States | 0.098 | 0.006 | 0.424 | 0.03 |
-| the public extract, China | 0.111 | 0.014 | 0.552 | 0.06 |
 | patch 0193's panels (seed 20261021) | 0.301 | −0.443 | 1.383 | −0.69 |
 | the panels below, low σ | 0.106 | 0.014 | 0.470 | 0.06 |
 | middle | 0.106 | −0.007 | 0.409 | −0.03 |
 | high | 0.105 | −0.007 | 0.618 | −0.03 |
 
-These are products of an annual change and the three-year change around it, so that one-off errors in the quantities do not count, net of the market's mean, for changes below 2 in logs. The first three rows are the full data (`docs/results/sigma_exporter_prices_census_v0170.md`, last section). The next two are from a public extract, which the panels below were made to resemble before the full data had been read (`ngc443538/BACI_HS07_Y2009_Y2023_CHN_USA_iso3` on Hugging Face, HS 2007, 2009–2023; quick queries, not a script of this repository). A covariance near 0 with σ above 1 means that what gets dearer is at the same time more wanted: it got better, or the mix of goods under the code changed. The import block rules that out and finds a σ all the same, because a γ above 0 makes room for it: prices that rise with demand can hide a demand curve that slopes down. With a covariance of 0, and one γ for all exporters, its answer would be
+These are products of an annual change and the three-year change around it, so that one-off errors in the quantities do not count, net of the market's mean, for changes below 2 in logs. The first three rows are the full data (`docs/results/sigma_exporter_prices_census_v0170.md`, last section). The panels below were made to resemble BACI before the full data had been read. Their prices vary more than BACI's, their sales about as much, and the two go together as little. A covariance near 0 with σ above 1 means that what gets dearer is at the same time more wanted: it got better, or the mix of goods under the code changed. The import block rules that out and finds a σ all the same, because a γ above 0 makes room for it: prices that rise with demand can hide a demand curve that slopes down. With a covariance of 0, and one γ for all exporters, its answer would be
 
     σ − 1 = γ / (1 + γ) × (variance of sales / variance of price).
 

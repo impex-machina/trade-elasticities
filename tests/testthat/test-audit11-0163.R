@@ -211,13 +211,13 @@ test_that("the generated documents say what the table holds", {
   expect_match(readme, "| `gamma_exposure` | Number of moment rows that involve the row's \u03b3", fixed = TRUE)
   expect_false(grepl("Number of exporters in the estimating set for the cell", readme, fixed = TRUE))
   expect_match(readme, "The level also depends on the unit-value rule of the panel it is solved on, which drops changes with \\|Δ ln p\\| ≥ 2", fixed = TRUE)   # the trimmed-panel caveat (measured since patch 0166; since patch 0198 only in the `sigma` row)
-  # the card carries the corrections, and the legacy filter section of the methodology note is marked
+  # the card carries the corrections, and the legacy filter section of the methodology note is no longer there
   card <- paste(readLines(file.path(root, "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   expect_match(card, "**Corrections (2026-11-09, patch 0163; no estimate changes).**", fixed = TRUE)
   expect_match(card, "It is populated on\nno row", fixed = TRUE)
   expect_match(card, "Addendum 2026-11-09 (patch 0163)", fixed = TRUE)
   meth <- paste(readLines(file.path(root, "docs", "methodology", "stage2_country.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  expect_match(meth, "do not\n> apply it to a published table", fixed = TRUE)
+  expect_false(grepl("Downstream filtering policy", meth, fixed = TRUE))      # marked as history by this patch, taken out in 0204
   q <- paste(readLines(file.path(root, "docs", "next_session_queue.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   expect_false(grepl("No change is queued.", q, fixed = TRUE))
 })

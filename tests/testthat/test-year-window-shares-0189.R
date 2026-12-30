@@ -78,7 +78,7 @@ test_that("the script for an existing table takes the years of its run", {
 test_that("README, card and stage2_country.md: where the ridge weight is missing, and what gamma's level rests on", {
   readme <- .yw_rd("README.md"); card <- .yw_rd("docs", "hf_dataset_card.md"); s2 <- .yw_rd("docs", "methodology", "stage2_country.md")
   expect_match(readme, "`NA` where `gamma_se_status` is `tier3_prior`, `non_converged` or `insufficient_df`; a row at one of \u03b3's extremes (`boundary`, `plateau`) has a weight although it has no standard error.", fixed = TRUE)
-  expect_match(card, "missing where `gamma` is that value, where the estimation did not converge and where it had too few moment rows for a variance. |", fixed = TRUE); expect_match(s2, "a `boundary` or `plateau` row has a weight and no SE", fixed = TRUE)
+  expect_match(card, "missing where `gamma` is that value, where the estimation did not converge and where it had too few moment rows for a variance. |", fixed = TRUE)      # the methodology's own list of columns went with the texts on the run of May 2026 (patch 0204); README has them
   expect_false(grepl("0 none, 1 all; missing without a standard error", card, fixed = TRUE)); expect_false(grepl("are the optimum of the stated objective", s2, fixed = TRUE))
   skip_if_not_installed("jsonlite"); b <- new.env(); for (x in parse(file.path(.yw_root(), "scripts", "build_readme.R"), keep.source = FALSE)) if (is.call(x) && identical(x[[1]], as.name("<-")) && is.call(x[[3]]) && identical(x[[3]][[1]], as.name("function"))) eval(x, b)
   # demand x = b p^-sigma, supply p = x^gamma: how far p rises when b rises by 1%, and the gamma that gives the same rise at another sigma

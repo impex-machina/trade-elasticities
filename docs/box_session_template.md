@@ -58,7 +58,8 @@ terminated from the console. The gate (step 6) then runs locally, for nothing.
 
 ## After (local, $0)
 
-The release train: place the tables, re-run the gate locally, `compare_runs.R`, make the
+The release train (`scripts/make_data_files.R` places, splits and copies the tables into a
+folder of its own and compares them with the published ones; patch 0204): place the tables, re-run the gate locally, `compare_runs.R`, make the
 main table and the supply file out of the run's one table (`Rscript
 scripts/split_supply_side.R --in <the run's _fixed_sigma.rds>`; patch 0196), the product
 tables (`analysis/product_summary.R`), the Parquet copies, `analysis/master.R`, README build and CR-normalized lock check, pin the manifest to

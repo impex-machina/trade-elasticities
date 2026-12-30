@@ -23,37 +23,57 @@
 #' HS4 aggregation. The result can be cached and reused across stages
 #' to avoid reloading 270M+ rows multiple times.
 #'
+#' (patch 0204) BACI's yearly files are read, cleaned and added up to HS4 one at a
+#' time. Before, all their HS6 lines were in memory at once, about 30 GB, which no
+#' ordinary computer holds; now it is one year of them and the HS4 table, about 10 GB.
+#' The table is the same, row for row (tests/testthat/test-raw-cache-0204.R).
+#'
 #' @param cfg Config list.
 #' @return data.table with columns: year, good, importer, exporter, cusval, quantity.
 prepare_raw_data <- function(cfg) {
   cat("Loading BACI data (raw prep for caching)...\n")
-  raw <- load_baci(cfg$filepath)
 
-  setnames(raw,
-    old = c(cfg$value, cfg$quan, cfg$good, cfg$importer, cfg[["exporter"]], cfg$time),
-    new = c("cusval", "quantity", "good", "importer", "exporter", "year"),
-    skip_absent = TRUE)
+  clean <- function(raw) {
+    setnames(raw,
+      old = c(cfg$value, cfg$quan, cfg$good, cfg$importer, cfg[["exporter"]], cfg$time),
+      new = c("cusval", "quantity", "good", "importer", "exporter", "year"),
+      skip_absent = TRUE)
+    raw <- raw[cusval > 0 & quantity > 0 & !is.na(cusval) & !is.na(quantity)]
+    goods <- unique(raw$good); years <- unique(raw$year)      # before the year window cuts them
+    raw <- raw[year >= cfg$minyear]
+    if (!is.null(cfg$maxyear) && !is.na(cfg$maxyear)) raw <- raw[year <= cfg$maxyear]
+    raw[, good := pad_hs6(good)]
+    raw <- raw[nchar(good) == 6L]
+    if (cfg$agg_level == "hs4") {
+      raw[, good := hs6_to_hs4(good)]
+      raw <- raw[, .(cusval = sum(cusval), quantity = sum(quantity)),
+                 by = .(year, good, importer, exporter)]
+    }
+    list(raw = raw, goods = goods, years = years)
+  }
 
-  raw <- raw[cusval > 0 & quantity > 0 & !is.na(cusval) & !is.na(quantity)]
+  if (dir.exists(cfg$filepath)) {
+    files <- baci_files(cfg$filepath)
+    cat(sprintf("  Loading %d BACI trade data files from: %s\n", length(files), cfg$filepath))
+    parts <- lapply(files, function(f) clean(fread(f, colClasses = list(character = "k"))))
+  } else {
+    parts <- list(clean(load_baci(cfg$filepath)))
+  }
+  goods <- unique(unlist(lapply(parts, `[[`, "goods")))
+  split_years <- anyDuplicated(unlist(lapply(parts, `[[`, "years"))) > 0L
+  raw <- rbindlist(lapply(parts, `[[`, "raw")); rm(parts)
+  if (split_years && cfg$agg_level == "hs4")                  # a year in two files: not BACI's layout, but add it up all the same
+    raw <- raw[, .(cusval = sum(cusval), quantity = sum(quantity)),
+               by = .(year, good, importer, exporter)]
+
   # (patch 0166) the products of the whole panel, before the year window cuts it.
   # --product-sample draws from this list (sample_products_universe(), R/utils_general.R):
   # drawn from the window's own products, a window missing one code -- 2010-2024
   # has 1,239 of the 1,240 HS4 codes -- shifted the sorted list and so the draw,
   # and the 2% late window of 2026-11-11 shared 4 of its 25 products with the early one.
-  universe <- pad_hs6(unique(raw$good)); universe <- universe[nchar(universe) == 6L]
+  universe <- pad_hs6(goods); universe <- universe[nchar(universe) == 6L]
   if (cfg$agg_level == "hs4") universe <- hs6_to_hs4(universe)
   universe <- sort(unique(as.character(universe)))
-  raw <- raw[year >= cfg$minyear]
-  if (!is.null(cfg$maxyear) && !is.na(cfg$maxyear)) raw <- raw[year <= cfg$maxyear]
-
-  raw[, good := pad_hs6(good)]
-  raw <- raw[nchar(good) == 6L]
-
-  if (cfg$agg_level == "hs4") {
-    raw[, good := hs6_to_hs4(good)]
-    raw <- raw[, .(cusval = sum(cusval), quantity = sum(quantity)),
-               by = .(year, good, importer, exporter)]
-  }
 
   cat(sprintf("  Raw data cached: %s obs, %d products, years %d-%d\n",
               format(nrow(raw), big.mark = ","), uniqueN(raw$good),

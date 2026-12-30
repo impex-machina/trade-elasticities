@@ -520,8 +520,7 @@ if ("opt_tariff_total" %in% names(stage2b_dt)) {
 # so all published gamma >= 0 and the floor is gamma == 0. This is the
 # published-side counterpart to the Stage 1 omega flooring; Stage 2 shrinkage
 # toward good-level priors lifts most floored mass, so this share is much
-# smaller than the Stage 1 omega-floor share documented in
-# docs/methodology/stage1_README.md.
+# smaller than the Stage 1 omega-floor share (stage1_summary above).
 stage2b_summary$gamma_floor <- list(
   n_floor     = sum(stage2b_dt$gamma <= 0),
   denominator = nrow(stage2b_dt)

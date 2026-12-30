@@ -52,7 +52,7 @@
 #   differ (the v0.7.3-rc window).
 #
 # Outputs (under --out-dir, default docs/methodology):
-#   bootstrap_se_cells_<YYYYMMDD>.csv   -- one row per sampled cell
+#   bootstrap_se_cells.csv              -- one row per sampled cell
 #   bootstrap_se_summary.csv            -- ratio quantiles by stratum + overall
 #                                          (all-replicate AND within-branch)
 # =============================================================================
@@ -108,7 +108,6 @@ stopifnot(exists("boundary_flags", mode = "function"),
           exists("%||%", mode = "function"),
           exists("bs_boot_cell", mode = "function"))
 
-today <- format(Sys.Date(), "%Y%m%d")
 dir.create(opts$out_dir, showWarnings = FALSE, recursive = TRUE)
 
 cat("========================================================================\n")
@@ -267,8 +266,7 @@ if (is.finite(match_rate) && match_rate < 0.95)
           "the bootstrap may not be perturbing the production path.",
           immediate. = TRUE)
 
-cells_path <- file.path(opts$out_dir,
-                        sprintf("bootstrap_se_cells_%s.csv", today))
+cells_path <- file.path(opts$out_dir, "bootstrap_se_cells.csv")   # (patch 0204) one file, not one per date
 fwrite(res, cells_path)
 
 # --- 4. Summary: ratio distribution by stratum + overall ---------------------

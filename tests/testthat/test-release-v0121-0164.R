@@ -165,7 +165,7 @@ test_that("stage2_reliability.R: the JSON follows the record", {
   sys.source(file.path(.r121_root(), "analysis", "stage2_reliability.R"), envir = e)
   expect_identical(e$reliability_default_out("docs/results/stage2_reliability_ship.md"), "results/stage2_reliability_ship.json")
   expect_identical(e$reliability_default_out(NULL), "results/stage2_reliability.json")
-  expect_true(file.exists(file.path(.r121_root(), "results", "stage2_reliability_Q.json")))
+  expect_true(file.exists(file.path(.r121_root(), "results", "stage2_reliability_v0160_cfg.json")))
   expect_false(file.exists(file.path(.r121_root(), "results", "stage2_reliability.json")))
 })
 

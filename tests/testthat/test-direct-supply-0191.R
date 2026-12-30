@@ -36,7 +36,10 @@ test_that("the queue and the methodology quote the record", {
   # the levels: the median product's response, and what either gamma would make it
   l <- z$levels[1, ]; k <- z$published$medians; expect_equal(stats::median(k$response), l$response, tolerance = 1e-6); expect_equal(nrow(k), z$published$products)
   .dc_has(q, sprintf("(%s at the median product, against %s and %s)", two(l$response), two(l$g_release), two(l$g_direct)))                    # what became of the level: test-supply-level-0193.R
-  .dc_has(m, sprintf("At the published \u03b3 that is %s%% at the median product.", two(l$g_release)), sprintf("median of %d products | 1 year | %s |", z$published$products, two(l$response)))
+  .dc_has(m, sprintf("At the published \u03b3 that is %s%% at the median product.", two(l$g_release)))
+  # what prices did, on all of BACI (patch 0204: the table had this trial's median and numbers of public extracts)
+  w <- jsonlite::fromJSON(file.path(.dc_root(), "results", "price_response_census_v0161.json"))$pairs; row <- function(sample, lag, label) { x <- w[w$sample == sample & w$years == "all" & w$lag == lag, ]; f <- function(v) minus(sprintf("%.3f", v)); sprintf("| %s| %d year%s | %s [%s, %s] |", label, lag, if (lag == 1L) "" else "s", f(x$response), f(x$lo), f(x$hi)) }
+  .dc_has(m, row("all", 1L, "all pairs "), row("all", 3L, ""), row("all", 5L, ""), row("largest", 3L, "the 30 largest importers "), row("middle", 3L, "the next 70 "), row("small", 3L, "the others "), row("by_weight", 3L, "products traded by weight (HS 01\u201340, 72\u201383) "))
 })
 
 test_that("the trial is closed: the pipeline does not use the direct estimate, and no document calls it under way", {

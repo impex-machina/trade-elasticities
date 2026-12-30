@@ -4,13 +4,13 @@
 # Re-runs validate_tier1 + validate_tier2 against the current liml_estimator.R
 # and captures all output. Produces:
 #
-#   docs/methodology/liml_validation_<date>.md       -- paper-quotable summary
+#   docs/methodology/liml_validation.md              -- paper-quotable summary
 #   docs/methodology/liml_validation_tier1a.csv      -- per-cell bias/coverage
 #   docs/methodology/liml_validation_tier1b.csv      -- per-(J,T) bias/success
 #   docs/methodology/liml_validation_console.txt     -- full console capture
 #
 # Run from repo root:
-#   Rscript capture_liml_validation.R
+#   Rscript validation/capture_liml_validation.R
 # =============================================================================
 
 # --- setup ---
@@ -18,11 +18,10 @@ if (!file.exists("R/liml_estimator.R")) {
   stop("Run from the repo root (where R/ and tests/ live).")
 }
 
-today <- format(Sys.Date(), "%Y%m%d")
 out_dir <- "docs/methodology"
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
-md_path     <- file.path(out_dir, paste0("liml_validation_", today, ".md"))
+md_path     <- file.path(out_dir, "liml_validation.md")   # (patch 0204) one file, not a copy per date
 tier1a_csv  <- file.path(out_dir, "liml_validation_tier1a.csv")
 tier1b_csv  <- file.path(out_dir, "liml_validation_tier1b.csv")
 console_txt <- file.path(out_dir, "liml_validation_console.txt")
@@ -295,7 +294,5 @@ md <- c(md,
 )
 
 writeLines(md, md_path)
-# (patch 0109) the canonical evidence document is this capture, verbatim
-writeLines(md, file.path(out_dir, "liml_validation.md"))
-cat("\nMarkdown written:\n  ", md_path, "\n  ", file.path(out_dir, "liml_validation.md"), "\n", sep = "")
+cat("\nMarkdown written:\n  ", md_path, "\n", sep = "")
 cat("\nDone. Four files written to", out_dir, "/\n")

@@ -115,14 +115,13 @@ seed 20261018 of `validation/known_truth_product_ranking.R`; true median σ
 and 1.5: it rises with every tightening and does not plateau. In the same world
 without error it stays between 3.08 and 3.12.
 
-Nor are the dropped changes price variation that lasts. On a public extract of
-BACI (importers in Africa) the variance of annual unit-value changes is 0.53
-under the 2.0 rule and 1.76 without a rule, but the part that lasts, measured
-by annual × three-year products, is 0.15 either way (`stage2_country.md`,
-"Noise in unit values").
+Nor are the dropped changes price variation that lasts. On a tenth of BACI's
+products the variance of annual unit-value changes is 0.43 under the 2.0 rule
+and 1.24 without a rule, but the part that lasts, measured by annual ×
+three-year products, is 0.12 and 0.14 (`docs/results/unit_value_error_by_trim.md`;
+`stage2_country.md`, "Noise in unit values").
 What the untrimmed sample adds is almost all one-off error, and Stage 1 squares
-it. `analysis/moment_window_census.R --by-trim` reads the same on any sample of
-BACI, every importer included.
+it.
 
 The decision not to ship a trim stands, for another reason: a threshold trades
 error against variance and nothing says where to stop.

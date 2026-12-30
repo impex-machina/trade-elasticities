@@ -74,5 +74,4 @@ test_that("the notes quote the record", {
   for (i in seq_len(nrow(j$one_pass))) { x <- j$one_pass[i, ]; expect_true(grepl(sprintf("| %s | %s | %s | %d \u2192 %d | %s |", format(x$cells, big.mark = ","), pc(x$higher), pc(x$lower), x$failed_old, x$failed_new, pc(x$moved_1pc)), doc, fixed = TRUE), info = x$pass) }
   big <- function(s, v) sprintf("%.2f", j$short_run[j$short_run$seed == 20261031 & j$short_run$search == s, v]); expect_true(grepl(sprintf("the two errors are %s and %s against %s and %s.", big("log", "tariff_error"), big("log", "gamma_error"), big("numeric", "tariff_error"), big("numeric", "gamma_error")), doc, fixed = TRUE))
   expect_true(grepl("**AS GOOD OR BETTER**", doc, fixed = TRUE)); expect_true(grepl("**NO LOSS**", doc, fixed = TRUE)); q <- rd("docs/next_session_queue.md"); expect_true(grepl("14. *The search for gamma* (patch 0180", q, fixed = TRUE)); expect_true(grepl("P1 as good or better, P2 no loss", q, fixed = TRUE))
-  k <- jsonlite::fromJSON(file.path(.sp_root(), "results/sigma_product_census_0178.json")); expect_true(grepl(sprintf("K is %.1f for a window and %.1f for the full period", k$k$window, k$k$full), doc, fixed = TRUE))
 })

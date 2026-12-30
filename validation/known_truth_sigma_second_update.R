@@ -34,8 +34,9 @@
 #
 # Usage (repo root; local, no EC2; ~35 min a world on one core, seconds to read):
 #   Rscript validation/known_truth_sigma_second_update.R --out DIR [--run] [--seeds 20261021,20261022,20261023]
-#       [--ncores 1] [--json results/known_truth_sigma_second_update.json] [--md docs/results/known_truth_sigma_second_update.md]
-# DIR may be known_truth_sigma_target.R's, whose worlds it uses (--run makes missing ones).
+#       [--ncores 1] [--baci-run ../te_2pct/full] [--json results/known_truth_sigma_second_update.json] [--md docs/results/known_truth_sigma_second_update.md]
+# DIR may be known_truth_sigma_target.R's, whose worlds it uses (--run makes missing ones). --baci-run reads BACI's own two levels
+# again from the run on 2% of the products (scripts/subsample_runs.R); without it they stay as the record has them.
 # ===========================================================================
 
 suppressPackageStartupMessages({ library(data.table); library(jsonlite) })
@@ -60,11 +61,14 @@ ktu_reading <- function(l, s) {
        reading = if (mean(d) <= -0.03 && all(d <= 0) && better) "WARRANTED" else if (mean(d) >= 0.03) "HARMFUL" else "NO DIFFERENCE")
 }
 
-#' BACI's own two levels on the 2% subsample, from the committed records of the same run; NULL without them.
-ktu_baci <- function(root) {
-  g <- file.path(root, "docs/results/gate_0180_2pct.md"); j <- file.path(root, "results/sigma_update_sensitivity_census_0181.json"); if (!all(file.exists(g, j))) return(NULL)
-  z <- regmatches(paste(readLines(g, warn = FALSE, encoding = "UTF-8"), collapse = " "), regexec("level sigma ([0-9.]+[0-9])", paste(readLines(g, warn = FALSE, encoding = "UTF-8"), collapse = " ")))[[1]]; cv <- fromJSON(j)$trim_grid$curve
-  list(level_first = as.numeric(z[2]), level_again = as.numeric(cv$median_sigma[cv$threshold == "2"]), sources = c("docs/results/gate_0180_2pct.md", "results/sigma_update_sensitivity_census_0181.json"))
+#' BACI's own two levels on the 2% subsample. With `run`, the folder `full` of scripts/subsample_runs.R: the level of the
+#' run's one solution, and beside it the level at the final gammas from the committed census of the same run. Without it the
+#' levels of the record `json` that is there already stay; NULL if there is none.
+ktu_baci <- function(root, run = NULL, json = file.path(root, "results/known_truth_sigma_second_update.json")) {
+  if (is.null(run)) return(if (file.exists(json)) jsonlite::fromJSON(json)$baci_2pct)
+  f <- list.files(run, pattern = "_sigma_update_passes[.]csv$", full.names = TRUE); j <- file.path(root, "results/sigma_update_sensitivity_census_0181.json"); if (length(f) != 1L || !file.exists(j)) stop("--baci-run: no list of sigma's passes in ", run, ", or no ", j, call. = FALSE)
+  p <- fread(f); cv <- jsonlite::fromJSON(j)$trim_grid$curve
+  list(level_first = p$level_sigma[p$update_pass == 1L], level_again = as.numeric(cv$median_sigma[cv$threshold == "2"]), sources = c("the run full of scripts/subsample_runs.R", "results/sigma_update_sensitivity_census_0181.json"))
 }
 
 ktu_md <- function(l, s, r, b, meta) {
@@ -106,7 +110,7 @@ if (sys.nframe() == 0L) {
       sc[[length(sc) + 1L]] <- as.data.table(c(list(seed = seed, arm = a), k$ktl_score(d, truth, t, h, kt)))
     }
   }
-  if (!length(lv)) stop("no finished run under ", out); l <- rbindlist(lv); s <- rbindlist(sc); r <- ktu_reading(l, s); b <- ktu_baci(root)
+  if (!length(lv)) stop("no finished run under ", out); l <- rbindlist(lv); s <- rbindlist(sc); r <- ktu_reading(l, s); b <- ktu_baci(root, get_arg("--baci-run"))
   rev <- tryCatch(system2("git", c("-C", shQuote(root), "rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_)
   meta <- list(script = "validation/known_truth_sigma_second_update.R", seeds = sort(unique(l$seed)), flags = paste(KTU_FLAGS, collapse = " "), git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"))
   for (p in c(json, md)) dir.create(dirname(p), recursive = TRUE, showWarnings = FALSE)

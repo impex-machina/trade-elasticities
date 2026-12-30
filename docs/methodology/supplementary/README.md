@@ -6,7 +6,7 @@ checks, and any analyses produced after the evidence documents in
 `docs/methodology/` were frozen at paper submission.
 
 The frozen evidence documents are not edited after submission; new
-material lands here instead. See the "Provenance and updates" section of
+material lands here instead. See "Earlier states of this directory" in
 `../README.md`.
 
 This directory is a structural placeholder until such materials exist.

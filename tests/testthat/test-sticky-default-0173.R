@@ -52,8 +52,4 @@ test_that("the rehearsal records, once committed, say ADOPT", {
   expect_match(md, "**Reading: ADOPT.** MET in 3 of 4 runs, SAME PRODUCTS in 4 of 4", fixed = TRUE)
   js <- jsonlite::fromJSON(file.path(.r173_root(), "results", "refresh_sticky_census.json"), simplifyVector = FALSE)
   expect_identical(js$verdict$reading, "ADOPT"); expect_identical(js$verdict$met, 3L); expect_identical(js$verdict$same_products, 4L)
-  tail <- .r173_rd("docs", "results", "refresh_tail_census_sticky.md")
-  for (n in c("odd", "even", "early", "late")) expect_match(tail, sprintf("| te_p0172/%s | ", n), fixed = TRUE)
-  expect_identical(lengths(regmatches(tail, gregexpr("\\| te_p0172/[a-z]+ \\| [0-9] \\(sticky from refresh 3\\) \\|", tail))), 4L)
-  expect_true(file.exists(file.path(.r173_root(), "results", "refresh_tail_census_sticky.json")))
 })

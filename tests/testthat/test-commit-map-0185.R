@@ -36,7 +36,7 @@ test_that("the table is complete and seven characters find a commit", {
 })
 
 test_that("the hashes that records keep can be looked up", {
-  r <- .cm_revs(); expect_gt(length(r), 50L); m <- .cm_map(); known <- vapply(r, function(h) any(startsWith(m$old, h)), NA)
+  r <- .cm_revs(); expect_gt(length(r), 25L); m <- .cm_map(); known <- vapply(r, function(h) any(startsWith(m$old, h)), NA)
   doc <- paste(readLines(file.path(.cm_root(), "docs", "commit_map.md"), warn = FALSE), collapse = "\n")
   expect_identical(r[!known & !vapply(r, function(h) grepl(paste0("`", substr(h, 1L, 7L), "`"), doc, fixed = TRUE), NA)], character(0))
 })

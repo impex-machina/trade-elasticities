@@ -109,23 +109,8 @@ if (RERUN_PILLARS) {
   derived_val <- "data/derived/validation"   # matches 00_setup's DERIVED_VAL
   dir.create(derived_val, showWarnings = FALSE, recursive = TRUE)
   for (f in c("liml_validation_tier1a.csv", "liml_validation_tier1b.csv",
-              "se_calibration_mc_summary.csv")) {
+              "se_calibration_mc_summary.csv", "se_calibration_mc_per_param.csv")) {
     file.copy(file.path("docs/methodology", f), file.path(derived_val, f),
-              overwrite = TRUE)
-  }
-  # The per-param CSV is date-stamped by the harness; publish the newest
-  # under the manifest's undated name.
-  pp <- sort(list.files("docs/methodology",
-                        pattern = "^se_calibration_mc_per_param_\\d{8}\\.csv$",
-                        full.names = TRUE), decreasing = TRUE)
-  if (length(pp) > 0) {
-    file.copy(pp[1], file.path(derived_val, "se_calibration_mc_per_param.csv"),
-              overwrite = TRUE)
-    # (patch 0121) and refresh the undated twin in docs/methodology, which the
-    # methodology README lists as the Pillar-3 artifact: it was refreshed by hand
-    # (patch 0041) and had stayed at the August generation (6 columns, before
-    # the sandwich SE and the import constant) while the hub carried 20261014's.
-    file.copy(pp[1], file.path("docs/methodology", "se_calibration_mc_per_param.csv"),
               overwrite = TRUE)
   }
   write_log("Pillar CSVs refreshed and synced to data/derived/validation/")

@@ -1,10 +1,8 @@
 # trade-elasticities/docs/methodology/
 
-This directory holds the methodology and parity-verification documentation
-for the refactored heterogeneous trade elasticities pipeline. It has two
-layers: **methodology** documents describing what each stage of the
-pipeline does and why, and **evidence** documents proving the pipeline
-behaves as advertised on synthetic and real BACI data.
+This directory holds the methodology of the pipeline: documents on what each stage
+does and why, and the results of its validation on synthetic data. How each number and
+file is made again is in [`../replication.md`](../replication.md).
 
 The combined contents are the paper's evidence base. Three pillars:
 
@@ -21,7 +19,7 @@ The combined contents are the paper's evidence base. Three pillars:
    (`pen_sandwich`), against three comparison forms, across five regimes
    (homoskedastic / heteroskedastic × λ, plus a production-shrinkage regime);
    the Stage-1 σ SEs are benchmarked separately by the exporter-cluster
-   bootstrap (`bootstrap_se_summary.csv`, dated `bootstrap_se_cells_*.csv`)
+   bootstrap (`bootstrap_se_summary.csv`, `bootstrap_se_cells.csv`)
 
 **Which number varies by what, and what it is called.** The substitution
 elasticity (σ) is one number per product; the demand elasticity an exporter faces
@@ -53,71 +51,39 @@ formulas in `stage2_country.md`, "The elasticities by pair".
   published articles, and which copies the notes here cite.
 
 These documents describe the pipeline's structure and the choices in it.
-They were re-homed from the pre-refactor working directory during the
-2026-05 refactor, with path references updated for the new repository
-layout.
 
 | File | Coverage |
 |------|----------|
 | `stage1_liml.md` | Stage 1 (Grant-Soderbery 2024 HLIML): estimator, F-stat diagnostics, Stock-Yogo screening, status flags |
 | `stage2_country.md` | Stage 2b (country γ with fixed σ + shrinkage): output schema, σ provenance, SE status breakdown, downstream filtering policy; the elasticities by pair; the level of γ, a supply curve per exporter, tried in its place, and why the main table has had no supply side since v0.17.0 |
 | `stage2_derivation.md` | Symbolic derivation of the residual Jacobian and Gauss-Newton variance formula used for γ standard errors |
-| `sigma_gamma_ridge.md` | σ–γ identification ridge diagnostic: IPW-weighted analysis on the LIML-only subsample |
 
-## Evidence / parity verification layer
-
-These documents capture the 2026-05-19/20 sprint that established
-empirical and synthetic validity of the refactored pipeline against the
-legacy run and against ground truth.
+## Evidence
 
 | File | Pillar | Coverage |
 |------|--------|----------|
-| `stage1_README.md` | 1 | Stage 1 production output schema, S3 location, downstream consumption |
-| `liml_validation.md` | 2 | Tier 1 (synthetic σ/ω recovery on the parameter grid) and Tier 2 (closed-form sanity checks) results |
-
-## Companion data files
-
-Per-document supporting CSVs and console captures live alongside the
-markdown:
-
-- `liml_validation_tier1a.csv`, `liml_validation_tier1b.csv`,
-  `liml_validation_console.txt` — Tier 1+2 detail
-- `se_calibration_mc_summary.csv`, `se_calibration_mc_per_param.csv`,
-  `se_calibration_mc_run.log` — SE Monte Carlo detail (the run log is
-  large and lives locally only; CSVs cover all reported numbers)
-
-The non-PDF artifacts mirror to S3 at
-`s3://trade-elast-baci-hs92-v202601-hs4/refactored_run_20260519/validation/`
-(see "Validation harness inventory" below).
+| `liml_validation.md`, `liml_validation_tier1a.csv`, `liml_validation_tier1b.csv`, `liml_validation_console.txt` | 2 | Tier 1 (synthetic σ/ω recovery on the parameter grid) and Tier 2 (closed-form sanity checks) |
+| `se_calibration_mc_summary.csv`, `se_calibration_mc_per_param.csv` | 3 | the standard-error Monte Carlo |
+| `bootstrap_se_summary.csv`, `bootstrap_se_cells.csv` | 3 | the exporter-cluster bootstrap of Stage 1's standard errors, on BACI |
 
 ## Reading order for a new reader
 
 1. `stage1_liml.md` and `stage2_country.md` for what the pipeline does
 2. `stage2_derivation.md` for the SE formula's mathematical basis
-3. `stage1_README.md` for the production output schema (pillar 1)
-4. `liml_validation.md` for synthetic validation (pillar 2)
-5. `sigma_gamma_ridge.md` for the identification-ridge diagnostic
-6. "Validation harness inventory" (below) for the scripts that produce
-   the evidence docs and the S3 mirror spec
-
-The SE calibration (pillar 3) is summarized in the
-`se_calibration_mc_summary.csv` companion file and in the "Validation
-harness inventory" section below; the underlying script is
-`validation/monte_carlo_se.R`. The run-to-run record of the pipeline's
-releases is the `vXXX_vYYY_compare_runs.md` series in this directory; the
-dataset card (`docs/hf_dataset_card.md`) is the release history.
+3. `liml_validation.md` for synthetic validation (pillar 2)
+4. "Validation harness inventory" (below) for the scripts behind the evidence
 
 ## Validation harness inventory
 
 The pillar-2 and -3 evidence documents are produced by capture
-scripts in `validation/`. Re-running these populates
-`data/derived/validation/`, which the analysis layer (see the repo-root
+scripts in `validation/`. `Rscript analysis/master.R --rerun-pillars` runs them and puts
+their tables into `data/derived/validation/`, which the analysis layer (see the repo-root
 README's analysis section) consumes.
 
 | Evidence document | Produced by | Wall time | Compute |
 |---|---|---|---|
 | `liml_validation.md` (+ `liml_validation_*.csv`, `liml_validation_console.txt`) | `validation/capture_liml_validation.R` | ~3 min | local |
-| `se_calibration_mc_summary.csv` (+ `se_calibration_mc_per_param.csv`) | `validation/monte_carlo_se.R` | ~10 min | local |
+| `se_calibration_mc_summary.csv` (+ `se_calibration_mc_per_param.csv`) | `validation/monte_carlo_se.R` | ~1 min | local |
 
 Supporting scripts in `validation/`:
 
@@ -221,10 +187,11 @@ Supporting scripts in `validation/`:
   line, from the moments of all its markets added up, beside the released settings,
   on panels that move as BACI does and on one that keeps the estimator's
   assumptions; and whether it can be seen that the HS6 lines of a heading differ in
-  σ. On BACI: `../../analysis/sigma_line_census.R` (`../next_session_queue.md`, (l)).
+  σ. On BACI: `../../analysis/sigma_line_census.R`, which reads UNCLEAR, so there is no
+  table by line (`../results/sigma_line_census_v0170.md`; `../next_session_queue.md`, (l)).
 - `../../scripts/demand_by_year.R` (patch 0201) — `demand_elasticity` with each year's
-  own import share, one file a year, beside the main table; nothing is estimated
-  (`../next_session_queue.md`, (m)).
+  own import share, one file a year, beside the main table; nothing is estimated, so the
+  files are not published (`../results/demand_by_year.md`; `../next_session_queue.md`, (m)).
 - `../../analysis/sigma_cepii_check.R` (patch 0181) — products' σ against CEPII's
   tariff-based elasticities: whether what differs between products can be read as
   substitution (`../next_session_queue.md`, (e), step 13).
@@ -267,66 +234,16 @@ and the share of its cells with their own σ -- and measures its
 reproducibility across products on the 2% subsample's odd/even halves and
 period windows before it is published.
 
-The historical patch script `patch_tier1_tier2_verdicts.R` (applied the
-2026-05-20 verdict edits to `validate_liml.R`) is retained locally for
-provenance, not for re-application; the current `validate_liml.R` is the
-post-patch version.
-
-### S3 mirror
-
-The non-PDF evidence artifacts and the harness scripts are mirrored for
-archival at
-`s3://trade-elast-baci-hs92-v202601-hs4/refactored_run_20260519/validation/`.
-The local canonical copies live in this repository (`docs/methodology/`
-for the evidence docs, `validation/` for the scripts). The S3 mirror is
-for archival only: the bucket is private. It also holds the PDFs of the two
-reference papers ([`reference_papers.md`](reference_papers.md)). Pillar 1
-(BACI HS4 empirical core) is not a standalone file in the mirror; its
-production output lives at
-`refactored_run_20260519/stage1/baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds`
-and is summarized inline in `stage1_README.md`.
-
 ### Running the suite
 
 All scripts assume the working directory is the repo root. The harness
 requires `R/liml_estimator.R` and `R/feen94_het_baci.R` plus `data.table`.
-Typical laptop wall times: Tier 1+2 ~3 min, the standard-error Monte Carlo ~10 min.
+Typical laptop wall times: Tier 1+2 ~5 min, the standard-error Monte Carlo ~1 min.
 
-## Provenance and updates
+## Earlier states of this directory
 
-Methodology-layer documents were re-homed from the pre-refactor working
-directory during the 2026-05 refactor sprint (2026-05-14/15).
-Evidence/parity-layer documents were authored during the 2026-05-19/20
-parity-verification sprint. This index was created during the 2026-05-20
-N+3 archival session to make the directory navigable as a unit.
-
-The evidence documents in this directory (`stage1_README.md`,
-`liml_validation.md`) are the
-canonical record of the validation campaigns that backed the paper's
-methodology. Their content is frozen at paper submission; we treat them
-as primary evidence, not living documentation.
-
-Post-submission updates (e.g., responses to reviewer comments, additional
-robustness checks) are added under `docs/methodology/supplementary/`
-rather than by editing the frozen documents.
-
-*Last updated: 2026-12-26 (patch 0184): the PDFs of the two reference papers
-moved from the repository to the private S3 bucket (`reference_papers.md`).
-Earlier — 2026-10-15 (patch 0116): Pillar 3 described as the shipped
-sandwich form across five regimes (it still read "penalized Gauss-Newton …
-four regimes"), the Stage-1 bootstrap benchmark and five methodology
-documents added to the index. Earlier — 2026-09-21 (patch 0053): headline numbers removed from this
-file in favour of the data-driven README; the v0.6.x–v0.7.x estimator
-changes (closed-form HLIML, boundary routing, negative-ω rejection, edge
-SEs) are documented in `stage1_liml.md`, `stata_port_deviations.md`
-(A5–A8) and the `v0xx_v0yy` comparison docs in this directory. Earlier —
-2026-05-26: Pillar 4 (HLIML-vs-Feenstra-GMM, Tier 4) cut from scope per
-slim-down Decision 1 (research goal is comparison against Soderbery's
-published dataset, not estimator self-comparison); the Tier-4 capture and
-adjust scripts removed and the evidence base reduced to three pillars. The
-`tier4_comp*.csv` / `tier4_console.txt` files still under `docs/results/`
-are retained as frozen artefacts of that cut analysis and are not part of
-the evidence base. Stage 2a/2b parity reports (stage2a_parity.md, stage2b_parity.md) also removed: refactor verification was internal-only, structural-parity finding retained inline in refactor_history.md; two inaccurate "SE calibration in stage2b_parity" references corrected to point at se_calibration_mc_summary.csv. Earlier — 2026-05-22 (N+8): evidence docs renamed
-to canonical undated names; Grant & Soderbery (2024) PDF moved to
-`inst/`; `validation_README.md` absorbed here; frozen-at-submission
-stipulation added.*
+Comparisons between runs of earlier releases, copies of the validation results by date and
+the descriptions of the runs of May 2026 were taken out in patch 0204, with the records that
+nothing rests on any more. All of it is in the tag `v0.17.0`:
+`git show v0.17.0:docs/methodology/NAME`. Responses to reviewers and further robustness
+checks go to `supplementary/`.

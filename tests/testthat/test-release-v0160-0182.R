@@ -38,9 +38,7 @@ test_that("the card: v0.16.0 on top with its records' numbers, v0.15.0 pinned, o
 
 test_that("the records are in the repo, and the table was made under the settings the card names", {
   skip_if_not_installed("jsonlite"); ex <- function(...) expect_true(file.exists(file.path(.r160_root(), ...)), info = file.path(...))
-  for (f in c("gate_v0160.md", "release_preview_v0160.md", "sigma_update_sensitivity_census_v0160.md", "known_truth_release.md", "stage2_shrinkage_census_v0160.md", "stage2b_convergence_census_v0160.md", "stage2_fallback_census_v0160.md",
-              "sigma_fallback_hierarchy_census_v0160.md", "pole_na_se_census_v0160.md", "stage2a_handoff_census_v0160.md", "stage2_reliability_v0160_cfg.md")) ex("docs", "results", f)
-  expect_match(.r160_rd("docs", "results", "gate_v0160.md"), "**PASS**", fixed = TRUE)
+  for (f in c("release_preview_v0160.csv", "sigma_update_sensitivity_census_v0160.md", "known_truth_release.md", "stage2_reliability_v0160_cfg.md")) ex("docs", "results", f)   # patch 0204: the gate and the table censuses of v0.16.0 are in the tag v0.17.0
   k <- .r160_js("known_truth_release.json"); expect_identical(unlist(k$meta$seeds), c(20261021L, 20261022L, 20261023L)); expect_length(k$runs, 9L)          # the record, not a stand-in for the layout
   skip_if(!.r160_here(), "a later release's tables are in results/")
   z <- .r160_js("stage2b_summary.json"); su <- z$sigma_update

@@ -48,6 +48,9 @@ instructions live in the GitHub repository:
 
 **https://github.com/impex-machina/trade-elasticities**
 
+`docs/replication.md` there says how each file and each measurement is made again: the script, the
+command, what it needs and how long it takes.
+
 ## What each number is, and what it varies by
 
 The main table (`stage2b_country`) has one row per importer, exporter and
@@ -227,6 +230,9 @@ The three pillars: (1) the BACI HS4 empirical core, (2) synthetic
 recovery of the estimator, (3) standard-error calibration. See the
 repo's `docs/methodology/` for details.
 
+There is no table by HS6 line. Whether the lines of a heading differ in σ was tested on all of
+BACI, and by the rule fixed beforehand that does not settle it (`docs/results/sigma_line_census_v0170.md`).
+
 ## Loading the outputs in R
 
 The recommended path is to clone the GitHub repo and use the bundled
@@ -271,8 +277,8 @@ directly from CEPII:
 
 **https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37**
 
-Place it under `data/raw/` in your clone of the repo. The pipeline reads
-it from there.
+Put its folder, named `BACI_HS92_V202601`, beside your clone of the repo, as
+`docs/replication.md` has it, and pass its path to the pipeline (`--data`).
 
 ## License
 
@@ -298,6 +304,9 @@ and the sources it is built on:
 
 ## Notes and corrections
 
+Notes on earlier releases name records that the repository's current version may no longer have.
+They are under its tag `v0.17.0`.
+
 **Note on the Stage-1 sample (2026-09-22; re-run at the shipped σ cap 2026-10-26).** σ is estimated
 on the untrimmed unit-value panel, while γ (Stage 2) drops differenced observations with
 |Δ ln p| ≥ 2. This was tested, not assumed: at the shipped σ cap of 50, on a random 3% subsample
@@ -321,9 +330,8 @@ the |Δ ln p| ≥ 2 rule; how the updated σ moves with the threshold has not be
 this card said that `substitution_elasticity` and `demand_elasticity` can be used although the supply side
 cannot, because the release gets σ right on synthetic panels with nearly flat supply. Those panels lack a
 feature of BACI. In them what gets dearer for good sells less, as the estimator takes for granted: lasting
-changes of price and sales correlate at about −0.7. On BACI the two hardly go together, at 0.03 and 0.06 for
-the imports of the United States and China in a public extract, because what gets dearer is often better,
-more wanted or another mix of goods as well. On panels that share this with BACI the released settings
+changes of price and sales correlate at about −0.7. On BACI the two hardly go together, at −0.03 for the
+median product, because what gets dearer is often better, more wanted or another mix of goods as well. On panels that share this with BACI the released settings
 return a median σ of 2.2 where it is 1.6, 2.5 where it is 2.8 and 3.0 where it is 3.7: too high where it is
 low, too low where it is high. Their products follow the true order at a correlation of −0.24 to 0.76. So
 the estimator alone confirms neither the level of σ nor the order of products by it, in this release or an
@@ -498,6 +506,9 @@ known truth, and worse at predicting the other period's σ on real data; the rou
 and switching would have moved the fallback σ only from 2.473 to 2.486.
 
 ## Releases
+
+The records and settings that an entry names are those of that release. They are in the
+repository under its tag; later versions may no longer have them.
 
 > **v0.17.0 (2026-12-29).** The supply side leaves the main table. No re-estimation; no elasticity changes. *Why.*
 > Prices put the level of γ far below the estimates, for a pair ("Correction (2026-12-28)" above) and for all that an

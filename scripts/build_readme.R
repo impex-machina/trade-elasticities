@@ -1094,6 +1094,30 @@ sigma_level_record <- function(k, s2b = NULL, p = NULL) {
           p$key, .sxp_on(p), by(FALSE), by(TRUE), .sg(lv(3L)$published, 2L), .sg(min(short), 1L), .sg(max(short), 1L), .sg(floor(10 * far) / 10, 1L), .sg(req(p$data$meta, "slope")$measured, 3L), .sg(lv(3L, slope = "none")$sigma, 2L), .sg(lv(3L, slope = "steepest")$sigma, 2L), .sg(p$data$meta$slope$steepest, 3L), .sg(lv(3L, TRUE, slope = "none")$sigma, 2L), .sg(lv(3L, TRUE, slope = "steepest")$sigma, 2L),
           .sxp_iv(gap("same"), 2L), .sxp_iv(gap("around"), 2L), .sg(gap("same")$published, 2L), format_int(pr[[1L]]$products), format_int(pr[[1L]]$of), .r2(as.numeric(pr[[1L]]$with_published)), .r2(as.numeric(pr[[1L]]$with_published_lo)), .r2(as.numeric(pr[[1L]]$with_published_hi)), .r2(as.numeric(or$plain$ceiling)), .r2(as.numeric(or$plain$old$est)), .r2(as.numeric(pr[[1L]]$halves)), .sxp_outside()))
 }
+# (patch 0204) sigma by HS6 line: whether the lines of a heading differ in it (analysis/sigma_line_census.R), beside the products by the same measure. The words
+# are for UNCLEAR; another reading needs others.
+.slc_gap <- function(p, net = FALSE, half = "both") {
+  x <- Filter(function(z) identical(as.character(z$half), half) && identical(isTRUE(z$net), net), req(p$data, "gaps")); if (length(x) != 1L) stop("README: ", p$key, " has ", length(x), " gaps for ", half, call. = FALSE); x[[1L]]
+}
+.slc_iv <- function(z, lead = "") sprintf("%s (%s%s to %s)", .sg(z$est, 2L), lead, .sg(z$lo, 2L), .sg(z$hi, 2L))
+.slc_check <- function(p) {
+  if (!identical(as.character(req(p$data, "reading")), "UNCLEAR") || any(vapply(req(p$data, "levels"), function(z) !identical(as.character(z$reading), "UNCLEAR"), NA))) stop("README: ", p$key, " does not read UNCLEAR throughout; only that has a wording", call. = FALSE)
+  if (.slc_gap(p)$lo <= 0 || .slc_gap(p, TRUE)$lo > 0) stop("README: ", p$key, " is unclear for another reason than the exporters' own averages; the sentences need another wording", call. = FALSE)
+}
+# below the product table, the finest level that is published
+sigma_line_text <- function(p, x) {
+  if (is.null(p) || is.null(x)) return(""); .slc_check(p); g <- .sxp_row(x, "thirds", 3L, by = "same", sample = "gap")
+  sprintf(paste0("\n\n**There is no table by HS6 line.** Whether the lines of a heading differ in \u03c3 was tested on all of BACI, by what happens to sales over three years when all of an exporter's products get dearer. The third of the lines that lie highest in their heading by a \u03c3 of their own comes out only %s above the lowest third, and %s with the exporters' own averages taken out. By the rule fixed beforehand that does not settle it. Between products the same measure shows %s, so little would be gained by going further down (`docs/results/%s.md`; record \u00a715)."),
+          .slc_iv(.slc_gap(p), "95% interval "), .slc_iv(.slc_gap(p, TRUE)), .sxp_iv(g, 2L), p$key)
+}
+# the long record, end of section 15
+sigma_line_record <- function(p, x) {
+  if (is.null(p) || is.null(x)) return(""); .slc_check(p); h <- req(p$data, "halves"); g <- .slc_gap(p); early <- .slc_gap(p, half = "early"); late <- .slc_gap(p, half = "late"); v <- req(p$data, "levels")
+  if (early$est <= 0 || late$est <= 0) stop("README: ", p$key, ": the gap is not above 0 in both halves; the sentence needs another wording", call. = FALSE)
+  sprintf(paste0(" **By HS6 line** (`analysis/sigma_line_census.R`). A line's own \u03c3 comes from the moments of all its markets added up before \u03c3 is solved (`analysis/sigma_pooled.R`). %s lines of %s headings were cut into thirds by how far they lie from their heading; the thirds come from one half of the years and are read in the other, by price changes over the same three years. The highest third lies %s above the lowest, and %s with the exporters' own averages taken out, where the lines' own \u03c3 lie %s apart; it is %s in 1995\u20132009 and %s in 2010\u20132024. ",
+                 "The rule was fixed before any number by line and checked where the truth is known (`docs/results/known_truth_sigma_pooled.md`). It reads UNCLEAR, also with the median line's \u03c3 at %s and %s instead of %s, so no table by line is published. What one could add is small: a line's deviation comes back in the other half of the years at a rank correlation of %s (%s to %s) (`docs/results/%s.md`; `docs/next_session_queue.md`, (l))."),
+          format_int(req(p$data, "read")), format_int(req(p$data, "headings")), .slc_iv(g, "95% interval "), .slc_iv(.slc_gap(p, TRUE)), .sg(g$own, 2L), .slc_iv(early), .slc_iv(late), .r2(as.numeric(v[[1L]]$level)), .r2(as.numeric(v[[2L]]$level)), .r2(as.numeric(req(p$data, "level"))), .r2(as.numeric(h$r)), .r2(as.numeric(h$lo)), .r2(as.numeric(h$hi)), p$key)
+}
 # sigma is solved once, at the first pass's gammas: what a second solution would give, on BACI and at known truth (validation/known_truth_sigma_second_update.R)
 # (patch 0183) what the tail trim does to a cell, and how far from the prior a ridge weight near 1 can be: analysis/tail_trim_census.R
 .pct1 <- function(v) sprintf("%.1f%%", 100 * as.numeric(v))
@@ -1312,9 +1336,12 @@ render_env$SPLIT <- r[["country_table_split"]]; render_env$supply_file_origin <-
 render_env$EXS <- pick_exporter_supply()                                # patch 0195: the same for all that an exporter sells; NULL until committed
 for (.f in c("sigma_level_text", "sigma_level_note", "sigma_level_bullet", "sigma_level_record")) assign(.f, get(.f), envir = render_env)   # patch 0197
 render_env$SXP <- pick_exporter_prices()                                # patch 0198: sigma's level and the products' order on BACI; NULL until committed
+for (.f in c("sigma_line_text", "sigma_line_record")) assign(.f, get(.f), envir = render_env)   # patch 0204
+render_env$SLC <- pick_latest("sigma_line_census")                      # patch 0204: whether HS6 lines differ in sigma; NULL until committed
 render_env$KSL <- r[["known_truth_sigma_level"]]                        # patch 0197: what the released settings make of sigma where prices and sales move as BACI's do
 render_env$KFLAT <- r[["known_truth_flat_supply"]]                      # patch 0193: what the released configuration makes of flat supply
 render_env$ELC <- pick_census_opt("elasticities_census")                # patch 0188: the elasticities under plain names; NULL until committed
+render_env$SFH <- pick_census_opt("sigma_fallback_hierarchy_census")    # patch 0204: Stage 1's median, which README quotes
 render_env$TRIMC <- pick_census_opt("tail_trim_census")                 # patch 0183: what the tail trim does to a cell; NULL until committed
 render_env$KTU <- r[["known_truth_sigma_second_update"]]                # patch 0182: sigma solved once or twice
 render_env$SORD <- r[["sigma_order_census"]]; render_env$SSHK <- r[["known_truth_shock_variances"]]   # patch 0182: the products' order against outside measures

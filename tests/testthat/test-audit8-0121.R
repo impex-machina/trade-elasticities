@@ -50,7 +50,7 @@ test_that("README tier thresholds are build_config()'s", {
 
 test_that("shrinkage-census markdown headers name the formula their JSON used", {
   js <- list.files(file.path(.a21_root(), "results"), pattern = "^stage2_shrinkage_census.*\\.json$", full.names = TRUE)
-  expect_gt(length(js), 5L)
+  expect_gte(length(js), 2L)                                                 # patch 0204: only the ones that something rests on are kept
   for (j in js) {
     md <- file.path(.a21_root(), "docs", "results", sub("\\.json$", ".md", basename(j)))
     if (!file.exists(md)) next
@@ -64,14 +64,15 @@ test_that("shrinkage-census markdown headers name the formula their JSON used", 
   expect_match(src, 'if (identical(res$meta$shrink_wt_def, "legacy")) "2(1-s)/(2-s)" else "1 - s"', fixed = TRUE)
 })
 
-test_that("the undated Pillar-3 per-param twin is the newest dated capture", {
+test_that("the validation scripts write one file each, and master.R publishes that one (patch 0204: no copies per date)", {
   meth <- file.path(.a21_root(), "docs", "methodology")
-  dated <- sort(list.files(meth, pattern = "^se_calibration_mc_per_param_\\d{8}\\.csv$", full.names = TRUE), decreasing = TRUE)
-  skip_if(length(dated) == 0L)
-  norm <- function(p) sub("\r$", "", readLines(p, warn = FALSE))
-  expect_identical(norm(file.path(meth, "se_calibration_mc_per_param.csv")), norm(dated[1]))
-  ma <- paste(.a21_lines("analysis", "master.R"), collapse = "\n")
-  expect_match(ma, 'file.copy(pp[1], file.path("docs/methodology", "se_calibration_mc_per_param.csv"),', fixed = TRUE)
+  expect_length(list.files(meth, pattern = "^(se_calibration_mc_per_param|bootstrap_se_cells|liml_validation)_[0-9]{8}[.]"), 0L)
+  expect_true(all(file.exists(file.path(meth, c("se_calibration_mc_per_param.csv", "bootstrap_se_cells.csv", "liml_validation.md")))))
+  src <- function(...) paste(.a21_lines(...), collapse = "\n")
+  expect_match(src("validation", "monte_carlo_se.R"), 'file.path(out_dir, "se_calibration_mc_per_param.csv")', fixed = TRUE)
+  expect_match(src("validation", "bootstrap_se.R"), 'file.path(opts$out_dir, "bootstrap_se_cells.csv")', fixed = TRUE)
+  expect_match(src("validation", "capture_liml_validation.R"), 'file.path(out_dir, "liml_validation.md")', fixed = TRUE)
+  expect_match(src("analysis", "master.R"), '"se_calibration_mc_summary.csv", "se_calibration_mc_per_param.csv")', fixed = TRUE)
 })
 
 test_that("00_setup.R counts fallback rows from sigma_source", {

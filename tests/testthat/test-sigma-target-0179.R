@@ -76,7 +76,7 @@ test_that("the product census reports K, and leaves it out where nothing carries
   skip_if_not_installed("data.table"); h <- .tg_env("analysis/sigma_product_census.R"); set.seed(7); G <- 600L; I <- 60L; p <- stats::rnorm(G, 0, 0.3); one <- function() data.table::CJ(importer = as.character(1:I), good = sprintf("%04d", 1:G))[, y := 1 + p[as.integer(good)] + stats::rnorm(.N, 0, 0.7)][]
   k <- h$spc_k(h$spc_products(one(), one(), 10L)); expect_equal(k$window, pi / 2 * 0.49 / 0.09, tolerance = 0.25); expect_equal(k$full, k$window / 2)                        # the sampling variance of a median over the products' variance
   m <- data.table::data.table(m_e = 1:6, m_l = 6:1, n_e = 20L, n_l = 20L); expect_true(is.na(h$spc_k(m)$full)); expect_true(is.na(h$spc_k(m[1:3])$full))
-  d <- jsonlite::fromJSON(file.path(.tg_root(), "results/sigma_product_census.json")); expect_equal(h$spc_k(data.table::as.data.table(d$products))$full, 9.22, tolerance = 0.001)      # BACI, patch 0178's record
+  d <- jsonlite::fromJSON(file.path(.tg_root(), "results/sigma_product_census_0180.json")); expect_equal(h$spc_k(data.table::as.data.table(d$products))$full, 5.34, tolerance = 0.001)      # BACI, the K of the release
 })
 
 test_that("known_truth_sigma_target.R: the reading, and the record reads as its own numbers say", {
@@ -96,7 +96,7 @@ test_that("the methodology note and the queue quote the records", {
   j <- jsonlite::fromJSON(file.path(root, "results/known_truth_sigma_target.json")); r <- data.table::as.data.table(j$runs); f <- function(x, k = 2) sub("-", "\u2212", formatC(mean(x), digits = k, format = "f")); arms <- c("published", "level", "product", "level_product", "track_product")
   for (z in list(c("error of \u03c3 \u2212 1, cells", "sigma_error"), c("error of cells' `opt_tariff`", "tariff_error"), c("products' r of \u03b3 with the truth", "gamma_r"), c("products' r of `opt_tariff` with the truth", "product_r"))) expect_match(s, sprintf("| %s | %s |", z[1], paste(vapply(arms, function(a) f(r[arm == a][[z[2]]]), ""), collapse = " | ")), fixed = TRUE)
   expect_match(s, sprintf("one \u03c3 per product throughout is **%s**", j$rule$reading), fixed = TRUE); expect_match(u, sprintf("one sigma per product is **%s** by the rule in the header of `validation/known_truth_sigma_target.R`", j$rule$reading), fixed = TRUE); expect_match(u, "--stage2-sigma-target level", fixed = TRUE)
-  k <- .tg_env("analysis/sigma_product_census.R")$spc_k(data.table::as.data.table(jsonlite::fromJSON(file.path(root, "results/sigma_product_census.json"))$products)); expect_match(s, sprintf("it is %.0f for a window and %.1f for the full period", k$window, k$full), fixed = TRUE); expect_false(grepl("%(", s, fixed = TRUE)); expect_false(grepl("{'", s, fixed = TRUE))
+  expect_false(grepl("%(", s, fixed = TRUE)); expect_false(grepl("{'", s, fixed = TRUE))
 })
 
 test_that("release_preview.R sets both ways beside the published table, product by product", {

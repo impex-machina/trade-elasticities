@@ -63,4 +63,4 @@ Worlds whose products do not differ in sigma (error over the profile's cells):
 | 20261019 | 1619 | 0.217 | 0.220 | 0.094 |
 | 20261020 | 1620 | 0.225 | 0.228 | 0.127 |
 
-The size of the product differences was set, not estimated: BACI's product medians have a standard deviation of about 0.3 as well (`docs/results/sigma_product_census.md`).
+The size of the product differences was set, not estimated: BACI's product medians have a standard deviation of about 0.3 as well (`docs/results/sigma_product_census_0180.md`).

@@ -86,16 +86,11 @@ test_that("README, record and card state the 2026-11-11 measurements, and cite r
     expect_true(grepl(s, card, fixed = TRUE), info = s)
   # the records the documents cite exist, and say what the documents say
   sens <- file.path(root, "docs", "results", "sigma_update_sensitivity_census.md")
-  win <- file.path(root, "docs", "results", "sigma_update_window_census.md")
-  expect_true(file.exists(sens)); expect_true(file.exists(win))
+  expect_true(file.exists(sens))                                               # patch 0204: the window census is in the tag v0.17.0
   expect_true(file.exists(file.path(root, "results", "sigma_update_sensitivity_census.json")))
   s_txt <- paste(readLines(sens, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   for (s in c("**Reading: ADOPTABLE.**", "**Reading: ADOPT.**", "**Reading: THRESHOLD-DEPENDENT.**", "| off | 4593 | 3930 | 2.286 |", "| 1.5 | 4437 | 4200 | 3.215 |"))
     expect_true(grepl(s, s_txt, fixed = TRUE), info = s)
-  w_txt <- paste(readLines(win, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  for (s in c("cells updated in both windows 3390", "goods bootstrap (25 goods, both directions of a cell kept together) 95% CI [0.0018, 0.0177]",
-              "**Robust** (read on the goods interval since patch 0163)", "Reliability by cell size (patch 0165", "**Reading (rule fixed in patch 0165): one b stays.**"))
-    expect_true(grepl(s, w_txt, fixed = TRUE), info = s)
   sj <- jsonlite::fromJSON(file.path(root, "results", "sigma_update_sensitivity_census.json"), simplifyVector = FALSE)
   expect_identical(sj$profile_methods$reading, "ADOPTABLE"); expect_identical(sj$gamma_v_refresh$reading, "ADOPT")
   expect_identical(sj$trim_grid$reading, "THRESHOLD-DEPENDENT")

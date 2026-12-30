@@ -4,8 +4,9 @@
 #' verifies SHA-256 checksums, downloads missing files.
 #'
 #' Exported functions:
-#'   load_outputs(force, verify, revision, manifest_path, downloader)
+#'   load_outputs(force, verify, revision, manifest_path, downloader, dir)
 #'                                       -- download/verify all manifested files
+#'   release_manifest(tag)               -- an earlier release's manifest, from this clone's tags (patch 0204)
 #'   hf_url_at_revision(url, revision)   -- point a hub resolve URL at a revision (patch 0116)
 #'   verify_checksum(path, expected_sha) -- single-file checksum verify
 #'   verify_manifest_complete()          -- fail-fast check used by analysis/master.R
@@ -30,6 +31,14 @@ hf_url_at_revision <- function(url, revision = NULL) {
   sub("/resolve/[^/]+/", paste0("/resolve/", revision, "/"), url)
 }
 
+#' (patch 0204) An earlier release's manifest as a file, from this clone's tags.
+release_manifest <- function(tag, root = ".") {
+  if (!grepl("^v[0-9][A-Za-z0-9._-]*$", tag)) stop("not a release: ", tag, call. = FALSE)
+  x <- suppressWarnings(system2("git", c("-C", shQuote(root), "show", paste0(tag, ":data/manifest.csv")), stdout = TRUE, stderr = FALSE))
+  if (!is.null(attr(x, "status")) || !length(x)) stop("this clone has no release ", tag, ": git fetch --tags gets them", call. = FALSE)
+  f <- tempfile(fileext = ".csv"); writeLines(x, f); f
+}
+
 #' (patch 0116) `revision` fetches every file at that hub revision instead of
 #' the one each manifest URL names (through v0.11.0 the URLs named `main`, so
 #' an older tag's manifest checked main's files against its own hashes and
@@ -45,10 +54,13 @@ hf_url_at_revision <- function(url, revision = NULL) {
 #' the file; and the move into place is checked (file.rename() returns FALSE
 #' rather than failing, e.g. across volumes), falling back to a copy.
 #' `downloader` exists for the tests (default utils::download.file).
+#' (patch 0204) `dir` puts the files under another folder, so that an earlier
+#' release's do not replace the current ones.
 load_outputs <- function(force = FALSE, verify = TRUE, revision = NULL,
                          manifest_path = "data/manifest.csv",
-                         downloader = utils::download.file) {
+                         downloader = utils::download.file, dir = ".") {
   manifest <- data.table::fread(manifest_path)
+  if (!identical(dir, ".")) manifest$local_path <- file.path(dir, manifest$local_path)
   manifest$hf_url <- hf_url_at_revision(manifest$hf_url, revision)
   old_timeout <- options(timeout = max(3600, getOption("timeout", 60)))
   on.exit(options(old_timeout), add = TRUE)

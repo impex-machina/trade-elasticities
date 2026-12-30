@@ -42,3 +42,10 @@ test_that("the record is the real one, sigma stays solved once, and the README s
   skip_if_not_installed("optparse"); e <- new.env(parent = globalenv()); for (f in c("utils_general.R", "parse_cli.R")) sys.source(file.path(root, "R", f), envir = e); td <- tempdir()
   expect_identical(as.integer(e$parse_cli(args = c("--data", td, "--out-dir", td))$stage2_sigma_update_passes), 1L)
 })
+
+test_that("BACI's own two levels come from the run on 2% of the products, or stay as the record has them (patch 0204)", {
+  skip_if_not_installed("data.table"); skip_if_not_installed("jsonlite"); suppressPackageStartupMessages(library(data.table)); root <- .su_root(); u <- .su_env("validation/known_truth_sigma_second_update.R")
+  d <- jsonlite::fromJSON(file.path(root, "results", "known_truth_sigma_second_update.json"), simplifyVector = FALSE)$baci_2pct; b <- u$ktu_baci(root); expect_equal(b$level_first, d$level_first); expect_equal(b$level_again, d$level_again)
+  run <- tempfile("full_"); dir.create(run); on.exit(unlink(run, recursive = TRUE)); expect_error(u$ktu_baci(root, run), "no list of sigma's passes"); fwrite(data.table(update_pass = 1:2, level_sigma = c(3.6, 4.2)), file.path(run, "x_sigma_update_passes.csv"))
+  b <- u$ktu_baci(root, run); expect_identical(b$level_first, 3.6); expect_equal(b$level_again, d$level_again); expect_null(u$ktu_baci(root, json = file.path(run, "none.json")))
+})
