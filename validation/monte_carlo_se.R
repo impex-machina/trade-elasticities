@@ -192,7 +192,7 @@ pred_exp_true <- -jac_true$residuals[(J + 1):(J + N_exp)]
 df_resid      <- (J + N_exp) - K
 
 # Number of free parameters in the shrinkage prior (used only for log msg)
-cat("MC setup: J =", J, "  N_exp =", N_exp,
+cat("Monte Carlo setup: J =", J, "  N_exp =", N_exp,
     "  K =", K, "  N_REPS =", N_REPS, "\n")
 cat("True theta: gamma_k =", round(gamma_k_true, 3),
     ", gamma_j range = [", round(min(gamma_j_true), 3), ",",
@@ -252,7 +252,7 @@ run_mc_regime <- function(label, hetero, shrinkage_lambda, noise_sd = 0.1, x_sca
 
     # 2. Re-estimate via the production NLS objective. Use theta_true as
     #    starting values to ensure convergence to the closest local optimum
-    #    (this MC is about SE calibration, not optimizer robustness).
+    #    (this Monte Carlo is about SE calibration, not optimizer robustness).
     fit <- tryCatch(
       optim(
         par = theta_true,

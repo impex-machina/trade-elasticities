@@ -282,7 +282,7 @@ and is summarized inline in `stage1_README.md`.
 
 All scripts assume the working directory is the repo root. The harness
 requires `R/liml_estimator.R` and `R/feen94_het_baci.R` plus `data.table`.
-Typical laptop wall times: Tier 1+2 ~3 min, SE-MC ~10 min.
+Typical laptop wall times: Tier 1+2 ~3 min, the standard-error Monte Carlo ~10 min.
 
 ## Provenance and updates
 

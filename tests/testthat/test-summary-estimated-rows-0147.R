@@ -62,9 +62,11 @@ test_that("the comparisons read the directly estimated rows; the global block co
   expect_false("I99" %in% s$table2$importer)
   # the pre-0147 summary (from git) summarized the imputed rows too, for contrast
   # (patch 0148) the summary as it stood before patch 0147, at a fixed commit
-  # (c37fe58, patch 0146): reading origin/main made this contrast vanish once
-  # 0147 itself was pushed, and the suite's count moved with the remote.
-  old_src <- tryCatch(suppressWarnings(system2("git", c("-C", shQuote(.sm_root()), "show", "c37fe583e084ae6b5539b6a2baa90ab7af980ace:R/summary.R"),
+  # (patch 0146's): reading origin/main made this contrast vanish once 0147
+  # itself was pushed, and the suite's count moved with the remote. (patch 0200)
+  # The table of hashes says which one it is now.
+  map <- utils::read.csv(file.path(.sm_root(), "docs", "commit_map.csv"), colClasses = "character"); p146 <- map$new[startsWith(map$old, "c37fe58")]; expect_length(p146, 1L)
+  old_src <- tryCatch(suppressWarnings(system2("git", c("-C", shQuote(.sm_root()), "show", paste0(p146, ":R/summary.R")),
                                                stdout = TRUE, stderr = FALSE)), error = function(err) character(0))
   if (length(old_src) > 100L && !any(grepl("patch 0147", old_src, fixed = TRUE))) {
     o <- .sm_env(rev = paste(old_src, collapse = "\n"))$build_summary(dt, .sm_cfg(), scope = "country")

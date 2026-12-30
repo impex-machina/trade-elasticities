@@ -211,10 +211,10 @@ repo; the table below mirrors its human-readable view.
 | `stage1/`, `stage2a/`, `stage2b/`, `product/` `….parquet` | 1 | Parquet copies of the six tables above, checked value for value against them (since v0.11.2; the `.rds` / `.csv` are canonical) |
 | `validation/liml_validation_tier1a.csv` | 2 | Synthetic recovery: Tier 1a sigma grid |
 | `validation/liml_validation_tier1b.csv` | 2 | Synthetic recovery: Tier 1b sample-size convergence |
-| `validation/se_calibration_mc_summary.csv` | 3 | SE calibration Monte Carlo (4 regimes x 3 formulas) |
+| `validation/se_calibration_mc_summary.csv` | 3 | SE calibration Monte Carlo (5 regimes x 4 formulas) |
 | `validation/se_calibration_mc_per_param.csv` | 3 | Per-parameter calibration detail |
-| `validation/bootstrap_se_summary.csv` | 3 | Exporter-cluster bootstrap SE benchmark: ratio-by-stratum summary (2026-07-10 run) |
-| `validation/bootstrap_se_cells.csv` | 3 | Bootstrap SE benchmark: per-cell detail (736 reporting cells) |
+| `validation/bootstrap_se_summary.csv` | 3 | Exporter-cluster bootstrap of the Stage-1 standard errors: ratio-by-stratum summary (run of 2026-10-10; the Stage-1 table has not changed since) |
+| `validation/bootstrap_se_cells.csv` | 3 | The same bootstrap: per-cell detail (750 cells) |
 
 The viewer and `datasets.load_dataset()` read the six Parquet tables. The
 six files under `validation/` are read directly, for example with
@@ -252,11 +252,11 @@ x <- readRDS(tmp)
 head(x)
 ```
 
-`main` is the latest release. Each release is tagged here under its version
-(v0.3.0 to v0.11.0, from patch 0116's runbook; every release creates its own):
-put the tag in place of `main` (`resolve/v0.10.2/`) or pass `revision = "v0.10.2"`
-to `huggingface_hub`'s `hf_hub_download()` or `datasets.load_dataset()` to pin
-one.
+`main` is the latest release: use that one. The earlier releases stay here under
+their versions (v0.3.0 on) so that results made with them can be reproduced; their
+numbers are superseded (see the notes and corrections below). To read one, put its tag
+in place of `main` (`resolve/v0.10.2/`) or pass `revision = "v0.10.2"` to
+`huggingface_hub`'s `hf_hub_download()` or `datasets.load_dataset()`.
 
 The validation CSVs' `good` column is an HS4 code with leading zeros (`0102`). The
 dataset viewer and `datasets` infer it as an integer (`102`), so read it as a

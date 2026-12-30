@@ -60,7 +60,7 @@ test_that("Eq. (11) corrected signs satisfy the moment identity; printed signs f
   r_corrected <- ratio(FALSE)
   r_printed   <- ratio(TRUE)
 
-  expect_lt(r_corrected, 0.05)          # MC noise at T = 2e4
+  expect_lt(r_corrected, 0.05)          # Monte Carlo noise at T = 2e4
   expect_gt(r_printed, 0.15)            # printed equation misses by scale
   expect_gt(r_printed / r_corrected, 5) # clear separation
 })

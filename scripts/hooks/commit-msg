@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#
+# scripts/hooks/commit-msg  (patch 0200)
+#
+# The message of a commit is as public as its files: no home folder in it and no
+# word from .git/info/private_words (scripts/check_private.R). Installed together
+# with pre-commit by: git config core.hooksPath scripts/hooks
+
+command -v Rscript >/dev/null 2>&1 && [ -f scripts/check_private.R ] || exit 0
+Rscript scripts/check_private.R --message "$1" || { echo "commit-msg: commit aborted." >&2; exit 1; }

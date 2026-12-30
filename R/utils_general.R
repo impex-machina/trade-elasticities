@@ -25,6 +25,7 @@
 #'   paired_gain_cluster_boot(d_a, d_b, cluster)   — paired bootstrap of a median-error gain, resampling clusters (patch 0163)
 #'   moment_window_on(cfg)                         — does Stage 2 build its moments from annual x three-year products? (patch 0175)
 #'   moment_product(a, b, a_win, b_win)            — one moment column's product, annual or annual x three-year (patch 0175)
+#'   without_home(x)                               — text with "~" in place of anyone's home folder (patch 0200)
 #'
 #' Depends on: none (base R + data.table semantics at call sites)
 
@@ -588,3 +589,14 @@ paired_gain_cluster_boot <- function(d_a, d_b, cluster, B = 2000L, seed = 1L, pr
   q <- stats::quantile(bs, probs, names = FALSE)
   list(gain = gain, lo = q[1], hi = q[2], share_le_0 = mean(bs <= 0), clusters = G, draws = as.integer(B))
 }
+
+#' (patch 0200) What a home folder's path looks like: C:\Users\<name>, /Users/<name>, /home/<name>, /c/Users/<name>, with single,
+#' doubled or forward slashes and in any case. A web address with /home/ or /users/ in it is none, nor is a placeholder like <you>.
+HOME_FOLDER <- local({
+  s <- "(?:\\\\\\\\|\\\\|/)"; name <- "[a-z0-9._-]+(?:(?: [a-z0-9._-]+){1,3}(?=[\\\\/]))?"      # a name with spaces counts where a separator follows
+  paste0("(?i)(?:(?<![a-z0-9])[a-z]:", s, "users", s, "|(?<![a-z0-9._~/\\\\-])(?:file://)?(?:(?:/mnt)?/[a-z])?/users/|(?<![a-z0-9._~/\\\\-])(?:file://)?/home/)", name)
+})
+
+#' (patch 0200) Text with "~" in place of a home folder. What a run records about itself is public and need not say whose computer it ran on.
+#' @param x character. @return character, everything else as it was.
+without_home <- function(x) gsub(HOME_FOLDER, "~", x, perl = TRUE)

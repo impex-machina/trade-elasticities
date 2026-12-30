@@ -2,6 +2,8 @@
 #
 # scripts/hooks/pre-commit
 #
+# Keeps home folders and private words out (patch 0200, scripts/check_private.R).
+#
 # Enforces the README-as-build-artifact invariant: README.md must match what
 # scripts/build_readme.R generates from the committed results/*.json and
 # README.template.md. If a commit would leave README.md out of sync with its
@@ -39,13 +41,6 @@ TEMPLATE="README.template.md"
 README="README.md"
 RESULTS_DIR="results"
 
-# --- Skip gracefully if the build machinery isn't present ------------------
-# (e.g. a clone/branch predating the build-artifact architecture). A missing
-# build script is not a reason to block commits.
-if [ ! -f "$BUILD_SCRIPT" ] || [ ! -f "$TEMPLATE" ] || [ ! -d "$RESULTS_DIR" ]; then
-  exit 0
-fi
-
 # --- Locate Rscript --------------------------------------------------------
 # PATH first; then common Windows install locations (Git Bash often lacks R
 # on PATH). Pick the highest version found under Program Files.
@@ -66,12 +61,26 @@ else
 fi
 
 if [ -z "$RSCRIPT" ]; then
-  echo "pre-commit: could not find Rscript. README build check skipped." >&2
-  echo "            Install R or add Rscript to PATH to enable the check." >&2
+  echo "pre-commit: could not find Rscript. The checks are skipped." >&2
+  echo "            Install R or add Rscript to PATH to enable them." >&2
   echo "            (To enforce strictly, do not bypass; fix the R install.)" >&2
   # Soft-skip rather than block: a missing toolchain shouldn't strand commits.
   # If you want this to be a hard failure instead, change the next line to
   # 'exit 1'.
+  exit 0
+fi
+
+# --- (patch 0200) Nothing personal in a public repository -------------------
+# Home folders in what is staged, and the words in .git/info/private_words, a
+# list that never leaves this computer. See the script.
+if [ -f scripts/check_private.R ]; then
+  "$RSCRIPT" scripts/check_private.R || { echo "pre-commit: commit aborted." >&2; exit 1; }
+fi
+
+# --- Skip gracefully if the build machinery isn't present ------------------
+# (e.g. a clone/branch predating the build-artifact architecture). A missing
+# build script is not a reason to block commits.
+if [ ! -f "$BUILD_SCRIPT" ] || [ ! -f "$TEMPLATE" ] || [ ! -d "$RESULTS_DIR" ]; then
   exit 0
 fi
 

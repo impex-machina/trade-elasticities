@@ -209,7 +209,7 @@ build_summary <- function(results, cfg, step1_results = NULL, scope = NULL) {
   # --- Config provenance ---
   provenance <- list(
     baci_source       = parse_baci_source(cfg$filepath),
-    filepath          = cfg$filepath,
+    filepath          = without_home(cfg$filepath),   # patch 0200: the summary is published
     scope             = scope,
     agg_level         = cfg$agg_level,
     minyear           = cfg$minyear,

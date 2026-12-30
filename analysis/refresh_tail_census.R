@@ -313,7 +313,7 @@ tail_run <- function(dir, label = basename(dir), verbose = TRUE, pct = 0.005) {
   fb <- tryCatch(tail_fallbacks(dir, base, D, trB, trC, S), error = function(e) list(available = FALSE, note = paste("not read:", conditionMessage(e))))
 
   out <- list(
-    meta = list(label = label, run = normalizePath(dir, winslash = "/", mustWork = FALSE), base = base, refreshes = K,
+    meta = list(label = label, run = without_home(normalizePath(dir, winslash = "/", mustWork = FALSE)), base = base, refreshes = K,
                 damped = any(damp < 1), damp = damp, sticky = any(stk), sticky_at = stk, replay_from = s, trim_pct = pct,
                 until = if ("until" %in% names(lg)) as.numeric(lg$until[K]) else NA_real_,
                 rule_met = if ("rule_met" %in% names(lg)) isTRUE(as.logical(lg$rule_met[K])) else NA,

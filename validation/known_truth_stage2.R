@@ -544,11 +544,11 @@ if (sys.nframe() == 0L) {
   res <- kt_grid(root, out, seeds, scales, arms, goods = goods, countries = n_cty, years = years, ncores = ncores, structures = structures)
   rev <- tryCatch(system2("git", c("-C", shQuote(root), "rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_)
   meta <- list(script = "validation/known_truth_stage2.R", patch = if (any(grepl("^half_", arms))) "0133" else if (any(grepl("^ridge_", arms))) "0132" else if (structured) "0123" else "0122", seeds = seeds, scales = scales, arms = arms,
-               structures = structures, goods = goods, countries = n_cty, years = years_s, ncores = ncores, out = out, git_rev = rev,
+               structures = structures, goods = goods, countries = n_cty, years = years_s, ncores = ncores, out = without_home(out), git_rev = rev,
                timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1))
   dir.create(dirname(json), recursive = TRUE, showWarnings = FALSE); dir.create(dirname(md), recursive = TRUE, showWarnings = FALSE)
   jsonlite::write_json(list(meta = meta, readings = res$readings, summary = res$summary, sigma_level = res$sigma_level,
-                            runs = res$runs, worlds = res$worlds), json, auto_unbox = TRUE, pretty = TRUE, digits = NA)
+                            runs = res$runs, worlds = lapply(res$worlds, function(w) { if (is.character(w$dir)) w$dir <- without_home(w$dir); w })), json, auto_unbox = TRUE, pretty = TRUE, digits = NA)
   writeLines(enc2utf8(kt_md(res, meta)), md, useBytes = TRUE)
   cat(sprintf("known-truth grid: %d worlds x %d arms in %.1f min -> %s, %s\n", length(res$worlds), length(arms), meta$minutes, json, md))
   rd <- res$readings

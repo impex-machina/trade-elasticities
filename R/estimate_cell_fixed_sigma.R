@@ -113,7 +113,7 @@ compute_penalized_gn_se <- function(d_hat, sigma_val,
   #   legacy    : V = s^2 (J'WJ + 2 lambda/d^2)^-1  (every release through
   #               v0.7.3, reproducer; the 2 double-counts the ridge in half-objective
   #               units -- it happens to approximate the sampling variance
-  #               where J'WJ ~ 2 P, the Pillar-3 MC regime, and not elsewhere)
+  #               where J'WJ ~ 2 P, the Pillar-3 Monte Carlo regime, and not elsewhere)
   #   posterior : V = s^2 (J'WJ + lambda/d^2)^-1     (consistent curvature;
   #               the posterior-style variance under the ridge as a prior)
   #   sandwich  : V = s^2 A^-1 J'WJ A^-1, A = J'WJ + lambda/d^2  (the sampling
