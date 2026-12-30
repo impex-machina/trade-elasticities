@@ -27,7 +27,7 @@ and these three:
 
 {{supply_level_text(PRC, EXS)}} What is in that file: [The supply file](#the-supply-file).
 
-{{sigma_level_text(SXP)}}
+{{sigma_level_text(SXP, KLR)}}
 
 **Who faces what.** Demand is the importer's own behavior: the exporter faces it,
 the importer does not. Supply is the exporter's own behavior: the importer faces

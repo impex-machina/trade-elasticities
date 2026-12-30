@@ -183,6 +183,11 @@ Supporting scripts in `validation/`:
   (`../results/sigma_exporter_prices_census_v0170.md`).
 - `../../analysis/sigma_order_own.R` (patch 0198) — the published order of products
   and v0.15.0's, each against the products' own σ from that measurement.
+- `known_truth_long_run.R` (patch 0205) — σ lowered to the level that changes in tariffs
+  show after ten years, on more panels like those of `known_truth_sigma_level.R`: how much
+  nearer to the truth it comes, and whether the differences between products are worth
+  keeping. That could not be shown at every level of σ, so there is no table of lowered
+  σ (`stage2_country.md`, "The level of σ, seen from outside").
 - `known_truth_sigma_pooled.R` (patch 0201) — σ solved once per product or HS6
   line, from the moments of all its markets added up, beside the released settings,
   on panels that move as BACI does and on one that keeps the estimator's

@@ -28,6 +28,10 @@
 
 set -u
 
+# Git for Windows runs its hooks with LC_CTYPE=C.UTF-8, which R does not know there and
+# warns about at every start (patch 0205). Empty means the computer's own.
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) export LC_CTYPE= ;; esac
+
 # --- Resolve repo root (hook may be invoked from a subdirectory) -----------
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
 if [ -z "$REPO_ROOT" ]; then

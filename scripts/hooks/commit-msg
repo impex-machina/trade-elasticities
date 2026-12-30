@@ -6,5 +6,9 @@
 # word from .git/info/private_words (scripts/check_private.R). Installed together
 # with pre-commit by: git config core.hooksPath scripts/hooks
 
+# Git for Windows runs its hooks with LC_CTYPE=C.UTF-8, which R does not know there and
+# warns about at every start (patch 0205). Empty means the computer's own.
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) export LC_CTYPE= ;; esac
+
 command -v Rscript >/dev/null 2>&1 && [ -f scripts/check_private.R ] || exit 0
 Rscript scripts/check_private.R --message "$1" || { echo "commit-msg: commit aborted." >&2; exit 1; }

@@ -179,7 +179,7 @@ test_that("md_table_cell_mismatches: an unescaped bar in a cell is caught, and t
   bad_tpl <- sub(esc, "the |\u0394 ln p| \u2265 2 unit-value trim removed", tpl, fixed = TRUE)
   td <- tempfile("te_0163_"); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   for (d in c("scripts", "results", "data", "docs")) dir.create(file.path(td, d))
-  file.copy(file.path(root, "scripts", "build_readme.R"), file.path(td, "scripts"))
+  file.copy(file.path(root, "scripts", "build_readme.R"), file.path(td, "scripts")); dir.create(file.path(td, "R")); file.copy(file.path(root, "R", "tariff_study.R"), file.path(td, "R"))   # patch 0205: the builder reads the study's numbers there
   file.copy(list.files(file.path(root, "results"), pattern = "\\.json$", full.names = TRUE), file.path(td, "results"))
   file.copy(file.path(root, "data", "manifest.csv"), file.path(td, "data"))
   file.copy(file.path(root, "docs", "known_limitations_record.template.md"), file.path(td, "docs"))

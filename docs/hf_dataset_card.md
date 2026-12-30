@@ -65,15 +65,16 @@ are the pair, the product and these three:
 
 **The main table has no supply side, because prices do not bear out its level.** Soderbery's (2018) method also gives γ, the inverse of the supply elasticity that an importer faces from an exporter, and an optimal tariff made from it. But when a market buys 1% more from an exporter because demand there has grown, the exporter's price there rises by 0.01% (95% interval −0.01 to 0.03), not by the 0.42% that the estimated γ imply. To match, every γ would have to be multiplied by 0.01, or by 0.03 at most. Even a very large buyer can move an exporter's prices only a little: the exporter's price in one market rises by 0.03% (0.02 to 0.04) when it sells 1% more in all because its other markets have grown. So supply is close to perfectly elastic, as far as prices show, and the estimated γ and tariffs are far too high. They are in a file of their own, for comparison with papers that use the method. What is in that file is below ("The columns of the supply file").
 
-**σ tells products apart, but its level is too high for the first years after a price change.** The estimator takes for granted that what gets dearer for good sells less. On BACI that hardly shows, because what gets dearer is often better, more wanted or another mix of goods as well. So σ was measured a second way, on all of BACI and without the estimator: when all other products of an exporter get dearer, how much less does it sell of this one? For the average product that gives (95% intervals in parentheses):
+**σ tells products apart, but its level is too high.** The estimator takes for granted that what gets dearer for good sells less. On BACI that hardly shows, because what gets dearer is often better, more wanted or another mix of goods as well. So σ was measured a second way, on all of BACI and without the estimator: when all other products of an exporter get dearer, how much less does it sell of this one? A third source is changes in tariffs, which make a good dearer without making it better ([Boehm, Levchenko and Pandalai-Nayar 2023](https://doi.org/10.1257/aer.20210225)). For the average product they give (95% intervals in parentheses):
 
 | σ, by the change over | 1 year | 3 years | 5 years | 10 years |
 |---|---|---|---|---|
 | measured | 1.1 (0.2 to 1.9) | 1.9 (1.0 to 2.9) | 2.4 (1.3 to 3.6) | 3.0 (1.7 to 4.3) |
 | measured, each exporter's own trend taken out | 1.4 (0.5 to 2.3) | 1.7 (0.6 to 2.7) | 1.8 (0.7 to 2.9) | 1.7 (1.1 to 2.2) |
+| changes in tariffs | 0.8 (0.5 to 1.0) | 1.0 (0.7 to 1.3) | 1.2 (0.9 to 1.6) | 2.1 (1.5 to 2.7) |
 | published | 3.6 | 3.6 | 3.6 | 3.6 |
 
-By a rule fixed beforehand the published level is too high over three years. Over ten years it is unclear, because the two readings part. The differences between products are borne out: over three years the third with the highest published σ lies 1.2 (0.6 to 1.8) above the third with the lowest, against 1.3 as published. So use σ and `demand_elasticity` to compare products, as a loose guide and not as a ranking. Where the level counts, lower σ by the table's gap for your horizon: 1.6 for three years, between 0.6 and 1.9 for ten. Do not go below 1. `demand_elasticity` follows from σ by the formula in the table above.
+By a rule fixed beforehand BACI alone puts the published level too high over three years and leaves ten years open, because its two readings part. The tariffs' number lies between those two, and well below the published level. The differences between products are borne out: over three years the third with the highest published σ lies 1.2 (0.6 to 1.8) above the third with the lowest, against 1.3 as published. So use σ and `demand_elasticity` to compare products, as a loose guide and not as a ranking. Where the level counts, lower σ by the table's gap for your horizon: by 1.6 to 2.6 for three years, by about 1.5 for ten. Do not go below 1. On simulated data that move as BACI's do, lowering every σ by the same amount to the level of ten years takes 27% to 40% off a product's mean error, and giving every product that level takes off 18% to 37% (`docs/results/known_truth_long_run.md`). `demand_elasticity` follows from σ by the formula in the table above.
 
 **Who faces what.** Demand is the importer's own behavior: the exporter faces it,
 the importer does not. Supply is the exporter's own behavior: the importer faces
@@ -137,8 +138,8 @@ definitions.
 |---|---|---|
 | `importer`, `exporter` | row (key) | Numeric country codes, as in BACI. |
 | `good` | row (key) | HS4 product code, text with leading zeros (`0302`). |
-| `substitution_elasticity` | product | The substitution elasticity between the exporters of the product. **Its level is too high for the first years after a price change** (above). |
-| `demand_elasticity` | importer × exporter × product | The demand elasticity the exporter faces in this market, `sigma - (sigma - 1) * import_share`. No standard error. **Its level is too high for the first years after a price change** (above). |
+| `substitution_elasticity` | product | The substitution elasticity between the exporters of the product. **Its level is too high** (above). |
+| `demand_elasticity` | importer × exporter × product | The demand elasticity the exporter faces in this market, `sigma - (sigma - 1) * import_share`. No standard error. **Its level is too high** (above). |
 | `import_share` | importer × exporter × product | The exporter's share of the importer's imports of the product, value summed over 1995–2024. |
 | `avg_trade`, `total_trade` | importer × exporter × product | The pair's mean and total trade over the years the estimation uses, in thousand US dollars. |
 | `sigma` | product | The model's σ: the same number as `substitution_elasticity`. |
@@ -345,7 +346,10 @@ at the steepest slope that BACI has shown the first reading over three years wou
 the third with the lowest, against 1.3 as published. In the repository:
 `docs/results/sigma_exporter_prices_census_v0170.md`, `docs/results/known_truth_sigma_level.md`,
 `docs/methodology/stage2_country.md` ("The level of σ, seen from outside") and `docs/next_session_queue.md`,
-(j).
+(j). *Addendum 2026-12-30 (patch 0205):* over ten years, too, the published level is too high. BACI alone
+leaves that open, but changes in tariffs, which no exporter makes, give 2.1 (1.5 to 2.7) ten years later
+(Boehm, Levchenko and Pandalai-Nayar 2023), between BACI's two readings. Until then this card said "too high
+for the first years after a price change".
 
 **Correction (2026-12-28, patch 0193; no estimate changes): the level of the supply side.** `gamma` and
 the optimal tariffs are far too high and `supply_elasticity` is far too low, in this release and in the

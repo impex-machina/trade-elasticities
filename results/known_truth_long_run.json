@@ -1,0 +1,254 @@
+{
+  "meta": {
+    "script": "validation/known_truth_long_run.R",
+    "seen": false,
+    "seeds": {
+      "low": [20261110, 20261111, 20261112, 20261113],
+      "middle": [20261114, 20261115, 20261116, 20261117],
+      "high": [20261118, 20261119, 20261120, 20261121]
+    },
+    "study_se": 0.32,
+    "rule": {
+      "worse": 1.05,
+      "better": 0.9
+    },
+    "git_rev": "ed8c397 with patch 0205",
+    "timestamp": "2026-12-30 15:59:47 EST"
+  },
+  "reading": {
+    "K1": true,
+    "K2": false,
+    "holds": false
+  },
+  "kinds": [
+    {
+      "kind": "low",
+      "true": 1.71642493,
+      "released": 2.18529539,
+      "share": 0.58437332,
+      "plain": 0.53915175,
+      "plain_lo": -0.51606447,
+      "plain_hi": 1.59436797,
+      "net": 0.62959488,
+      "net_lo": -0.65839694,
+      "net_hi": 1.91758671,
+      "r": 0.04897274,
+      "slope": 0.04913837,
+      "products": 144
+    },
+    {
+      "kind": "middle",
+      "true": 3.05514491,
+      "released": 2.46281628,
+      "share": 1,
+      "plain": 1.9413264,
+      "plain_lo": 0.23382843,
+      "plain_hi": 3.64882437,
+      "net": 1.66156604,
+      "net_lo": 0.10398842,
+      "net_hi": 3.21914367,
+      "r": 0.57306361,
+      "slope": 1.31611495,
+      "products": 144
+    },
+    {
+      "kind": "high",
+      "true": 3.97101074,
+      "released": 3.03432598,
+      "share": 0.5790182,
+      "plain": 0.55199593,
+      "plain_lo": -1.0167059,
+      "plain_hi": 2.12069775,
+      "net": 0.60604047,
+      "net_lo": -0.90730319,
+      "net_hi": 2.11938412,
+      "r": 0.56995146,
+      "slope": 1.18030456,
+      "products": 144
+    }
+  ],
+  "errors": [
+    {
+      "kind": "low",
+      "what": "published",
+      "right": 0.45976083,
+      "study": 0.45976083,
+      "low": 0.45976083,
+      "high": 0.45976083
+    },
+    {
+      "kind": "low",
+      "what": "table",
+      "right": 0.15972971,
+      "study": 0.29711739,
+      "low": 0.63428223,
+      "high": 0.63187145
+    },
+    {
+      "kind": "low",
+      "what": "all",
+      "right": 0.19484438,
+      "study": 0.31602265,
+      "low": 0.61144242,
+      "high": 0.62702945
+    },
+    {
+      "kind": "low",
+      "what": "one",
+      "right": 0.1426462,
+      "study": 0.28803294,
+      "low": 0.6403341,
+      "high": 0.6396659
+    },
+    {
+      "kind": "low",
+      "what": "factor",
+      "right": 0.16112825,
+      "study": 0.29571396,
+      "low": 0.64119411,
+      "high": 0.6253532
+    },
+    {
+      "kind": "middle",
+      "what": "published",
+      "right": 0.59817371,
+      "study": 0.59817371,
+      "low": 0.59817371,
+      "high": 0.59817371
+    },
+    {
+      "kind": "middle",
+      "what": "table",
+      "right": 0.34731973,
+      "study": 0.43488553,
+      "low": 0.63824168,
+      "high": 0.72234649
+    },
+    {
+      "kind": "middle",
+      "what": "all",
+      "right": 0.34731973,
+      "study": 0.43488553,
+      "low": 0.63824168,
+      "high": 0.72234649
+    },
+    {
+      "kind": "middle",
+      "what": "one",
+      "right": 0.42150341,
+      "study": 0.48913526,
+      "low": 0.67761977,
+      "high": 0.73526209
+    },
+    {
+      "kind": "middle",
+      "what": "factor",
+      "right": 0.33964835,
+      "study": 0.4334055,
+      "low": 0.63915882,
+      "high": 0.74183897
+    },
+    {
+      "kind": "high",
+      "what": "published",
+      "right": 1.0667097,
+      "study": 1.0667097,
+      "low": 1.0667097,
+      "high": 1.0667097
+    },
+    {
+      "kind": "high",
+      "what": "table",
+      "right": 0.63044819,
+      "study": 0.67626084,
+      "low": 0.84049158,
+      "high": 0.81213045
+    },
+    {
+      "kind": "high",
+      "what": "all",
+      "right": 0.58986893,
+      "study": 0.64348603,
+      "low": 0.85387182,
+      "high": 0.75130042
+    },
+    {
+      "kind": "high",
+      "what": "one",
+      "right": 0.70341603,
+      "study": 0.75189358,
+      "low": 0.85757608,
+      "high": 0.91327195
+    },
+    {
+      "kind": "high",
+      "what": "factor",
+      "right": 0.57975428,
+      "study": 0.63294054,
+      "low": 0.86086625,
+      "high": 0.7336931
+    }
+  ],
+  "orders": [
+    {
+      "kind": "low",
+      "seeds": "20261110-20261113",
+      "products": 144,
+      "gap": 0.2344977,
+      "lo": 0.05076164,
+      "hi": 0.41823376,
+      "true": 0.02168174,
+      "order": "BORNE OUT"
+    },
+    {
+      "kind": "low",
+      "seeds": "and 20261037-20261040",
+      "products": 288,
+      "gap": 0.08828746,
+      "lo": -0.0873618,
+      "hi": 0.26393672,
+      "true": 0.04921936,
+      "order": "UNCLEAR"
+    },
+    {
+      "kind": "middle",
+      "seeds": "20261114-20261117",
+      "products": 144,
+      "gap": 0.56990814,
+      "lo": 0.20762127,
+      "hi": 0.93219501,
+      "true": 0.57707286,
+      "order": "BORNE OUT"
+    },
+    {
+      "kind": "middle",
+      "seeds": "and 20261041-20261044",
+      "products": 288,
+      "gap": 0.45392691,
+      "lo": 0.18461554,
+      "hi": 0.72323829,
+      "true": 0.5115681,
+      "order": "BORNE OUT"
+    },
+    {
+      "kind": "high",
+      "seeds": "20261118-20261121",
+      "products": 144,
+      "gap": 0.34402043,
+      "lo": -0.28581145,
+      "hi": 0.97385231,
+      "true": 1.00303808,
+      "order": "UNCLEAR"
+    },
+    {
+      "kind": "high",
+      "seeds": "and 20261045-20261048",
+      "products": 288,
+      "gap": 0.32726843,
+      "lo": -0.19912781,
+      "hi": 0.85366467,
+      "true": 0.99187869,
+      "order": "UNCLEAR"
+    }
+  ]
+}

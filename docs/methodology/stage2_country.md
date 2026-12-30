@@ -2182,7 +2182,7 @@ So this way is closed, and since v0.17.0 the main table has no supply side ("The
 
 ## The level of σ, seen from outside (patch 0197)
 
-**In short.** The estimator needs what gets dearer to sell less, and on BACI that hardly shows. On panels made that way the released settings say little about the true σ. `analysis/sigma_exporter_prices_census.R` therefore measures it without the estimator, from what an exporter sells of one product when all its others get dearer. On BACI the average product's σ is 1.9 (1.0 to 2.9) over three years by that measure, against 3.6 as published: by the rule the published level is TOO HIGH. Over ten years it is UNCLEAR, because two readings part: 3.0 (1.7 to 4.3), and 1.7 (1.1 to 2.2) with each exporter's own trend taken out. The products' order by σ is BORNE OUT.
+**In short.** The estimator needs what gets dearer to sell less, and on BACI that hardly shows. On panels made that way the released settings say little about the true σ. `analysis/sigma_exporter_prices_census.R` therefore measures it without the estimator, from what an exporter sells of one product when all its others get dearer. On BACI the average product's σ is 1.9 (1.0 to 2.9) over three years by that measure, against 3.6 as published: by the rule the published level is TOO HIGH. Over ten years it is UNCLEAR, because two readings part: 3.0 (1.7 to 4.3), and 1.7 (1.1 to 2.2) with each exporter's own trend taken out. The products' order by σ is BORNE OUT. Changes in tariffs, measured by others, settle the ten years: 2.1 (1.5 to 2.7), so the published level is too high there as well (patch 0205).
 
 **Why the earlier test does not apply.** Patch 0193 ran the release on panels with nearly flat supply, found the products' σ at 0.97 with the true one, and concluded that σ can be used although γ cannot. Given γ, the import block picks the σ at which three numbers of an exporter in a market fit together: the variance of its price, that of its sales, and their covariance. With demand and cost shocks unrelated and γ near 0, the covariance is −(σ − 1) times the variance of price, and σ can be read off. On those panels it can. On BACI it cannot:
 
@@ -2273,6 +2273,40 @@ The order is BORNE OUT. The gap that the rule reads, the last number of the tabl
 
 A product's own σ can be read for 838 of 1,240. They go with the published ones at a rank correlation of 0.41 (0.35 to 0.47). About half of their spread is noise, so the true order would reach about 0.69. v0.15.0's order, which goes more closely with CEPII's elasticities, reaches 0.39 here, so it is no better (`analysis/sigma_order_own.R`, `docs/results/sigma_order_own.md`). Between the two halves of the years the products' own σ come back at 0.29, too weakly to be published in place of the estimator's.
 
-**Other sources** do not settle the level. Changes in tariffs move trade by about 0.8% for 1% after a year and by about 2% after seven to ten ([Boehm, Levchenko and Pandalai-Nayar 2023](https://doi.org/10.1257/aer.20210225)). That is trade valued without the tariff, so with flat supply it is σ itself, and close to what is measured here. Differences in tariffs between countries give far more ([Fontagné, Guimbard and Orefice 2022](https://doi.org/10.1016/j.jinteco.2022.103593)): by class of product a median of 5.6 to 9.7 for σ − 1 (`docs/results/sigma_order_census.md`).
+**Changes in tariffs settle what BACI leaves open** (patch 0205). No exporter makes them, so what gets dearer by a tariff is neither better nor more wanted. Boehm, Levchenko and Pandalai-Nayar ([2023](https://doi.org/10.1257/aer.20210225)) follow BACI's flows by HS6 line, 1995 to 2018, after a country has changed the tariff that it applies to all members of the WTO. Its largest suppliers, for whose sake it may have been changed, are left out; the others are compared with suppliers of the same years to whom that tariff does not apply. By how many percent trade falls for 1% of tariff (their Table 3, baseline; `R/tariff_study.R`; 95% intervals):
 
-**What follows.** README and card give the measured level beside the published one. No σ at the measured level is released: by the rule that would take a clear reading over ten years as well, and over three the interval, 1.0 to 2.9, is wide for a column that would look exact.
+| 1 year later | 3 years | 5 years | 7 years | 10 years |
+|---|---|---|---|---|
+| 0.76 [0.54, 0.98] | 1.02 [0.73, 1.31] | 1.24 [0.87, 1.61] | 2.06 [1.61, 2.51] | 2.12 [1.49, 2.75] |
+
+This is trade valued without the tariff. With supply as flat as prices show, the buyer pays the whole tariff, and the numbers are σ. The later ones also hold what new exporters in a country add: in a static model, such as the one here, a long-run elasticity of 2 means a σ of 2, while in one where firms enter over time σ would be the short-run number (the study's footnote 30). All are by HS6 line. Between finer goods buyers should switch more easily, so for HS4 headings the numbers are, if anything, high. After ten years the study's other specifications give 1.46 to 2.55, and 0.94 or 1.64 where flows that begin or end are counted in. So after ten years, where BACI's two readings part, the tariffs' number lies inside both intervals, and the published level, 3.58, lies above all of these.
+
+**Differences in tariffs between countries** give far more: by class of product a median of 5.6 to 9.7 for σ − 1 ([Fontagné, Guimbard and Orefice 2022](https://doi.org/10.1016/j.jinteco.2022.103593); `docs/results/sigma_order_census.md`). They also hold whatever else two countries with low tariffs between them have in common. The first study shows how much that can be: its own estimate from such differences is 7.0, and 1.0 once what is constant for two countries and a product is taken out (its Table 1).
+
+**What follows.** README and card say that the published level is too high, give the measured levels beside it and say by how much to lower σ. By the rule of `docs/next_session_queue.md`, (j), a σ at BACI's own level would have taken a clear reading over ten years as well, so none was released.
+
+**σ at the tariffs' level, and why there is no table of it** (patch 0205; `validation/known_truth_long_run.R`, `docs/results/known_truth_long_run.md`). With the tariffs the level has a source of its own, and a table was worked out: the average product at 2.12, and the published differences between products times 0.82, the part of them that BACI shows over three years. It had to pass a test, by a rule fixed before the panels were read (`docs/next_session_queue.md`, (n)). They are twelve more that move as BACI's do. The level is the true average with the study's error. Mean absolute error of a product's σ, averaged over that error, and in parentheses with the level right:
+
+| true average | as released | every σ lowered by the same amount | the level for every product | the table |
+|---|---|---|---|---|
+| 1.7 | 0.46 | 0.32 (0.19) | 0.29 (0.14) | 0.30 (0.16) |
+| 3.1 | 0.60 | 0.43 (0.35) | 0.49 (0.42) | 0.43 (0.35) |
+| 4.0 | 1.07 | 0.64 (0.59) | 0.75 (0.70) | 0.68 (0.63) |
+
+- *The level is worth correcting.* Each of the three ways brings σ nearer to the truth, whether it is low or high.
+- *Whether the differences between products are worth keeping depends on how high σ is.* With the level right the table was allowed to be 5% further from the truth than one number for every product, and where σ is lowest it is 12% further. The released order says next to nothing there (r = 0.05), and BACI's measure, on panels this small, credits it with 0.58 of its differences all the same. So there is no table. Little is lost by that: lowering every σ by the same amount, as the README says, does about as well.
+
+**The products' order, once more.** The same panels test the rule that reads BACI's order as BORNE OUT, this time on the released order. Gap between the outer thirds by released σ, by `same` over three years:
+
+| true average | panels | measured | true | by the rule |
+|---|---|---|---|---|
+| 1.7 | 4 | 0.23 [0.05, 0.42] | 0.02 | BORNE OUT |
+| 1.7 | 8 | 0.09 [−0.09, 0.26] | 0.05 | UNCLEAR |
+| 3.1 | 4 | 0.57 [0.21, 0.93] | 0.58 | BORNE OUT |
+| 3.1 | 8 | 0.45 [0.18, 0.72] | 0.51 | BORNE OUT |
+| 4.0 | 4 | 0.34 [−0.29, 0.97] | 1.00 | UNCLEAR |
+| 4.0 | 8 | 0.33 [−0.20, 0.85] | 0.99 | UNCLEAR |
+
+On four panels the rule finds the order BORNE OUT once where there is next to none, by an interval that begins just above 0. On eight it does not, and it finds the order at the middle level; where σ is high the measure is too weak to say either way. So the measure does not lean towards the released order, and the one false reading looks like chance. On BACI the gap is 0.70 [0.38, 1.02], 4.3 standard errors above 0 against 2.5 in the false reading. The reading on BACI stands.
+
+**Groups of products** are another matter. The published σ have food (4.14 on average) and minerals (3.90) at the top and the other four groups close together, 3.47 to 3.60. By tariffs leather goods, textiles and apparel respond most after seven to ten years, optical instruments and miscellaneous manufactures least (the study's Section IIIA, which gives no intervals). BACI's own measure, too, has light industry at the top and machinery and instruments at the bottom, 1.59 [0.99, 2.19] and 1.06 [0.46, 1.66] by `same` over three years. The intervals overlap, so this settles nothing. But the difference between two whole groups should not rest on the published σ alone.

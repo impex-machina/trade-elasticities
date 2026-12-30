@@ -143,6 +143,7 @@ missing in their folder and read what is there. Times are for one core.
 | `known_truth_stage2_search` | `Rscript validation/known_truth_stage2_search.R --out ../te_sim/target --run`, after the one above | 1 hour |
 | `known_truth_flat_supply` | `Rscript validation/known_truth_flat_supply.R --out ../te_sim/flat --run` | 2 hours |
 | `known_truth_sigma_level` | `Rscript validation/known_truth_sigma_level.R --out ../te_sim/level --run` | 1 hour |
+| `known_truth_long_run` | `Rscript validation/known_truth_long_run.R --out ../te_sim/level --run`, after the one above | 2 hours |
 | `known_truth_shock_variances` | `Rscript validation/known_truth_shock_variances.R --out ../te_sim/shock --run` | 1 hour |
 | `known_truth_price_response` | `Rscript validation/known_truth_price_response.R --out ../te_sim/price --run` | ¼ hour |
 | `known_truth_exporter_supply` | `Rscript validation/known_truth_exporter_supply.R --out ../te_sim/exporter --run` | 1¼ hours |
@@ -262,7 +263,9 @@ again on Linux with the current code and set beside the committed ones:
 | `known_truth_release`, one of its three panels | all 20 values agree, to eight digits |
 | the four files of the standard-error simulations under `validation/` | 884 of 887 values agree; three shares of covered intervals moved by less than 0.01, because two of 200 replications have a standard error on one system only |
 
-"Agree" means within 0.1%. The records on BACI have not been made a second time, and the
+"Agree" means within 0.1%. Of the real data, the raw cache was set beside BACI's 30 yearly
+files on the same day, on the author's PC (`scripts/check_raw_cache.R`): it is what they
+give, all 113,781,209 rows. The records on BACI have not been made a second time, and the
 full estimation was last run on 2026-12-26: it takes the large machine. The way from yearly
 files in BACI's layout to the published files is run on synthetic data by the test suite
 (`tests/testthat/test-runner-e2e-smoke.R`).
@@ -278,4 +281,5 @@ files in BACI's layout to the published files is run on synthetic data by the te
   that is not here, it is there, and so are the settings it was made with.
 - **The author's private storage.** Notes on earlier sessions name an S3 bucket. It holds
   copies of what the commands above make, and nothing else is needed from it.
-- **Numbers from the literature.** They are cited where they stand.
+- **Numbers from the literature.** They are cited where they stand. Those of the study of
+  tariffs, which README, card and record quote, are in `R/tariff_study.R`.
