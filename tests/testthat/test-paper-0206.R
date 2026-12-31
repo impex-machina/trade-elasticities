@@ -26,6 +26,9 @@
 .pa_lib <- function() { s <- tempfile(); sink(s); on.exit({ sink(); unlink(s) }, add = TRUE); suppressMessages(suppressWarnings(for (f in c("feen94_het_baci.R", "build_config.R", "parse_cli.R")) source(file.path(locate_source_dir(), f), local = FALSE))); invisible(TRUE) }
 .pa_defaults <- function() { d <- tempfile("BACI_HS92_V202601_"); dir.create(d); o <- parse_cli(c("--data", d)); list(options = o, config = build_config(o)) }
 .pa_texts <- c("docs/methodology/estimator.md", "docs/methodology/README.md", "docs/own_data.md", "paper/README.md")
+# (patch 0208) The files of a folder that are in the repository or about to be. What Git ignores is somebody's own, such as the copy of a paper or what LaTeX leaves behind, and no concern of a test. Without Git, all that are there.
+.pa_git <- function(...) { x <- if (nzchar(Sys.which("git"))) suppressWarnings(system2("git", c("-C", shQuote(.pa_root()), ...), stdout = TRUE, stderr = FALSE)); if (is.null(attr(x, "status"))) x }
+.pa_files <- function(d) { x <- if (!is.null(.pa_git("rev-parse", "HEAD"))) .pa_git("ls-files", "--cached", "--others", "--exclude-standard", "--", shQuote(d)); if (is.null(x)) x <- file.path(d, list.files(file.path(.pa_root(), d))); sort(unique(basename(x[file.exists(file.path(.pa_root(), x))]))) }
 
 # --- 1. the exhibits ---------------------------------------------------------------
 
@@ -34,7 +37,7 @@ test_that("the exhibits are those of the current records, and each source can be
   e <- .pa_env("paper/exhibits.R"); d <- tempfile("te_exhibits_"); out <- file.path(d, "exhibits"); dir.create(out, recursive = TRUE); on.exit(unlink(d, recursive = TRUE)); page <- file.path(d, "exhibits.md")
   ex <- e$px_make(.pa_root(), out, page, figures = FALSE, say = function(...) NULL); expect_identical(attr(ex, "missing"), character(0))
   id <- vapply(ex, e$px_name, ""); fig <- startsWith(id, "figure"); expect_identical(sum(fig), 4L); expect_identical(sum(!fig), 17L)
-  expect_setequal(list.files(file.path(.pa_root(), "paper", "exhibits")), c("all.tex", paste0(rep(id[!fig], each = 2L), c(".csv", ".tex")), paste0(rep(id[fig], each = 4L), c(".csv", ".pdf", ".png", ".tex"))))
+  expect_setequal(.pa_files("paper/exhibits"), c("all.tex", paste0(rep(id[!fig], each = 2L), c(".csv", ".tex")), paste0(rep(id[fig], each = 4L), c(".csv", ".pdf", ".png", ".tex"))))
   for (f in list.files(out)) expect_identical(.pa_rd("paper", "exhibits", f), readLines(file.path(out, f), encoding = "UTF-8"), info = f)
   expect_identical(.pa_rd("paper", "exhibits.md"), readLines(page, encoding = "UTF-8"))
   for (x in ex[fig]) expect_identical(.pa_rd("paper", "exhibits", paste0(e$px_name(x), ".csv")), e$px_csv(x$data), info = e$px_name(x))          # what is drawn; a drawing itself differs from system to system
@@ -175,10 +178,16 @@ test_that("formulas are written so that GitHub shows them", {
 })
 
 test_that("what patch 0206 took out is gone, and nothing leans on it", {
-  root <- .pa_root(); for (f in c("inst", "docs/paper", "docs/methodology/supplementary", "docs/methodology/validation_section_draft.md", "docs/methodology/refactor_history.md", "analysis/01_pillar1_empirical_overview.R", "analysis/06_pillar3_se_calibration.R")) expect_false(file.exists(file.path(root, f)) && length(list.files(file.path(root, f), recursive = TRUE)) + !dir.exists(file.path(root, f)) > 0L, info = f)
+  # by name: their folders may still be there, with files of somebody's own (a paper's PDF in inst/, docs/methodology/reference_papers.md)
+  root <- .pa_root(); for (f in c("inst/legacy_verification/sandwich_se.R", "inst/legacy_verification/verify_jacobian.R", "docs/methodology/supplementary/README.md", "docs/methodology/validation_section_draft.md", "docs/methodology/refactor_history.md", paste0("analysis/", c("01_pillar1_empirical_overview", "02_pillar1_sigma_provenance", "03_pillar1_se_status_breakdown", "04_pillar1_heterogeneity", "05_pillar2_synthetic_recovery", "06_pillar3_se_calibration"), ".R"))) expect_false(file.exists(file.path(root, f)), info = f)
   code <- file.path(root, rep(c("analysis", "validation", "scripts", "R", "paper"), vapply(c("analysis", "validation", "scripts", "R", "paper"), function(d) length(list.files(file.path(root, d), "[.]R$")), 0L)), unlist(lapply(c("analysis", "validation", "scripts", "R", "paper"), function(d) list.files(file.path(root, d), "[.]R$"))))
   for (p in c(code, file.path(root, c("README.md", "docs/known_limitations_record.md", .pa_texts)))) { t <- paste(readLines(p, warn = FALSE, encoding = "UTF-8"), collapse = "\n"); expect_false(grepl("validation_section_draft|refactor_history|0[1-6]_pillar|--rerun-pillars|legacy_verification", t), info = p) }
   expect_match(.pa_flat("analysis", "master.R"), "paper/exhibits.R", fixed = TRUE)
+})
+
+test_that("what LaTeX leaves beside the exhibits is not taken for one of them", {
+  skip_if(is.null(.pa_git("rev-parse", "HEAD")), "not a Git checkout"); left <- paste0("paper/exhibits/all.", c("aux", "log", "out", "pdf", "synctex.gz")); for (f in left) expect_identical(.pa_git("check-ignore", f), f)
+  for (f in paste0("paper/exhibits/", c("all.tex", "table1.tex", "figure1.pdf"))) expect_null(.pa_git("check-ignore", f), info = f)
 })
 
 # --- 5. the two new scripts --------------------------------------------------------
