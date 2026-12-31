@@ -62,6 +62,7 @@ times are in `../replication.md`, 3.2.
 |---|---|---|
 | `known_truth_price_response.R` | Does `analysis/price_response_census.R` find the slope of supply? | yes, up to 0.08 too high where an exporter has one curve |
 | `known_truth_exporter_supply.R` | Does `analysis/exporter_supply_census.R` tell one curve per exporter from one per pair? | yes; on BACI the curve is nearly flat (`../results/exporter_supply_census_v0161.md`) |
+| `known_truth_order_size.R` | Would these two show it if larger orders were cheaper and costs rose behind a flat average price? | not if the costs belong to the one market; otherwise yes, and BACI shows none of it |
 | `known_truth_direct_supply.R` | γ from one regression per pair, in place of the estimator? | not adopted |
 
 **Choices in the estimation**

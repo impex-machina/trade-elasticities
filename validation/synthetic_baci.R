@@ -108,6 +108,13 @@
 # an exporter's quantities of a year share, as when a country counts another way
 # for a year.
 #
+# Larger orders at a lower price (patch 0207), off by default: with order_discount d
+# a unit costs d% less when the importer buys 1% more from the exporter, on top of
+# what the exporter's costs do, ln p = eta + gamma ln x - d ln x, or
+# eta + gamma ln X - d ln x with one curve for all its markets. That is what a
+# discount on large orders comes to where a part of the growth goes through larger
+# orders; an average price shows only the sum. Nothing is drawn for it.
+#
 # CLI:
 #   Rscript validation/synthetic_baci.R --out DIR [--seed N] [--shock-scale S]
 #           [--goods G] [--countries C] [--years 1995:2024]
@@ -141,15 +148,28 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
   invisible(v[, .(hs4, i, j, v, n, s)])
 }
 
+#' (patch 0207) A market's prices where they answer to what it buys, with a slope that may be negative: ln p = own + g ln x, with x = b p^-sigma
+#' P^(sigma - 1 + k) E. Newton's method in ln P; averaging, as below, does not settle once g sigma nears -1.
+#' @param own what ln p would be if it did not. @param g the slope of each exporter. @param lb,lE,sig,k as in .shared_markets(). @return ln p.
+.discounted <- function(own, g, lb, lE, sig, k) {
+  lP <- 0; for (it in 1:100) {
+    lp <- (own + g * (lb + (sig - 1 + k) * lP + lE)) / (1 + sig * g); w <- lb + (1 - sig) * lp; top <- max(w); w <- exp(w - top); f <- (top + log(sum(w))) / (1 - sig) - lP; if (abs(f) < 1e-12) return(lp)
+    lP <- lP + f / (1 - sum(w * g * (sig - 1 + k) / (1 + sig * g)) / sum(w))
+  }
+  stop("a market with order_discount did not clear")
+}
+
 #' (patch 0192) One good's markets when each exporter has one supply curve in its sales to all of them: every year's prices and quantities.
-#' @param markets per importer: I, ex, sig, gam, lb, le (exporters x years), lE, active, k (spend_price). @return data.tables t, i, j, hs4, p, x.
+#' @param markets per importer: I, ex, sig, gam, lb, le (exporters x years), lE, active, k (spend_price), d (order_discount). @return data.tables t, i, j, hs4, p, x.
 .shared_markets <- function(markets, g, years) {
   V <- sort(unique(unlist(lapply(markets, `[[`, "ex"))))
   lapply(seq_along(years), function(t) {
-    m <- lapply(markets, function(k) { a <- which(k$active[, t]); list(I = k$I, at = match(k$ex[a], V), sig = k$sig, gam = k$gam[a], lb = k$lb[a, t], le = k$le[a, t], lE = k$lE[t], k = if (is.null(k$k)) 0 else k$k) }); m <- m[vapply(m, function(k) length(k$at) > 0L, NA)]
-    gam <- step <- rep(NA_real_, length(V)); for (k in m) { gam[k$at] <- k$gam; step[k$at] <- pmax(step[k$at], 1 + k$sig * k$gam, na.rm = TRUE) }; lX <- ifelse(is.na(gam), NA_real_, 0)      # ln of what an exporter sells in all
+    m <- lapply(markets, function(k) { a <- which(k$active[, t]); list(I = k$I, at = match(k$ex[a], V), sig = k$sig, gam = k$gam[a], lb = k$lb[a, t], le = k$le[a, t], lE = k$lE[t], k = if (is.null(k$k)) 0 else k$k, d = if (is.null(k$d)) 0 else k$d) }); m <- m[vapply(m, function(k) length(k$at) > 0L, NA)]
+    gam <- step <- rep(NA_real_, length(V)); for (k in m) { gam[k$at] <- k$gam; step[k$at] <- pmax(step[k$at], if (k$d == 0) 1 + k$sig * k$gam else 1 + k$sig * k$gam / (1 - k$d * k$sig), na.rm = TRUE) }; lX <- ifelse(is.na(gam), NA_real_, 0)      # ln of what an exporter sells in all
     for (it in 1:500) {
-      z <- lapply(m, function(k) { lp <- k$le + k$gam * lX[k$at]; lP <- log(sum(exp(k$lb + (1 - k$sig) * lp))) / (1 - k$sig); list(lp = lp, lx = k$lb + (k$sig - 1 + k$k) * lP + k$lE - k$sig * lp) })
+      z <- lapply(m, function(k) { lp <- k$le + k$gam * lX[k$at]
+        if (k$d > 0) lp <- .discounted(lp, rep(-k$d, length(lp)), k$lb, k$lE, k$sig, k$k)      # patch 0207
+        lP <- log(sum(exp(k$lb + (1 - k$sig) * lp))) / (1 - k$sig); list(lp = lp, lx = k$lb + (k$sig - 1 + k$k) * lP + k$lE - k$sig * lp) })
       new <- rowsum(exp(unlist(lapply(z, `[[`, "lx"))), unlist(lapply(m, `[[`, "at"))); at <- as.integer(rownames(new)); d <- log(new[, 1L]) - lX[at]; if (max(abs(d)) < 1e-11) break
       lX[at] <- lX[at] + d / step[at]                                        # a Newton step where an exporter's sales fall by sigma gamma per unit of ln X
     }
@@ -202,6 +222,9 @@ add_one_off_error <- function(src, dst, seed, c0 = 0.45, power = 0.6, good_sd = 
 #' @param gamma_level (patch 0192) the median gamma (0.7, the default).
 #' @param shared_supply (patch 0192) one supply curve per exporter and good, in
 #'   its sales to all markets, in place of one per pair (see the header).
+#' @param order_discount (patch 0207) by how many percent the price in a market falls when
+#'   it buys 1% more from an exporter, besides what gamma does (0 = none, the default). It
+#'   times sigma has to stay below 1, or a cheaper exporter would take the whole market.
 #' @return invisibly, list(sigma = (importer, good, sigma_true),
 #'   gamma = (importer, exporter, good, gamma_true)); with exporter_cost or
 #'   exporter_demand also exporters = (exporter, year, cost, demand), their levels in logs.
@@ -215,12 +238,13 @@ make_synthetic_baci_dir <- function(out_dir,
                                     uv_noise = 0, lines = NULL, sigma_good_sd = 0, sigma_good = NULL, shock_good_sd = 0,
                                     demand_sd = 0, common_cost = 0, shock_cor = 0, shock_cor_good_sd = 0,
                                     gamma_level = 0.7, shared_supply = FALSE, demand_common = 0, spend_price = 0,
-                                    cost_scale = 1, demand_scale = 1, sigma_scale = 1, exporter_cost = 0, exporter_demand = 0) {
+                                    cost_scale = 1, demand_scale = 1, sigma_scale = 1, exporter_cost = 0, exporter_demand = 0, order_discount = 0) {
   if (!(length(uv_noise) == 1L && is.finite(uv_noise) && uv_noise >= 0)) stop("uv_noise must be one number >= 0")
   if (!(is.finite(demand_sd) && demand_sd >= 0 && abs(common_cost) < 1 && abs(shock_cor) < 1)) stop("demand_sd must be >= 0, common_cost and shock_cor between -1 and 1")
   if (!(abs(demand_common) < 1 && is.finite(spend_price) && spend_price < 1)) stop("demand_common must be between -1 and 1, spend_price below 1")
   if (!(length(gamma_level) == 1L && is.finite(gamma_level) && gamma_level > 0)) stop("gamma_level must be one number > 0")
   if (!all(is.finite(c(cost_scale, demand_scale, sigma_scale, exporter_cost, exporter_demand))) || min(cost_scale, demand_scale, sigma_scale) <= 0 || min(exporter_cost, exporter_demand) < 0) stop("cost_scale, demand_scale and sigma_scale must be > 0, exporter_cost and exporter_demand >= 0")
+  if (!(length(order_discount) == 1L && is.finite(order_discount) && order_discount >= 0 && order_discount < 1)) stop("order_discount must be one number from 0 to below 1")
   set.seed(seed)
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   # (patch 0123) seven more goods appended after the original five, so a world
@@ -292,6 +316,7 @@ make_synthetic_baci_dir <- function(out_dir,
       if (shared_supply) gam <- exp(log(gamma_level) + g_eff[[g]] + own_gamma[g, as.character(ex), 1L])
       truth_sig[[length(truth_sig) + 1L]] <- data.table(importer = I, good = g, sigma_true = sig)
       truth_gam[[length(truth_gam) + 1L]] <- data.table(importer = I, exporter = ex, good = g, gamma_true = gam)
+      if (order_discount > 0) { if (sig * order_discount >= 0.9) stop("order_discount ", order_discount, " is too large for a sigma of ", round(sig, 1), ": see sigma_scale"); if (!shared_supply) gam <- gam - order_discount }                                # patch 0207: from here on the slope of the average price
       sd_b <- demand_scale * shock_scale * runif(J, 0.05, 0.45) * exp(b_eff[[g]]); sd_e <- cost_scale * shock_scale * runif(J, 0.05, 0.45) * exp(e_eff[[g]])
       lb <- matrix(rnorm(J, 0, 1), J, TT); le <- matrix(rnorm(J, 0, 0.5), J, TT)
       for (t in 2:TT) {
@@ -312,19 +337,24 @@ make_synthetic_baci_dir <- function(out_dir,
         active[j, ] <- seq_len(TT) >= s & seq_len(TT) <= e
         if (runif(1) < 0.15) active[j, sample(seq_len(TT), 2)] <- FALSE
       }
-      if (shared_supply) { markets[[length(markets) + 1L]] <- list(I = I, ex = ex, sig = sig, gam = gam, lb = lb, le = le, lE = lE, active = active, k = spend_price); next }
+      if (shared_supply) { markets[[length(markets) + 1L]] <- list(I = I, ex = ex, sig = sig, gam = gam, lb = lb, le = le, lE = lE, active = active, k = spend_price, d = order_discount); next }
       for (t in seq_len(TT)) {
         a <- which(active[, t]); if (!length(a)) next
-        lP <- 0
-        for (it in 1:60) {                               # fixed point in ln P
+        if (order_discount > 0) {                        # patch 0207
+          lp <- .discounted(le[a, t], gam[a], lb[a, t], lE[t], sig, spend_price); lP <- log(sum(exp(lb[a, t] + (1 - sig) * lp))) / (1 - sig)
+          lA <- lb[a, t] + (sig - 1 + spend_price) * lP + lE[t]
+        } else {
+          lP <- 0
+          for (it in 1:60) {                             # fixed point in ln P
+            lA <- lb[a, t] + (sig - 1 + spend_price) * lP + lE[t]
+            lp <- (le[a, t] + gam[a] * lA) / (1 + sig * gam[a])
+            lP_new <- (1 / (1 - sig)) * log(sum(exp(lb[a, t] + (1 - sig) * lp)))
+            if (abs(lP_new - lP) < 1e-12) { lP <- lP_new; break }
+            lP <- 0.5 * lP + 0.5 * lP_new
+          }
           lA <- lb[a, t] + (sig - 1 + spend_price) * lP + lE[t]
           lp <- (le[a, t] + gam[a] * lA) / (1 + sig * gam[a])
-          lP_new <- (1 / (1 - sig)) * log(sum(exp(lb[a, t] + (1 - sig) * lp)))
-          if (abs(lP_new - lP) < 1e-12) { lP <- lP_new; break }
-          lP <- 0.5 * lP + 0.5 * lP_new
         }
-        lA <- lb[a, t] + (sig - 1 + spend_price) * lP + lE[t]
-        lp <- (le[a, t] + gam[a] * lA) / (1 + sig * gam[a])
         lx <- lA - sig * lp
         rows[[length(rows) + 1L]] <- data.table(t = years[t], i = ex[a], j = I, hs4 = g,
                                                 p = exp(lp), x = exp(lx))
@@ -358,7 +388,7 @@ make_synthetic_baci_dir <- function(out_dir,
                             good_sd = good_sd, importer_sd = importer_sd, within_sd = within_sd, uv_noise = uv_noise,
                             good_effects = g_eff, importer_effects = i_eff, sigma_good_sd = sigma_good_sd, sigma_good_effects = s_eff, shock_good_sd = shock_good_sd, demand_shock_effects = b_eff, supply_shock_effects = e_eff,
                             demand_sd = demand_sd, common_cost = common_cost, shock_cor = shock_cor, gamma_level = gamma_level, shared_supply = shared_supply, demand_common = demand_common, spend_price = spend_price,
-                            cost_scale = cost_scale, demand_scale = demand_scale, sigma_scale = sigma_scale, exporter_cost = exporter_cost, exporter_demand = exporter_demand))
+                            cost_scale = cost_scale, demand_scale = demand_scale, sigma_scale = sigma_scale, exporter_cost = exporter_cost, exporter_demand = exporter_demand, order_discount = order_discount))
   if (exporter_cost > 0 || exporter_demand > 0) { level <- function(x) if (is.null(x)) 0 else as.vector(apply(x, 1L, cumsum)); truth$exporters <- data.table(exporter = rep(as.integer(countries), each = TT), year = rep(as.integer(years), length(countries)), cost = level(own_cost), demand = level(own_demand)) }
   invisible(truth)
 }

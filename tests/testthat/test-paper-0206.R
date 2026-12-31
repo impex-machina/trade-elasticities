@@ -33,7 +33,7 @@ test_that("the exhibits are those of the current records, and each source can be
   for (p in c("data.table", "jsonlite")) skip_if_not_installed(p)
   e <- .pa_env("paper/exhibits.R"); d <- tempfile("te_exhibits_"); out <- file.path(d, "exhibits"); dir.create(out, recursive = TRUE); on.exit(unlink(d, recursive = TRUE)); page <- file.path(d, "exhibits.md")
   ex <- e$px_make(.pa_root(), out, page, figures = FALSE, say = function(...) NULL); expect_identical(attr(ex, "missing"), character(0))
-  id <- vapply(ex, e$px_name, ""); fig <- startsWith(id, "figure"); expect_identical(sum(fig), 4L); expect_identical(sum(!fig), 14L)
+  id <- vapply(ex, e$px_name, ""); fig <- startsWith(id, "figure"); expect_identical(sum(fig), 4L); expect_identical(sum(!fig), 17L)
   expect_setequal(list.files(file.path(.pa_root(), "paper", "exhibits")), c("all.tex", paste0(rep(id[!fig], each = 2L), c(".csv", ".tex")), paste0(rep(id[fig], each = 4L), c(".csv", ".pdf", ".png", ".tex"))))
   for (f in list.files(out)) expect_identical(.pa_rd("paper", "exhibits", f), readLines(file.path(out, f), encoding = "UTF-8"), info = f)
   expect_identical(.pa_rd("paper", "exhibits.md"), readLines(page, encoding = "UTF-8"))
@@ -135,7 +135,7 @@ test_that("the numbers in the texts are those of the records", {
   pr <- .pa_js("price_response_census_v0161"); a <- row(pr$pairs, sample = "all", years = "all", lag = 3); sx <- .pa_js("sigma_exporter_prices_census_v0170"); l3 <- row(sx$levels, by = "around", net = FALSE, sample = "all", years = "all", lag = 3, slope = 0.028); ten <- .pa_env("R/tariff_study.R")$tariff_study_at(10L); fl <- .pa_js("known_truth_flat_supply")$runs
   rl <- as.data.table(.pa_js("stage2_reliability_v0160_cfg")$split); kt <- as.data.table(.pa_js("known_truth_release")$runs)[arm == "release" & error == "baci"]; w50 <- .pa_js("stage2_shrinkage_census_v0170")$q1$shrink_wt$p50; s2 <- .pa_js("stage2b_summary"); sp <- .pa_js("sigma_product_census_0180")
   .pa_has(est, sprintf("come back in other years at %s;", n(sp$reproduce$spearman)), sprintf("about %s for the average product, against %s over three years on BACI's own prices and %s over ten years from tariffs", n(l3$published, 1L), n(l3$sigma, 1L), n(ten$est, 1L)),
-          sprintf("1%% more sales go with a price higher by %s%% (%s to %s), not by %s%%", n(a$response, 3L), n(a$lo, 3L), n(a$hi, 3L), n(a$implied)), sprintf("where the true \u03b3 is %s the estimate is %s", n(mean(fl$gamma_true), 3L), n(mean(fl$gamma))),
+          sprintf("1%% more sales go with an average price higher by %s%% (%s to %s), not by %s%%", n(a$response, 3L), n(a$lo, 3L), n(a$hi, 3L), n(a$implied)), sprintf("where the true \u03b3 is %s the estimate is %s", n(mean(fl$gamma_true), 3L), n(mean(fl$gamma))),
           sprintf("rank correlation %s between two periods, %s with the truth", n(rl[config == "v0160_period"]$rho_rank), n(mean(kt$within_r))), sprintf("it makes up %.0f%% of the curvature", 100 * w50), sprintf("$1+\\exp(L)$, %s on BACI", n(s2$sigma_update$level_sigma, 3L)))
   expect_true(1 / pr$factor$response > 90 && 1 / pr$factor$response < 110); for (x in list(est, own)) .pa_has(x, "about 100 times"); expect_identical(as.integer(s2$gamma_v_refresh$n_refresh), 7L); .pa_has(est, "On BACI that was the seventh.")
   expect_equal(s2$sigma_robust$n_estimated / pr$flows, 0.3, tolerance = 0.02); .pa_has(own, "three in ten of the pairs that ever trade get a \u03b3 of their own", sprintf("the median on BACI is %s", n(w50))); expect_equal(exp(2), 7.4, tolerance = 0.002)

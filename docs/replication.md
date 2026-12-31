@@ -159,6 +159,7 @@ missing in their folder and read what is there. Times are for one core.
 | `known_truth_shock_variances` | `Rscript validation/known_truth_shock_variances.R --out ../te_sim/shock --run` | 1 hour |
 | `known_truth_price_response` | `Rscript validation/known_truth_price_response.R --out ../te_sim/price --run` | ¼ hour |
 | `known_truth_exporter_supply` | `Rscript validation/known_truth_exporter_supply.R --out ../te_sim/exporter --run` | 1¼ hours |
+| `known_truth_order_size` | `Rscript validation/known_truth_order_size.R --out ../te_sim/orders --run` | ¼ hour |
 | `known_truth_direct_supply` | `Rscript validation/known_truth_direct_supply.R --out ../te_sim/direct --run` | 1½ hours |
 | `known_truth_sigma_pooled` | `Rscript validation/known_truth_sigma_pooled.R --out ../te_sim/pooled --run` | 1½ hours |
 | `known_truth_uv_noise` | `Rscript validation/known_truth_uv_noise.R --out ../te_sim/noise` | 3 hours |
@@ -294,4 +295,6 @@ files in BACI's layout to the published files is run on synthetic data by the te
 - **The author's private storage.** Notes on earlier sessions name an S3 bucket. It holds
   copies of what the commands above make, and nothing else is needed from it.
 - **Numbers from the literature.** They are cited where they stand. Those of the study of
-  tariffs, which README, card and record quote, are in `R/tariff_study.R`.
+  tariffs, which README, card and record quote, are in `R/tariff_study.R`, and those of the
+  studies of import prices, which the record and the paper's Tables 7 and 8 quote, in
+  `R/price_studies.R`, each with its table and page.

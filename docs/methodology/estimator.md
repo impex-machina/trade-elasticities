@@ -324,7 +324,8 @@ lowest value ([`beyond_infinity_correction.md`](beyond_infinity_correction.md)).
 | Differences between products in σ | come back in other years at 0.93; the third with the highest σ lies above the third with the lowest when measured another way, too | `sigma_product_census_0180`, `sigma_exporter_prices_census_v0170` |
 | The level of σ | too high: about 3.6 for the average product, against 1.9 over three years on BACI's own prices and 2.1 over ten years from tariffs | `sigma_exporter_prices_census_v0170`, `R/tariff_study.R` |
 | Differences between the importers of a product in σ | do not come back in other years; none are published | `sigma_product_census_0180` |
-| The level of γ | about 100 times too high: 1% more sales go with a price higher by 0.010% (−0.009 to 0.030), not by 0.42% | `price_response_census_v0161` |
+| The level of γ | about 100 times too high: 1% more sales go with an average price higher by 0.010% (−0.009 to 0.030), not by 0.42% | `price_response_census_v0161` |
+| What it costs a single supplier to make more | cannot be seen: BACI has neither orders nor firms, and larger orders that cost less can hide costs that rise | `known_truth_order_size`, `R/price_studies.R` |
 | Flat supply | is not recognized: where the true γ is 0.036 the estimate is 0.52 | `known_truth_flat_supply` |
 | Differences between the exporters in a market in γ | rank correlation 0.04 between two periods, 0.09 with the truth where the assumptions hold | `stage2_reliability_v0160_cfg`, `known_truth_release` |
 

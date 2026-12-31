@@ -39,7 +39,7 @@ it, the exporter does not.
   the importer spends on each imported product.
 - *Supply* is what can give an importer market power. Where it is not perfectly
   elastic, buying less brings the price down, and that is what an optimal tariff is
-  built on. Prices show little of it: an exporter's prices hardly move with what one
+  built on. Average prices show little of it: they hardly move with what one
   importer buys, and little with what all buy.
 
 For a tariff this means the following. Buyers who switch to other exporters

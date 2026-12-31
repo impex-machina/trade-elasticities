@@ -97,9 +97,11 @@ by region, HS6: the script's header says how.
 
 It writes `check.md` with two answers.
 
-- **Supply.** By how much an exporter's price rises when its market buys 1% more from it, and by how
-  much it should by the table. The first number does not rest on γ, σ or the assumption that demand
-  and cost shocks are unrelated.
+- **Supply.** By how much an exporter's average price rises when its market buys 1% more from it, and
+  by how much it should by the table. The first number does not rest on γ, σ or the assumption that
+  demand and cost shocks are unrelated. It is about average prices, which are what the method works
+  on, too. What a single supplier's costs do can be hidden behind them where larger orders cost less
+  ([`methodology/stage2_country.md`](methodology/stage2_country.md), "Behind a flat average price").
 - **σ.** How much less an exporter sells of a product when all its other products get dearer, against
   the table's σ, over 1, 3, 5 and 10 years; and whether the products that the table puts highest are
   the highest.

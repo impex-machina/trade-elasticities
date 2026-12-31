@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ============================================================================
-# paper/exhibits.R  (patch 0206)
+# paper/exhibits.R  (patch 0206; Tables 8, A8 and A9: patch 0207)
 #
 # The tables and figures of a paper on these estimates, made from the records of
 # this repository. Nothing is estimated and nothing is downloaded: a clone and R
@@ -18,9 +18,11 @@
 # drawing differs in its bytes from one computer to the next. --redraw draws all.
 #
 # Every number comes from a record (results/NAME.json, docs/results/NAME.md) or
-# from one of the three other files named under the exhibit; docs/replication.md
-# says how each of those is made. An exhibit whose record is not there is left out
-# and said so. tests/testthat/test-paper-0206.R makes the files again and compares.
+# from another file named under the exhibit; docs/replication.md says how each of
+# those is made. What other studies found is in R/tariff_study.R and
+# R/price_studies.R, with table and page. An exhibit whose record is not there is
+# left out and said so. tests/testthat/test-paper-0206.R makes the files again and
+# compares.
 # ============================================================================
 
 suppressPackageStartupMessages({ library(data.table); library(jsonlite) })
@@ -51,6 +53,10 @@ px_row <- function(x, ...) {                                                   #
   if (nrow(d) != 1L) stop("paper/exhibits.R: ", nrow(d), " rows for ", paste(names(k), k, sep = " = ", collapse = ", ")); d
 }
 
+#' What R/price_studies.R has for Tables 7, 8 and A8. @param e the environment it was sourced into. @return slopes, discount, products, and the slopes over
+#'   the shorter spans of Ganapati and Hottman's Table 12: of average prices, and at a given order size.
+px_prices <- function(e) { g <- e$GANAPATI_HOTTMAN; g <- g[g$panel != e$GANAPATI_HOTTMAN_PANEL, ]; list(slopes = as.data.table(e$price_studies()), discount = e$price_studies_discount(), products = e$PRICE_STUDIES_PRODUCTS, periods = data.table(average = (g$price - 1) / g$quantity, given_size = (g$given_size - 1) / g$quantity)) }
+
 HS_SECTIONS <- data.table(
   from = c(1L, 6L, 15L, 16L, 25L, 28L, 39L, 41L, 44L, 47L, 50L, 64L, 68L, 71L, 72L, 84L, 86L, 90L, 93L, 94L, 97L),
   section = c("Live animals and animal products", "Vegetable products", "Fats and oils", "Prepared food, drinks, tobacco", "Minerals and fuels", "Chemicals", "Plastics and rubber",
@@ -60,19 +66,20 @@ GROUPS <- c(food = "Agriculture and food (HS 01\u201324)", minerals = "Minerals 
             light = "Leather, wood, paper, textiles, footwear (41\u201367)", metals = "Stone, glass, metals (68\u201383)", machinery = "Machinery, vehicles, instruments, other (84\u201397)")
 
 # --- the exhibits --------------------------------------------------------------
-#' @param r px_reader(). @param study R/tariff_study.R's table for the years asked. @return a list of exhibits in the order of the paper: id, kind
-#'   (table or figure), title, notes, from (its sources) and head + body, or data + draw. A body row with only its first cell filled is a heading.
-px_exhibits <- function(r, study) {
+#' @param r px_reader(). @param study R/tariff_study.R's table for the years asked. @param prices px_prices(). @return a list of exhibits in the order of
+#'   the paper: id, kind (table or figure), title, notes, from (its sources) and head + body, or data + draw. A body row with only its first cell filled is
+#'   a heading.
+px_exhibits <- function(r, study, prices) {
   out <- list(); add <- function(...) out[[length(out) + 1L]] <<- list(...); missing <- character(0)
   need <- function(...) { n <- c(...); o <- lapply(n, r$json); bad <- n[vapply(o, is.null, NA)]; if (length(bad)) { missing <<- union(missing, bad); NULL } else stats::setNames(o, n) }
   h <- function(x, n) c(x, rep(NA_character_, n - 1L))                         # a heading inside a table
   rec <- function(...) sprintf("results/%s.json", c(...))
   R <- need("stage1_summary", "stage2b_summary", "elasticities_census_v0170", "product_summary_census", "price_response_census_v0161", "exporter_supply_census_v0161", "sigma_exporter_prices_census_v0170",
             "known_truth_release", "known_truth_flat_supply", "known_truth_sigma_level", "known_truth_price_response", "product_window_census", "sigma_product_census_0180", "stage2_reliability_v0160_cfg",
-            "sigma_window_census_v0110", "sigma_update_sensitivity_census_0181", "sigma_order_census", "sigma_line_census_v0170")
+            "sigma_window_census_v0110", "sigma_update_sensitivity_census_0181", "sigma_order_census", "sigma_line_census_v0170", "known_truth_order_size")
   if (is.null(R)) stop("paper/exhibits.R: records missing: ", paste(missing, collapse = ", "))
   s1 <- R$stage1_summary; s2 <- R$stage2b_summary; el <- R$elasticities_census_v0170; ps <- R$product_summary_census$distribution
-  pr <- R$price_response_census_v0161; xs <- R$exporter_supply_census_v0161; sx <- R$sigma_exporter_prices_census_v0170
+  pr <- R$price_response_census_v0161; xs <- R$exporter_supply_census_v0161; sx <- R$sigma_exporter_prices_census_v0170; PS <- copy(prices$slopes); setkey(PS, id)
   pv <- r$table("docs", "results", "release_preview_v0160.csv"); pv <- pv[, .(good, sigma = sigma_a, trade)]
 
   # ---- Table 1 ----
@@ -184,8 +191,26 @@ px_exhibits <- function(r, study) {
   if (is.null(ot)) missing <- c(missing, "optimal_tariff_at_prices_v0170") else { K <- as.data.table(ot$tariffs); ln <- function(w0, label) { z <- px_row(K, what = w0); c(label, px_num(z$factor, 3L), px_pct(c(z$p10, z$p50, z$p90), 1L), px_pct(z$above_5pct, 0L)) }
     add(id = "7", kind = "table", title = "The optimal tariff at the supply that prices show", head = c("", "Every \u03b3 times", "10%", "Median market", "90%", "Markets above 5%"), align = "p{5.6cm}rrrrr", from = rec("optimal_tariff_at_prices_v0170", "price_response_census_v0161", "exporter_supply_census_v0161"),
         body = rbind(ln("as_estimated", "As the method estimates it"), ln("upper", "At the most that prices allow"), ln("point", "At what prices show")),
-        notes = sprintf("Soderbery's optimal tariff of each of %s markets (importer \u00d7 product), from the published \u03c3 and \u03b3 multiplied by the factor in the second column. The factors make the estimated curves agree with the price response of Figure 2 over three years: its point estimate and the upper end of its interval. A buyer that took all an exporter sells would face the response of Table 6, %s%% for 1%% (%s to %s), and have an optimal tariff of %s (%s to %s).",
-                        px_int(ot$markets), px_num(all3$response, 3L), px_num(all3$lo, 3L), px_num(all3$hi, 3L), px_pct(tar(all3$response)), px_pct(tar(all3$lo)), px_pct(tar(all3$hi)))) }
+        notes = c(sprintf("Soderbery's optimal tariff of each of %s markets (importer \u00d7 product), from the published \u03c3 and \u03b3 multiplied by the factor in the second column. The factors make the estimated curves agree with the price response of Figure 2 over three years: its point estimate and the upper end of its interval. A buyer that took all an exporter sells would face the response of Table 6, %s%% for 1%% (%s to %s), and have an optimal tariff of %s (%s to %s).",
+                        px_int(ot$markets), px_num(all3$response, 3L), px_num(all3$lo, 3L), px_num(all3$hi, 3L), px_pct(tar(all3$response)), px_pct(tar(all3$lo)), px_pct(tar(all3$hi))),
+                  sprintf("All of this is for average prices, as Soderbery's formula is. Where larger orders cost less a unit, what a buyer gains or loses follows from the price at a given order size (Ganapati and Hottman 2026), and BACI has no orders. With the %s that they find for US imports (Table 8), the same for every exporter, the formula gives %s (%s to %s).",
+                          px_num(PS["ganapati_order", slope]), px_pct(PS["ganapati_order", slope], 0L), px_pct(PS["ganapati_order", lo], 0L), px_pct(PS["ganapati_order", hi], 0L)))) }
+
+  # ---- Table 8 ----
+  a3 <- px_row(P, sample = "all", years = "all", lag = 3); more <- function(b) b / (1 - b)          # for 1% more bought, where BACI's records have 1% more spent
+  of <- function(k) { z <- PS[k]; c(z$short, z$what, if (is.na(z$slope)) sprintf("%s to %s", px_num(z$lo), px_num(z$hi)) else px_ci(z$slope, z$lo, z$hi)) }
+  B <- as.data.table(pr$by_product); up <- mean(B$response > stats::qnorm(0.975) * B$se); down <- mean(B$response < -stats::qnorm(0.975) * B$se); half <- mean(B$response >= B$implied / 2); dc <- prices$discount; pe <- prices$periods; so <- prices$products$products
+  steepest <- max(PS$slope, PS[is.na(slope)]$hi, na.rm = TRUE)
+  add(id = "8", kind = "table", title = "How much prices rise when more is bought: this and other studies", head = c("Study", "What is compared", "Price change for 1% more bought, %"), align = "p{5.5cm}p{6.1cm}r", from = c(rec("price_response_census_v0161", "stage2b_summary"), "R/price_studies.R"),
+      body = rbind(h("Average prices of a product from a country", 3L), c("This repository (Figure 2)", "an exporter's sales in one market and in its others, all importers, 1995\u20132024, over three years", px_ci(more(a3$response), more(a3$lo), more(a3$hi))),
+                   of("amiti"), of("fajgelbaum"), of("khandelwal_2018"), of("khandelwal_2025"), of("ganapati"),
+                   h("Single orders and suppliers, US imports", 3L), of("ganapati_order"), of("ganapati_discount"), of("alviarez"),
+                   h("The method, on the data of the first line", 3L), c("As estimated (Table 2)", "the median combination's \u03b3", px_num(s2$gamma_median))),
+      notes = c("Percent, with 95% intervals; each number is a \u03b3. Studies of tariffs set the change of the price before duty against that of the quantity bought. Where a study prints the two apart, the number is their ratio, and the interval takes them as independent. `R/price_studies.R` has the table and page of each.",
+                sprintf("In Ganapati and Hottman's data two slopes offset each other. At a given order size the price rises by %s; larger orders take off %s, which is %s times the %s of a change in quantity that goes through the size of orders. That makes %s, against %s measured on average prices. Over shorter spans, from a month to a year, average prices give %s to %s and a given order size %s to %s.",
+                        px_num(PS["ganapati_order", slope], 3L), px_num(dc$taken_off, 3L), px_num(dc$discount, 3L), px_num(dc$part, 2L), px_num(PS["ganapati_order", slope] - dc$taken_off, 3L), px_num(PS["ganapati", slope], 3L), px_num(min(pe$average)), px_num(max(pe$average)), px_num(min(pe$given_size)), px_num(max(pe$given_size))),
+                sprintf("BACI has neither orders nor firms, so the first line says nothing about what it costs a supplier to make more; Table A9 has what BACI rules out. The method sees no more than BACI does, and its median \u03b3 is %s times the steepest number of any study here.", px_num(s2$gamma_median / steepest, 1L)),
+                sprintf("By product: Soderbery and Tobias (2026) sort US imports by how the price with the duty in it answered to the tariffs of 2018 and 2019, and find %s products where it rose by less than the duty, %s where it rose by as much and %s where it rose by more. Of the %s products that BACI can say something about, prices rise with sales for %s, fall for %s, and cannot be told from flat for the rest (Table A8).", px_int(so[["less"]]), px_int(so[["full"]]), px_int(so[["more"]]), px_int(nrow(B)), px_pct(up, 0L), px_pct(down, 0L))))
 
   # ---- Appendix: Table A1 ----
   A <- as.data.table(sx$levels)
@@ -236,6 +261,22 @@ px_exhibits <- function(r, study) {
                    c("the share of a product's lines traded on exchanges or by reference price (Rauch 1999)", px_int(O$rauch$products), e(O$rauch$new)), h("Median \u03c3 by Rauch's classes", 3L), cl[, cbind(paste0(toupper(substr(cls, 1L, 1L)), substring(cls, 2L)), px_int(n), px_num(new))]),
       notes = sprintf("The two outside measures go with each other at %s. Whether the HS6 lines of a heading differ in \u03c3 is not settled: the third of the lines that lie highest in their heading comes out %s above the lowest, and %s with the exporters' own trends taken out.", px_num(R$sigma_order_census$described$cepii_rauch), px_ci(lines[(!net)]$est, lines[(!net)]$lo, lines[(!net)]$hi), px_ci(lines[(net)]$est, lines[(net)]$lo, lines[(net)]$hi)))
 
+  # ---- Table A8 ----
+  G8 <- as.data.table(pr$together); to <- function(label, ...) { z <- px_row(G8, ...); c(label, px_ci(z$response, z$lo, z$hi, 3L), px_num(z$implied), px_int(z$n)) }; p3 <- px_row(pr$products, lag = 3); f8 <- copy(f2); f8[4:.N, sample := paste0("over 3 years, ", sub("^changes ", "", sample))]
+  add(id = "A8", kind = "table", title = "The price response by sample and by product", head = c("", "Price response, % (95% interval)", "If prices moved as estimated", "Changes"), align = "p{7cm}rrr", from = rec("price_response_census_v0161"),
+      body = rbind(h("(a) An exporter's price in a market against its sales there", 4L), f8[, cbind(sample, px_ci(response, lo, hi, 3L), px_num(implied), px_int(n))],
+                   h("(b) An exporter's average price against its sales to all markets", 4L), to("over 1 year", sample = "all", years = "all", lag = 1), to("over 3 years", sample = "all", years = "all", lag = 3), to("over 5 years", sample = "all", years = "all", lag = 5), to("over 3 years, within 1995\u20132009", sample = "all", years = "early", lag = 3), to("over 3 years, within 2010\u20132024", sample = "all", years = "late", lag = 3),
+                   to("over 3 years, exporters below 20% of their markets", sample = "below20", years = "all", lag = 3), to("over 3 years, against exporters of the same region", sample = "region", years = "all", lag = 3)),
+      notes = c(sprintf("Percent by which prices rise with 1%% more sales. (a) is Figure 2. For (b) exporters are compared with those that sell in other markets, all below 10%% of their markets unless said otherwise. By the rules fixed beforehand (a) finds the method's level %s, and (b) is %s: too much for flat supply, too little for a common curve. Most of (b) is not a supply curve, since the direct measure of one in Table 6 reads %s. What it is has not been measured; one candidate is the mix of HS6 lines.", tolower(pr$reading$pairs), tolower(pr$reading$together), px_num(all3$response, 3L)),
+                sprintf("Single products, (a) over 3 years: of the %s that can be read (of %s), %s rise by more than can be told from zero, %s fall, and %s cannot be told from flat. The median is %s, the mean %s (standard error %s), the standard deviation of the true slopes %s, and the order comes back in the other half of the years at %s. For %s the price response reaches half of what the method implies.",
+                        px_int(p3$products), px_int(p3$of), px_pct(up), px_pct(down), px_pct(1 - up - down), px_num(p3$median, 3L), px_num(p3$mean, 3L), px_num(p3$mean_se, 3L), px_num(p3$sd), px_num(p3$halves), px_pct(half))))
+
+  # ---- Table A9 ----
+  OS <- R$known_truth_order_size; K9 <- as.data.table(OS$readings); B9 <- as.data.table(OS$baci); J9 <- as.data.table(OS$reading); ci9 <- function(d, m) { z <- px_row(d, measure = m, lag = 3); px_ci(z$response, z$lo, z$hi) }; n9 <- c(flat = "Costs flat, no discount", discount = "Costs flat, larger orders cheaper", discount_shared = "Costs rise with sales to all markets, larger orders cheaper", discount_own = "Costs rise with sales in the one market, larger orders cheaper")
+  add(id = "A9", kind = "table", title = "What BACI would show if larger orders were cheaper", head = c("Simulated supply", "Against sales in the market", "The same, in truth", "Against sales to all markets", "On BACI"), align = "p{5cm}rrrr", from = rec("known_truth_order_size", "price_response_census_v0161", "exporter_supply_census_v0161"),
+      body = rbind(t(vapply(names(n9), function(k) c(n9[[k]], ci9(K9[kind == k], "own"), px_num(px_row(K9, kind = k, measure = "own", lag = 3)$true), ci9(K9[kind == k], "all"), if (J9[kind == k]$ruled_out) "ruled out" else "not ruled out"), character(5L))), c("BACI", ci9(B9, "own"), NONE, ci9(B9, "all"), NONE)),
+      notes = sprintf("The measures of Figure 2 and of Table 6 over 3 years, on simulated trade (three panels of a kind read as one, 108 products): percent by which prices rise with 1%% more sales. Larger orders: a unit costs %s%% less when a market buys 1%% more, as in Table 8. Costs that rise: by %s%% for 1%% more. The truth of the last measure is 0 unless costs rise with sales to all markets. A kind is ruled out if one of the two intervals lies further from BACI's than the measure has erred where the truth is known (%s and %s).", px_num(OS$meta$discount$used), px_num(OS$meta$kinds$discount_own$gamma_level), px_num(OS$meta$allowance$own), px_num(OS$meta$allowance$all)))
+
   attr(out, "missing") <- missing; out
 }
 
@@ -278,10 +319,11 @@ px_write <- function(x, file) { con <- base::file(file, "wb"); on.exit(close(con
 px_csv <- function(d) { f <- tempfile(fileext = ".csv"); on.exit(unlink(f)); data.table::fwrite(d, f, eol = "\n", na = ""); readLines(f, encoding = "UTF-8") }
 px_name <- function(x) paste0(x$kind, x$id)
 px_label <- function(x) sprintf("%s %s", if (x$kind == "table") "Table" else "Figure", x$id)
+px_right <- function(x) strsplit(gsub("[{][^}]*[}]", "", x$align), "")[[1L]] == "r"            # the columns of numbers
 
 px_table_tex <- function(x) {
   b <- x$body; row <- function(v) if (all(is.na(v[-1L]))) sprintf("\\multicolumn{%d}{l}{\\emph{%s}} \\\\", length(v), px_tex(v[1L])) else paste0(paste(px_tex(ifelse(is.na(v), "", v)), collapse = " & "), " \\\\")
-  head <- px_tex(x$head); head <- ifelse(nchar(x$head) > 12L, sprintf("\\shortstack[r]{%s}", vapply(x$head, function(s) paste(px_tex(strwrap(s, 16L)), collapse = "\\\\"), "")), head); if (nchar(x$head[1L])) head[1L] <- px_tex(x$head[1L])
+  head <- px_tex(x$head); head <- ifelse(nchar(x$head) > 12L & px_right(x), sprintf("\\shortstack[r]{%s}", vapply(x$head, function(s) paste(px_tex(strwrap(s, 16L)), collapse = "\\\\"), "")), head)
   c(sprintf("%% %s: made by paper/exhibits.R from %s. Do not edit.", px_label(x), paste(x$from, collapse = ", ")), "\\begin{table}[htbp]", "\\centering", sprintf("\\caption{%s}", px_tex(x$title)), sprintf("\\label{tab:%s}", x$id), "\\footnotesize", sprintf("\\begin{tabular}{%s}", x$align), "\\toprule",
     paste0(paste(head, collapse = " & "), " \\\\"), "\\midrule", apply(b, 1L, row), "\\bottomrule", "\\end{tabular}", "\\par\\smallskip", sprintf("\\begin{minipage}{\\linewidth}\\footnotesize \\emph{Notes:} %s\\end{minipage}", paste(px_tex(x$notes), collapse = " ")), "\\end{table}")
 }
@@ -291,7 +333,7 @@ px_figure_tex <- function(x) c(sprintf("%% %s: made by paper/exhibits.R from %s.
 px_page <- function(ex, dir) {
   md <- function(s) gsub("|", "\\|", s, fixed = TRUE)
   one <- function(x) c(sprintf("## %s. %s", px_label(x), x$title), "", if (x$kind == "figure") sprintf("![%s](%s/figure%s.png)", x$title, dir, x$id) else {
-    b <- x$body; c(paste0("| ", paste(md(x$head), collapse = " | "), " |"), paste0("|", paste(c("---", rep("---:", length(x$head) - 1L)), collapse = "|"), "|"), apply(b, 1L, function(v) paste0("| ", paste(if (all(is.na(v[-1L]))) c(sprintf("*%s*", md(v[1L])), rep("", length(v) - 1L)) else md(ifelse(is.na(v), "", v)), collapse = " | "), " |"))) },
+    b <- x$body; c(paste0("| ", paste(md(x$head), collapse = " | "), " |"), paste0("|", paste(ifelse(px_right(x), "---:", "---"), collapse = "|"), "|"), apply(b, 1L, function(v) paste0("| ", paste(if (all(is.na(v[-1L]))) c(sprintf("*%s*", md(v[1L])), rep("", length(v) - 1L)) else md(ifelse(is.na(v), "", v)), collapse = " | "), " |"))) },
     "", paste("*Notes.*", paste(x$notes, collapse = " ")), "", sprintf("*Files:* %s. *Numbers from:* %s.", paste(sprintf("[`%s`](%s/%s)", f <- paste0(px_name(x), if (x$kind == "table") c(".tex", ".csv") else c(".pdf", ".tex", ".csv")), dir, f), collapse = ", "), paste(sprintf("[`%s`](../%s)", x$from, x$from), collapse = ", ")), "")
   c("# Tables and figures", "", "<!-- GENERATED by paper/exhibits.R from the records of this repository. Do not edit. -->", "",
     "Made by `Rscript paper/exhibits.R` from the records of this repository; nothing is estimated for them. What each one supports, and what it does not, is in the [paper's guide](README.md). Every record is made again as [`docs/replication.md`](../docs/replication.md) says. LaTeX: each table and figure has a `.tex` file of its own, and [`all.tex`](exhibits/all.tex) puts them into one document (packages `booktabs` and `graphicx`).", "",
@@ -304,7 +346,7 @@ px_all_tex <- function(ex) c("% All tables and figures in one document: pdflatex
 #' Makes all files. @param out the folder. @param page the page (NULL: none). @param figures draw them. @param redraw also those whose numbers have not changed.
 #' @return the exhibits, invisibly.
 px_make <- function(root, out, page, figures = TRUE, redraw = FALSE, say = message) {
-  e <- new.env(); sys.source(file.path(root, "R", "tariff_study.R"), envir = e); ex <- px_exhibits(px_reader(root), function(y) data.table::as.data.table(e$tariff_study_at(y))); dir.create(out, recursive = TRUE, showWarnings = FALSE)
+  e <- new.env(); for (f in c("tariff_study.R", "price_studies.R")) sys.source(file.path(root, "R", f), envir = e); ex <- px_exhibits(px_reader(root), function(y) data.table::as.data.table(e$tariff_study_at(y)), px_prices(e)); dir.create(out, recursive = TRUE, showWarnings = FALSE)
   for (x in ex) { f <- file.path(out, px_name(x))
     if (x$kind == "table") { b <- as.data.frame(x$body, stringsAsFactors = FALSE); b[is.na(b)] <- ""; names(b) <- ifelse(nzchar(x$head), x$head, "item"); px_write(px_csv(b), paste0(f, ".csv")); px_write(px_table_tex(x), paste0(f, ".tex")); next }
     new <- px_csv(x$data); old <- if (file.exists(paste0(f, ".csv"))) sub("\r$", "", readLines(paste0(f, ".csv"), encoding = "UTF-8", warn = FALSE)) else character(0); same <- identical(new, old) && all(file.exists(paste0(f, c(".pdf", ".png"))))
