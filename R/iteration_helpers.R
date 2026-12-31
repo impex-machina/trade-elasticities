@@ -483,7 +483,7 @@ gamma_v_step <- function(prev, cur) {
 # v0.13.0 ran exactly two refreshes after the sigma update and the second
 # still moved 5.8% of directly estimated rows by more than 1%. Since patch
 # 0169 the refreshes run until one meets a stop rule fixed before the run
-# (docs/next_session_queue.md), at most --stage2-gamma-v-refresh of them, and
+# (docs/measurement_log.md), at most --stage2-gamma-v-refresh of them, and
 # --stage2b-refresh-from continues an earlier run's refreshes instead of
 # re-running them: the earlier run's update-pass table and refreshes 1..K are
 # taken from its folder once this run's rebuilt state is shown to be that

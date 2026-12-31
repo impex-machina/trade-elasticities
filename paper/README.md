@@ -23,9 +23,9 @@ they are always those of the current records.
 | Statement | Exhibits | How firm it is |
 |---|---|---|
 | The method returns steep supply curves on BACI, and BACI's own prices contradict them: an exporter's average price hardly rises when a market buys more from it. | Tables 2 and 7, Figure 2 | In every sample, over one, three and five years and in both halves of the period (Table A8); read by a rule that was fixed before the numbers. The measurement finds the true slope on simulated trade (Table A2). |
-| Other studies that measure average prices find little or no response either. | Table 8 | Five estimates for US tariffs of 2018 to 2025, from −0.03% to 0.11% for 1% more bought, none of them told from zero. The method's median is 0.78%, more than twice the steepest number of any study, single suppliers included. |
+| Other studies that measure average prices find little or no response either. | Table 8 | Five estimates for US tariffs of 2018 to 2025, from −0.03% to 0.11% for 1% more bought, in quantity, none of them told from zero. The method's median is 0.78%, more than twice the steepest number of any study, single suppliers included. |
 | The method cannot tell flat supply from steep. Where the true curve is nearly flat, it returns a steep one all the same. | Table 4 | On three simulated panels. The cause is known: demand and cost shocks that go together, which the method rules out. |
-| Nor does an exporter have one common curve for all its markets that is anything but nearly flat. | Table 6 | By a rule fixed beforehand. One reading is higher: an exporter's average price rises by 0.135% with 1% more sales to all markets (Table A8, (b)). By its rule that is unclear, and most of it is something other than such a curve. |
+| Nor does an exporter have one common curve for all its markets that is anything but nearly flat. | Table 6 | By a rule fixed beforehand. One reading is higher: an exporter's average price rises by 0.135% with 1% more sales, by value, to all markets (Table A8, (b)). By its rule that is unclear, and most of it is something other than such a curve. |
 | The level of σ is too high. | Figures 1 and 3, Table A1 | Over three years BACI alone shows it, provided that supply is as flat as prices show. Over ten years BACI alone leaves it open, and changes in tariffs show it. Where the measurement errs on simulated trade, it is upward (Table A3), and no other treatment of unit values brings the estimate down (Table A4). |
 | Products differ in σ in the order that the method gives them. | Figure 4, Tables 5 and A7 | Firm for thirds of the products, loose for a single one: rank correlation 0.41 with its own σ measured another way. |
 | What sets one importer of a product apart from another, or one exporter in a market from another, does not come back in other years. | Table 5 | On 25 products drawn at random. |
@@ -45,7 +45,7 @@ in σ (Table A7, notes). How the estimates of Soderbery (2018) themselves, made 
 years, do in the check against prices;
 [`analysis/check_elasticities.R`](../analysis/check_elasticities.R) can say it once they are at
 hand. Whether tariffs, exchange rates or monthly customs data would give a supply curve where BACI
-gives none. [`docs/next_session_queue.md`](../docs/next_session_queue.md) has the measurements,
+gives none. [`docs/measurement_log.md`](../docs/measurement_log.md) has the measurements,
 their rules and what was closed.
 
 ### Other studies of import prices
@@ -79,7 +79,7 @@ Table 7 has it (its notes).
 | Departures from the published method | the same, section 10 |
 | Measuring supply from prices | header of [`analysis/price_response_census.R`](../analysis/price_response_census.R) and of [`analysis/exporter_supply_census.R`](../analysis/exporter_supply_census.R); [`stage2_country.md`](../docs/methodology/stage2_country.md), "The level of γ, seen from outside" and "One supply curve per exporter" |
 | Measuring σ from exporters' prices | header of [`analysis/sigma_exporter_prices_census.R`](../analysis/sigma_exporter_prices_census.R); the same notebook, "The level of σ, seen from outside" |
-| The rules fixed beforehand | [`docs/next_session_queue.md`](../docs/next_session_queue.md), (g), (h), (j), (n) and (o) |
+| The rules fixed beforehand | [`docs/measurement_log.md`](../docs/measurement_log.md), (g), (h), (j), (n) and (o) |
 | What other studies found | [`R/price_studies.R`](../R/price_studies.R), [`R/tariff_study.R`](../R/tariff_study.R) |
 | Simulations | headers of the scripts in [`validation/`](../validation) and their records in [`docs/results/`](../docs/results) |
 | Limitations | [`docs/known_limitations_record.md`](../docs/known_limitations_record.md) |
@@ -98,9 +98,9 @@ which the data editors of the American Economic Association, the *Review of Econ
 |---|---|
 | Data availability statement | section 4, ready to be copied |
 | Right to use and to pass on the data | section 4 |
-| License of code and of data | MIT ([`LICENSE`](../LICENSE)); CC BY 4.0 for the estimates |
+| License of code and of data | MIT ([`LICENSE`](../LICENSE)); CC BY 4.0 for the estimates; what the first stage owes to Grant and Soderbery's package is in the [README](../README.md#license) |
 | List of data files | [`docs/replication.md`](../docs/replication.md), section 2; checksums in [`data/manifest.csv`](../data/manifest.csv) |
-| Description of variables | [dataset card](../docs/hf_dataset_card.md) and [README](../README.md#a-worked-example) |
+| Description of variables | [`docs/codebook.md`](../docs/codebook.md), every column of every file |
 | Software and versions | [`renv.lock`](../renv.lock); README, *Replication setup* |
 | Randomness | none in the estimation; simulations and resampling have fixed seeds, in the scripts |
 | Memory, storage, time | `docs/replication.md`, sections 1 to 3 |
@@ -126,15 +126,16 @@ its section 4.
 > authors' page, and the classes of Rauch (1999), from the R package `concordance`. No data are
 > confidential, and none had to be bought.
 
-## 5. Before submission
+## 5. What a paper on the method still needs
 
-- Set the published estimates of Soderbery (2018) beside prices (section 1, *What is open*). It is
+- The published estimates of Soderbery (2018) set beside prices (section 1, *What is open*). It is
   the first comparison a reader will miss.
-- Look up the working papers of Table 8 again. Their numbers can have changed since December 2026,
-  and `R/price_studies.R` says which version was read.
-- Make the records on BACI a second time, from the release's files, and say so in
-  `docs/replication.md`, section 4.
-- Tag the state of the code that the paper describes, and name the tag and the data release in it.
+- A second look at the working papers of Table 8. Their numbers can have changed since December
+  2026, and `R/price_studies.R` says which version was read.
+- The records on BACI made a second time, from the release's files. What has been made twice so far
+  is in `docs/replication.md`, section 4.
+- The releases it rests on: v0.17.0 of the data, and that of the code in
+  [`CITATION.cff`](../CITATION.cff). If the code changes for the paper, a new tag.
 
 ## 6. Using the elasticities in a paper on something else
 

@@ -18,12 +18,12 @@
 # Usage (r7a.16xlarge; ~1h incl. S3 pull; run AFTER Phase 3 upload,
 # BEFORE terminate -- outputs go to a census/ prefix, never the release):
 #   mkdir -p /tmp/census/baci && cd /tmp/v040/trade-elasticities
-#   aws s3 cp s3://trade-elast-baci-hs92-v202601-hs4/<BACI_CSV_PREFIX>/ \
+#   aws s3 cp $TE_BUCKET/<BACI_CSV_PREFIX>/ \
 #     /tmp/census/baci/ --recursive --exclude "*" --include "BACI_HS92_Y*_V202601*.csv"
 #   Rscript analysis/hs6_survivorship_census.R --data /tmp/census/baci \
 #     --out /tmp/census/hs6_survivorship_census.csv
 #   aws s3 cp /tmp/census/hs6_survivorship_census.csv \
-#     s3://trade-elast-baci-hs92-v202601-hs4/census/
+#     $TE_BUCKET/census/
 #
 # BACI columns: t = year, i = exporter, j = importer, k = HS6 product
 # (character; leading zeros matter), v = value. Memory: full HS6 panel is

@@ -7,7 +7,7 @@
 # is what separates the products' sigma of v0.16.0 from v0.15.0's. If it is
 # larger in products that are hard to substitute, v0.15.0's order of products
 # had a reason to look like substitution without measuring it
-# (docs/next_session_queue.md, (e), step 13).
+# (docs/measurement_log.md, (e), step 13).
 #
 # For a pair (importer, exporter, product) that traded in the four years
 # t-2 .. t+1: a the change of ln unit value from t-1 to t, c the change from
@@ -20,7 +20,7 @@
 # Observations with |d ln unit value| >= 2 in any of the three years are left
 # out, as Stage 2 does with the year itself.
 #
-# Described; the rule that reads it is in docs/next_session_queue.md.
+# Described; the rule that reads it is in docs/measurement_log.md.
 #
 # Usage (repo root; local, no EC2; ~5-10 min, most of it reading the cache):
 #   Rscript analysis/unit_value_error_by_product.R --raw-cache FILE [--trim 2] [--goods-per-step 40]

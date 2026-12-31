@@ -253,7 +253,7 @@ test_that("00_setup.R and the sensitivity census record the damping", {
 })
 
 test_that("the queue's rule (c) and the methodology note", {
-  q <- .r170_rd("docs", "next_session_queue.md")
+  q <- .r170_rd("docs", "measurement_log.md")
   expect_match(q, "(c) *Damping the refreshes -- decided 2026-12-17, patch 0170; rule fixed here before the numbers.*", fixed = TRUE)
   expect_match(q, "The weight 0.5 is fixed here, not tuned on the runs.", fixed = TRUE)
   expect_match(q, "**ADOPT** if MET in at least three of the four runs and SAME POINT on rows and on cells in all four", fixed = TRUE)

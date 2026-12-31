@@ -3,7 +3,7 @@
 # the default)
 #
 # The 2% rehearsal of patch 0172 read ADOPT under the rule fixed in
-# docs/next_session_queue.md (d), so the sticky lookup is the default: a run
+# docs/measurement_log.md (d), so the sticky lookup is the default: a run
 # with no flag uses it from refresh 3, --stage2-gamma-v-refresh-no-sticky
 # restores the rule of every release through v0.14.0, and the runner's header
 # says which. Locks the CLI, the header, the reading in the queue and the
@@ -35,7 +35,7 @@ test_that("CLI: the sticky lookup is on by default; --stage2-gamma-v-refresh-no-
 })
 
 test_that("the reading of (d) in the queue and the note", {
-  q <- .r173_rd("docs", "next_session_queue.md")
+  q <- .r173_rd("docs", "measurement_log.md")
   expect_match(q, "*Reading of (d) (2026-12-22, patch 0173): **ADOPT**.*", fixed = TRUE)
   expect_match(q, "met the stop rule in three of the four runs -- odd at its sixth refresh, early at its fourth, late at its fifth", fixed = TRUE)
   expect_match(q, "no product's median gamma moved by more than 0.6% and no median opt_tariff by more than 1.0%", fixed = TRUE)

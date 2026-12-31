@@ -3,7 +3,7 @@
 #
 # (patch 0190) gamma from one regression per pair (R/direct_supply.R), a trial
 # beside the pipeline, and the two scripts that read it by rules written down in
-# docs/next_session_queue.md, (f).
+# docs/measurement_log.md, (f).
 #   1. the estimate: near the truth where its assumptions hold; the numbers of a
 #      separate version in Python; what must not move it does not;
 #   2. pairs with too few years take their market's value, a market without any
@@ -95,7 +95,7 @@ test_that("rank correlations are averaged over the halves, a product drawn for b
 })
 
 test_that("both rules read as they are written in the queue", {
-  e <- .ds_env("analysis/direct_supply_trial.R", "validation/known_truth_direct_supply.R"); q <- paste(readLines(file.path(.ds_root(), "docs", "next_session_queue.md"), warn = FALSE, encoding = "UTF-8"), collapse = " ")
+  e <- .ds_env("analysis/direct_supply_trial.R", "validation/known_truth_direct_supply.R"); q <- paste(readLines(file.path(.ds_root(), "docs", "measurement_log.md"), warn = FALSE, encoding = "UTF-8"), collapse = " ")
   for (x in c("are at most 0.02 lower; K2, the importers' within a product are at least 0.05 higher, both; K3, the error of a cell's `opt_tariff` is at least 0.05 lower", "both rank correlations at least 0.50", "**DOES NOT ADVANCE** if both correlations of B1 are below 0.30, if B2 fails, or if the published order is seen better for one of the two and the direct one for neither", "Step 2 uses the check only for what K4 holds for")) expect_true(grepl(x, q, fixed = TRUE), info = x)
   s <- function(p = -0.01, i = 0.06, t = -0.06) data.table::rbindlist(lapply(c("assumed", "harder"), function(k) data.table::data.table(panel = k, arm = c("release", "direct"), products_gamma_r = c(0.6, 0.9), products_tariff_r = c(0.8, 0.8 + if (k == "harder") p else 0), products_tariff_level = 0, within_good_gamma_r = c(0.3, 0.5), within_good_tariff_r = c(0.2, 0.2 + i), within_r = 0.1, opt_tariff_err = c(0.5, 0.5 + t))))
   k <- function(...) unlist(e$ktd_reading(s(...))$rule); expect_true(e$ktd_reading(s())$holds); expect_equal(unname(k(p = -0.03)), c(FALSE, TRUE, TRUE)); expect_equal(unname(k(i = 0.04)), c(TRUE, FALSE, TRUE)); expect_equal(unname(k(t = -0.04)), c(TRUE, TRUE, FALSE)); expect_false(e$ktd_reading(s(t = -0.04))$holds); expect_null(e$ktd_reading(s())$check_works)
@@ -119,7 +119,7 @@ test_that("the trial script reads its runs from end to end, never the direct est
   go <- function(...) { x <- c(...); old <- setwd(root); on.exit(setwd(old)); o <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", "analysis/direct_supply_trial.R", x), stdout = TRUE, stderr = TRUE)); list(out = paste(o, collapse = "\n"), status = if (is.null(attr(o, "status"))) 0L else attr(o, "status")) }
   arg <- function(e = a, l = b, r = rc, p = pub) c("--early", shQuote(e), "--late", shQuote(l), "--raw", shQuote(r), "--published", shQuote(p), "--share", "1", "--json", shQuote(js), "--md", shQuote(md))
   o <- go(arg()); expect_identical(o$status, 0L, info = o$out); z <- jsonlite::fromJSON(js); t <- paste(readLines(md, warn = FALSE), collapse = "\n"); expect_identical(z$products, 4L); expect_identical(z$published$of, 4L); expect_false(grepl("NaN|NULL|\\bNA\\b", t))
-  expect_true(z$reading$result %in% c("ADVANCES", "NO CLEAR DIFFERENCE", "DOES NOT ADVANCE")); expect_true(grepl(paste0("**Reading by the rule (`docs/next_session_queue.md`, (f), step 2): ", z$reading$result, ".**"), t, fixed = TRUE)); expect_equal(nrow(z$gains), 6L); expect_equal(nrow(z$published$gains), 6L)
+  expect_true(z$reading$result %in% c("ADVANCES", "NO CLEAR DIFFERENCE", "DOES NOT ADVANCE")); expect_true(grepl(paste0("**Reading by the rule (`docs/measurement_log.md`, (f), step 2): ", z$reading$result, ".**"), t, fixed = TRUE)); expect_equal(nrow(z$gains), 6L); expect_equal(nrow(z$published$gains), 6L)
   # the same numbers from the functions, one period's table against the other period's prices
   R <- lapply(c(early = a, late = b), u$dst_run); P <- lapply(R, function(r) { x <- w$raw[year >= r$years[1] & year <= r$years[2]]; f <- u$direct_supply(x, r$sigma); list(r = r, x = u$dst_market_demand(x), t = u$direct_supply_fill(r$table, f, u$optimal_tariff, r$rows)) }); both <- function(p) list(release = P[[p]]$r$table, direct = P[[p]]$t)
   g <- u$dst_gains(rbind(u$dst_check(P$late$x, both("early"), P$early$r$rows), u$dst_check(P$early$x, both("late"), P$late$r$rows))); expect_equal(z$gains$gain, g$gain, tolerance = 1e-6); expect_equal(z$gains$lo, g$lo, tolerance = 1e-6)

@@ -97,7 +97,7 @@ by region, HS6: the script's header says how.
 
 It writes `check.md` with two answers.
 
-- **Supply.** By how much an exporter's average price rises when its market buys 1% more from it, and
+- **Supply.** By how much an exporter's average price rises when its market buys 1% more from it (by value), and
   by how much it should by the table. The first number does not rest on γ, σ or the assumption that
   demand and cost shocks are unrelated. It is about average prices, which are what the method works
   on, too. What a single supplier's costs do can be hidden behind them where larger orders cost less

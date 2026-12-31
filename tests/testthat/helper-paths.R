@@ -108,24 +108,29 @@ assert_cpp_files_present <- function(cpp_dir = NULL) {
 `%||%` <- function(a, b) if (is.null(a) || (length(a) == 1L && is.na(a))) b else a   # patch 0053: same semantics as R/utils_general.R
 
 
-#' (patch 0143) The generated documentation as one string: README.md followed by
-#' docs/known_limitations_record.md, the long-form Known-limitations record
-#' that scripts/build_readme.R renders from its own template under the same
-#' lock. The record tests of patches 0116-0139 lock sentences that the README
-#' stated in full through patch 0142 and that the split moved into the record;
-#' they read this so the lock is "the generated docs state it", wherever it sits.
+#' (patch 0143) The generated documentation as one string: README.md, the
+#' record of limitations and, since patch 0210, the codebook. scripts/build_readme.R
+#' renders all three under the same lock. The tests of patches 0116-0139 lock
+#' sentences that the README stated in full through patch 0142, those of later
+#' ones some that stood in its table of columns through patch 0209; they read
+#' this, so the lock is "the generated docs state it", wherever it sits.
 generated_docs_text <- function(root = dirname(locate_source_dir())) {
-  paste(c(readLines(file.path(root, "README.md"), warn = FALSE, encoding = "UTF-8"),
-          readLines(file.path(root, "docs", "known_limitations_record.md"), warn = FALSE, encoding = "UTF-8")),
-        collapse = "\n")
+  paste(unlist(lapply(c("README.md", "docs/known_limitations_record.md", "docs/codebook.md"),
+                      function(f) readLines(file.path(root, f), warn = FALSE, encoding = "UTF-8"))), collapse = "\n")
 }
 
-#' (patch 0143) Both templates as one string, for tests that lock a placeholder
+#' (patch 0210) The columns that a part of the codebook describes: every name in the
+#' first cell of its tables. @param part a heading of docs/codebook.md, "The main table".
+codebook_columns <- function(part, root = dirname(locate_source_dir())) {
+  L <- readLines(file.path(root, "docs", "codebook.md"), warn = FALSE, encoding = "UTF-8"); h <- grep("^## ", L); i <- which(L == paste("##", part)); stopifnot(length(i) == 1L)
+  L <- L[i:(min(c(h[h > i], length(L) + 1L)) - 1L)]; first <- sub("^\\| ([^|]*) \\|.*$", "\\1", grep("^\\| `", L, value = TRUE)); unlist(regmatches(first, gregexpr("(?<=`)[A-Za-z0-9_]+(?=`)", first, perl = TRUE)))
+}
+
+#' (patch 0143) The templates as one string, for tests that lock a placeholder
 #' or a clause call rather than rendered text.
 generated_templates_text <- function(root = dirname(locate_source_dir())) {
-  paste(c(readLines(file.path(root, "README.template.md"), warn = FALSE, encoding = "UTF-8"),
-          readLines(file.path(root, "docs", "known_limitations_record.template.md"), warn = FALSE, encoding = "UTF-8")),
-        collapse = "\n")
+  paste(unlist(lapply(c("README.template.md", "docs/known_limitations_record.template.md", "docs/codebook.template.md"),
+                      function(f) readLines(file.path(root, f), warn = FALSE, encoding = "UTF-8"))), collapse = "\n")
 }
 
 #' (patch 0206) The dataset card and, after it, docs/releases.md, as lines. Until that

@@ -7,13 +7,89 @@ same estimates.
 
 Use the current release. Every earlier one stays on the hub under its tag, with the files and
 columns it had, so that results made with it can be made again
-(`Rscript scripts/download_outputs.R --release v0.15.0 --dir ../te_v0.15.0`). The records, documents
+(`Rscript scripts/download_outputs.R --release v0.15.0 --dir ../te_v0.15.0`). Through v0.16.1 the
+card shown there under a release's tag is that of the release before, because the card came after the
+files; this repository's README under the same tag describes the columns. The records, documents
 and settings that an entry names are those of that release. They are in this repository under its
 tag, or, for notes on earlier releases, under the tag `v0.17.0`; the current version may no longer
 have them.
 
 A new release puts its entry on the card, and the oldest entry there that no longer describes the
 current numbers moves here, to the top of the list.
+
+## Releases of the code alone
+
+- **v0.17.1**, 2026-12-31. The estimates and all published files are those of v0.17.0. New since that
+  tag: how to make every number and file again ([`replication.md`](replication.md)), the estimator
+  from start to end ([`methodology/estimator.md`](methodology/estimator.md)), a description of every
+  column ([`codebook.md`](codebook.md)), the tables and figures for a paper ([`../paper/`](../paper)),
+  the method on other data ([`own_data.md`](own_data.md)), and a check of any table of elasticities
+  against prices. Cite this release for the code, and v0.17.0 for the data. Records and notes that
+  were superseded before it are only in the tag `v0.17.0`. On the hub the tag `v0.17.0` was moved to the
+  commit that has this release's card and the same files; until then it showed the card of v0.16.1.
+
+## v0.16.1 and v0.16.0 in full
+
+The card has them in short.
+
+> **v0.16.1 (2026-12-27), in full.** No re-estimation; no existing number changes. The elasticities get plain names, first
+> in the Stage-2b table after the pair and the product. `substitution_elasticity` is σ, one per product.
+> `demand_elasticity` is what an exporter faces in a market, `sigma - (sigma - 1) * import_share`: the model's own
+> demand equation at the exporter's share of the importer's imports of the product over 1995–2024 (Soderbery
+> 2018, Eqs. (1) and (2)); nothing is estimated for it, and within a product it differs only because the shares
+> do. `supply_elasticity` is what an importer faces from an exporter, `1 / gamma`. The table had one σ per
+> product and an inverse, γ, and left it to the reader what a pair faces. `import_share` is new too. The product
+> table gains `substitution_elasticity` and `supply_elasticity_median`. `sigma_gamma`, a name one day old that reads
+> like a mixture of the two parameters, is now `sigma_used_for_gamma`. `sigma`, `gamma` and every other column
+> keep their names and values; the columns of both tables are in a new order. This card and the README now open
+> with what each number varies by and how the names work, and this card lists every column. Added by
+> `scripts/add_elasticities.R` (patch 0188; `docs/methodology/stage2_country.md`, "The elasticities by pair"), which
+> writes nothing unless every pair is found in the trade data, the shares of each market add up to 1 and every
+> other column is unchanged; the estimator writes them itself from now on. The Parquet copies follow, and so do
+> the two summary files (`…_summary.txt` / `.rds`): v0.16.0's gave the number of importer × product cells as the
+> number of "unique sigma" (232,240; σ has 1,240 values, one per product). The other files are those of v0.16.0.
+> How the elasticities behave in the table: `docs/results/elasticities_census_v0161.md`.
+> Data revision: `cdbb3f3ba50c7490e53759a3b42f602e0b375eef`. **v0.16.0 remains available pinned at revision
+> `0486ccd87c49c9bc27b2448e1e14ab265396430d`.**
+>
+> **v0.16.0 (2026-12-26), in full.** Stage 2 estimated again on the v0.15.0 Stage-1 table, from moments that carry
+> no one-off error in the quantities, with one σ per product. (1) *Why.* BACI's quantities behave as if
+> they carried errors that last one year (`docs/releases.md`, "Corrections (2026-12-23)"). Through v0.15.0 the second
+> moments behind σ and γ were products of annual changes, in which such an error is squared; that pulled
+> the published σ down and `opt_tariff` up. Since v0.16.0 every second moment of Stage 2 is an annual
+> change times the three-year change around it, which share no error (`--stage2-moment-window 3`; the
+> repo's `docs/methodology/stage2_country.md`, "Noise in unit values"). On known-truth panels with such
+> errors the products' σ now correlates with the true one at 0.87 (v0.15.0's settings: 0.66), their median
+> γ at 0.56 (0.59) and their median `opt_tariff` at 0.77 (0.74); the median product's `opt_tariff` is 39%
+> too high instead of 114% (`docs/results/known_truth_release.md`). (2) *One σ per product.* `sigma` is
+> the same for every importer of a product: the median of its importers' own solutions (`sigma_update`),
+> pulled toward the common level where they are few, with weight 5.3 / (n + 5.3). A product's σ comes back
+> in other years and with other importers; what an importer adds to it does not
+> (`docs/results/sigma_product_census_0180.md`). Every γ was estimated at the common level, 3.538, which
+> the new column `sigma_gamma` holds. σ is solved once, at the γ of the first pass: solved again at the
+> final γ its common level would be 4.06 instead of 3.62 on the 2% sample, and at known truth the first
+> solution is the closer one (`docs/results/known_truth_sigma_second_update.md`), so its level is
+> uncertain. The products' order goes only weakly with outside measures of substitution, at 0.08 with
+> CEPII's tariff-based elasticities and at 0.28 with Rauch's classes (v0.15.0's products, which hardly
+> differed: 0.25 and 0.37; `docs/results/sigma_order_census.md`): read a product's σ as a loose guide, not
+> as a ranking. `sigma_source` reads `updated_product`. Two files are new: `_sigma_by_product.csv` (each
+> product's own σ, its weight and the published one) and `_sigma_track.csv` (the record of that step); in
+> the product table `sigma_cells` and `sigma_weight` replace `share_cells_own_sigma`. (3) *The ridge* is
+> 0.017 (0.0085 in Stage 2a) instead of 0.1 and 0.05, which leaves the median row about the ridge share it
+> had, because the new moments weigh less; and the optimizer searches in ln γ with the exact gradient,
+> which finds lower objectives in large cells (`docs/results/stage2_search_census.md`). (4) *The refreshes
+> of γ_V*: seven refreshes, the seventh of which met the stop rule: they moved 27.9, 7.6, 2.8, 1.3, 0.77,
+> 0.51 and 0.35% of directly estimated rows by more than 1%, and the `opt_tariff` of 53.7, 15.5, 6.1, 2.8,
+> 1.7, 1.1 and 0.81% of cells. (5) *The price.* A usable change now needs four consecutive years of the
+> exporter and its reference: 47.1% of rows are Tier 3, set to the product's prior (v0.15.0: 26.4%), with
+> 0.9% of trade (0.2%). Numbers (v0.15.0 → v0.16.0): published rows 6,841,382 → 6,855,804; the median
+> product's σ 2.68 → 3.45 (10th to 90th percentile 2.85 to 4.55); its γ 0.95 times v0.15.0's and its
+> `opt_tariff` 0.82 times, with rank correlations of 0.97 and 0.96; over rows the median γ 0.8262 →
+> 0.7754, `opt_tariff` 0.8985 → 0.6953 and σ 2.6635 → 3.4642. Product medians estimated on 1995–2009 and
+> on 2010–2024 (2% sample) correlate at 0.60 for γ and 0.50 for `opt_tariff` (reproduces;
+> `docs/results/product_window_census.md`). Release gate PASS (`docs/results/gate_v0160.md`).
+> `--defaults-of v0.15.0` gives the earlier settings. Data revision: `0486ccd87c49c9bc27b2448e1e14ab265396430d`. **v0.15.0 remains available pinned at revision
+> `f6989f1d15442b957a3d28e371854cf935dc6e08`.**
 
 ## Releases before v0.16.0
 
@@ -50,8 +126,8 @@ current numbers moves here, to the top of the list.
 > v0.15.0): published rows 6,841,382 unchanged; γ median 0.8262 unchanged, `opt_tariff` 0.8986 → 0.8985, σ
 > median 2.6635 unchanged; optimizer non-convergence 0.17% → 0.18% of directly estimated rows (668 → 659
 > cells); Tier 3 26.4% unchanged. The six table censuses are re-run on this table (`_v0150`; the Stage-2a
-> handoff census is unchanged). Release gate PASS (`docs/results/gate_v0150.md`); the run is
-> `rc/v0.15.0rc1/out_T/` on S3 (about 4 h on the box). Data revision: `f6989f1d15442b957a3d28e371854cf935dc6e08`.
+> handoff census is unchanged). Release gate PASS (`docs/results/gate_v0150.md`).
+> Data revision: `f6989f1d15442b957a3d28e371854cf935dc6e08`.
 > **v0.14.0 remains available pinned at revision `c1d2569a2d5b757a08d634fc0bb4f048f0ed2584`.**
 >
 > **v0.14.0 (2026-12-21).** One Stage-2b session that continues the v0.13.0 run: the γ_V refreshes
@@ -83,8 +159,8 @@ current numbers moves here, to the top of the list.
 > Numbers (v0.13.0 → v0.14.0): published rows 6,841,382 unchanged; γ median 0.8262 unchanged, `opt_tariff`
 > 0.8983 → 0.8986, σ median 2.6635 unchanged; optimizer non-convergence 0.19% → 0.17% of directly estimated
 > rows (678 → 668 cells); Tier 3 26.4% unchanged. The six table censuses are re-run on this table (`_v0140`;
-> the Stage-2a handoff census is unchanged). Release gate PASS (`docs/results/gate_v0140.md`); the run is
-> `rc/v0.14.0rc1/out_S/` on S3 (about 4 1/4 h of instance time). Data revision: `c1d2569a2d5b757a08d634fc0bb4f048f0ed2584`.
+> the Stage-2a handoff census is unchanged). Release gate PASS (`docs/results/gate_v0140.md`).
+> Data revision: `c1d2569a2d5b757a08d634fc0bb4f048f0ed2584`.
 > **v0.13.0 remains available pinned at revision `38c7a786e4b9c4f201e41ed831fe3849a7138c9b`.**
 >
 > **v0.13.0 (2026-11-19).** One Stage-2b re-estimation on the v0.12.1 Stage-1 table, resumed from the
@@ -854,7 +930,7 @@ at the steepest slope that BACI has shown the first reading over three years wou
 2.1. The order of products is borne out: the third with the highest published σ lies 1.2 (0.6 to 1.8) above
 the third with the lowest, against 1.3 as published. In the repository:
 `docs/results/sigma_exporter_prices_census_v0170.md`, `docs/results/known_truth_sigma_level.md`,
-`docs/methodology/stage2_country.md` ("The level of σ, seen from outside") and `docs/next_session_queue.md`,
+`docs/methodology/stage2_country.md` ("The level of σ, seen from outside") and `docs/measurement_log.md`,
 (j). *Addendum 2026-12-30 (patch 0205):* over ten years, too, the published level is too high. BACI alone
 leaves that open, but changes in tariffs, which no exporter makes, give 2.1 (1.5 to 2.7) ten years later
 (Boehm, Levchenko and Pandalai-Nayar 2023), between BACI's two readings. Until then this card said "too high

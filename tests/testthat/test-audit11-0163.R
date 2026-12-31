@@ -160,31 +160,31 @@ test_that("md_table_cell_mismatches: an unescaped bar in a cell is caught, and t
   expect_identical(mm(c("| a | b | c |", "|:--|--:|---|", "| 1 | 2 | 3 |", "| 1 | 2 |")), 4L)     # too few cells is a mismatch too
   expect_identical(mm(c("no table here", "| a line that starts with a bar but is not a table |")), integer(0))
   root <- .a63_root()
-  for (f in c("README.md", file.path("docs", "known_limitations_record.md"))) {
+  for (f in c("README.md", file.path("docs", "known_limitations_record.md"), file.path("docs", "codebook.md"))) {
     lines <- readLines(file.path(root, f), warn = FALSE, encoding = "UTF-8")
     expect_identical(mm(lines), integer(0), info = f)
   }
-  readme <- readLines(file.path(root, "README.md"), warn = FALSE, encoding = "UTF-8")
-  sig <- grep("^\\| `sigma` \\|", readme, value = TRUE)
+  long <- readLines(file.path(root, "docs", "codebook.md"), warn = FALSE, encoding = "UTF-8")
+  sig <- grep("^\\*\\*`sigma`\\.\\*\\*", long, value = TRUE)
   expect_length(sig, 1L)
-  expect_match(sig, "for want of a comparison|sigma_cepii_check|a loose guide to substitution, not a ranking", perl = TRUE)     # the row's last sentence, which GitHub did not show in v0.12.0's
-  # the builder refuses to write such a row: the template with the sigma row's bars unescaped again -- as v0.12.0
-  # had them -- stops the build with status 3 and writes nothing
+  expect_match(sig, "for want of a comparison|sigma_cepii_check|a loose guide to substitution, not a ranking", perl = TRUE)     # what it ends with, which GitHub did not show in v0.12.0's table row (patch 0210: a paragraph of the codebook)
+  # the builder refuses to write such a row: a template with a bar too many in a table stops the build with
+  # status 3 and writes nothing
   skip_if_not_installed("glue"); skip_if_not_installed("jsonlite")
   tpl <- paste(readLines(file.path(root, "README.template.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  esc <- "the \\|\u0394 ln p\\| \u2265 2 unit-value trim removed"
+  esc <- "| Use the elasticities | [A worked example]"
   expect_true(grepl(esc, tpl, fixed = TRUE))
-  bad_tpl <- sub(esc, "the |\u0394 ln p| \u2265 2 unit-value trim removed", tpl, fixed = TRUE)
+  bad_tpl <- sub(esc, "| Use | the elasticities | [A worked example]", tpl, fixed = TRUE)
   td <- tempfile("te_0163_"); dir.create(td); on.exit(unlink(td, recursive = TRUE), add = TRUE)
   for (d in c("scripts", "results", "data", "docs")) dir.create(file.path(td, d))
   file.copy(file.path(root, "scripts", "build_readme.R"), file.path(td, "scripts")); dir.create(file.path(td, "R")); file.copy(file.path(root, "R", c("tariff_study.R", "price_studies.R")), file.path(td, "R"))   # patches 0205 and 0207: the builder reads the studies' numbers there
   file.copy(list.files(file.path(root, "results"), pattern = "\\.json$", full.names = TRUE), file.path(td, "results"))
   file.copy(file.path(root, "data", "manifest.csv"), file.path(td, "data"))
-  file.copy(file.path(root, "docs", "known_limitations_record.template.md"), file.path(td, "docs"))
+  file.copy(file.path(root, "docs", c("known_limitations_record.template.md", "codebook.template.md")), file.path(td, "docs")); file.copy(file.path(root, "CITATION.cff"), td)
   con <- file(file.path(td, "README.template.md"), open = "wb", encoding = "UTF-8"); writeLines(enc2utf8(bad_tpl), con, useBytes = TRUE); close(con)
   out_md <- file.path(td, "R.md")
-  prev <- Sys.getenv(c("README_BUILD_OUTPUT", "README_RECORD_BUILD_OUTPUT"), unset = NA)
-  Sys.setenv(README_BUILD_OUTPUT = out_md, README_RECORD_BUILD_OUTPUT = file.path(td, "K.md"))
+  prev <- Sys.getenv(c("README_BUILD_OUTPUT", "README_RECORD_BUILD_OUTPUT", "README_CODEBOOK_BUILD_OUTPUT"), unset = NA)
+  Sys.setenv(README_BUILD_OUTPUT = out_md, README_RECORD_BUILD_OUTPUT = file.path(td, "K.md"), README_CODEBOOK_BUILD_OUTPUT = file.path(td, "C.md"))
   on.exit(for (nm in names(prev)) if (is.na(prev[[nm]])) Sys.unsetenv(nm) else do.call(Sys.setenv, stats::setNames(list(prev[[nm]]), nm)), add = TRUE)
   owd <- setwd(td); on.exit(setwd(owd), add = TRUE)
   out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), shQuote(file.path("scripts", "build_readme.R")), stdout = TRUE, stderr = TRUE))
@@ -201,14 +201,14 @@ test_that("the generated documents say what the table holds", {
   s2b <- jsonlite::fromJSON(file.path(root, "results", "stage2b_summary.json"), simplifyVector = FALSE)
   if (isTRUE(s2b$sigma_update$present) && identical(as.numeric(s2b$sigma_robust$robust), 0)) {
     # gamma_se_total is written only where sigma_robust is TRUE: with no such row the column is NA throughout
-    expect_match(readme, "So since v0.12.0 the three numbers are `NA` on every row", fixed = TRUE)
+    expect_match(txt, "So since v0.12.0 the three numbers are `NA` on every row", fixed = TRUE)
     expect_false(grepl("which leaves it populated only among", txt, fixed = TRUE))
     expect_match(txt, "since v0.12.0 on no row", fixed = TRUE)
     expect_false(grepl("takes the global fallback \u03c3", readme, fixed = TRUE))
   }
-  expect_match(readme, "| `gamma_exposure` | Number of moment rows that involve the row's \u03b3", fixed = TRUE)
+  expect_match(txt, "**`gamma_exposure`.** Number of moment rows that involve the row's \u03b3", fixed = TRUE)
   expect_false(grepl("Number of exporters in the estimating set for the cell", readme, fixed = TRUE))
-  expect_match(readme, "The level also depends on the unit-value rule of the panel it is solved on, which drops changes with \\|Δ ln p\\| ≥ 2", fixed = TRUE)   # the trimmed-panel caveat (measured since patch 0166; since patch 0198 only in the `sigma` row)
+  expect_match(txt, "The level also depends on the unit-value rule of the panel it is solved on, which drops changes with \\|Δ ln p\\| ≥ 2", fixed = TRUE)   # the trimmed-panel caveat (measured since patch 0166; since patch 0198 only under `sigma`)
   # the card carries the corrections, and the legacy filter section of the methodology note is no longer there
   card <- paste(card_lines(root), collapse = "\n")
   expect_match(card, "**Corrections (2026-11-09, patch 0163; no estimate changes).**", fixed = TRUE)
@@ -216,6 +216,6 @@ test_that("the generated documents say what the table holds", {
   expect_match(card, "Addendum 2026-11-09 (patch 0163)", fixed = TRUE)
   meth <- paste(readLines(file.path(root, "docs", "methodology", "stage2_country.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   expect_false(grepl("Downstream filtering policy", meth, fixed = TRUE))      # marked as history by this patch, taken out in 0204
-  q <- paste(readLines(file.path(root, "docs", "next_session_queue.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  q <- paste(readLines(file.path(root, "docs", "measurement_log.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   expect_false(grepl("No change is queued.", q, fixed = TRUE))
 })

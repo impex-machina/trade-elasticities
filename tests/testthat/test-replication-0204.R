@@ -28,7 +28,7 @@
 
 test_that("every record has an entry in docs/replication.md, and every entry has its files", {
   root <- .rep_root(); x <- .rep_rows(); rec <- unique(unlist(x$first[grepl("^3[.]", x$section)])); expect_gt(length(rec), 60L)
-  have <- c(.rep_files("results"), .rep_files("docs", "results")); expect_gt(length(have), 100L)
+  have <- c(.rep_files("results"), .rep_files("docs", "results")); have <- have[basename(have) != "README.md"]; expect_gt(length(have), 100L)          # patch 0210: the folder has a guide
   expect_identical(setdiff(unique(.rep_stem(have)), rec), character(0), info = "records without an entry")
   expect_identical(setdiff(rec, .rep_stem(have)), character(0), info = "entries without a file")
   expect_identical(anyDuplicated(unlist(x$first[grepl("^3[.]", x$section)])), 0L)
@@ -62,7 +62,7 @@ test_that("the scripts, flags and revisions that the guide names exist", {
 
 test_that("README, record of limitations and the guide name only records that are here", {
   root <- .rep_root(); rec <- unlist(.rep_rows()$first)
-  for (f in c("README.md", "docs/known_limitations_record.md", "docs/replication.md")) { t <- paste(.rep_read(f), collapse = "\n"); n <- unique(unlist(regmatches(t, gregexpr("(docs/)?results/[A-Za-z0-9_.-]+[.](md|json|csv)", t)))); n <- n[!grepl("NAME", n)]
+  for (f in c("README.md", "docs/known_limitations_record.md", "docs/codebook.md", "docs/replication.md")) { t <- paste(.rep_read(f), collapse = "\n"); n <- unique(unlist(regmatches(t, gregexpr("(docs/)?results/[A-Za-z0-9_.-]+[.](md|json|csv)", t)))); n <- n[!grepl("NAME", n)]
     if (f != "docs/replication.md") { expect_gt(length(n), 5L); expect_identical(n[!file.exists(file.path(root, n))], character(0), info = f) }; expect_identical(setdiff(.rep_stem(n), rec), character(0), info = f) }
   t <- paste(.rep_read("README.md"), collapse = "\n"); expect_match(t, "(docs/replication.md)", fixed = TRUE)
 })
@@ -84,7 +84,8 @@ test_that("a number whose record is not named beside it has it in the guide's ta
   named <- function(x) unique(.rep_stem(unlist(regmatches(x, gregexpr("results/[A-Za-z0-9_]+[.](md|json|csv)", x))))); rd <- .rep_read("README.md"); at <- grep("^##+ ", rd); n <- 0L; miss <- character(0)
   for (s in .rep_used("README.template.md")) if (length(s$records)) { i <- match(s$section, sub("^#+ ", "", rd[at])); own <- named(rd[at[i]:(c(at, length(rd) + 1L)[i + 1L] - 1L)]); row <- names(tab)[startsWith(s$section, names(tab))]; n <- n + 1L; expect_length(row, 1L)
     miss <- c(miss, sprintf("%s: %s", s$section, setdiff(s$records, c(own, tab[[row[1L]]])))) }
-  expect_identical(n, length(tab) - 1L); s <- .rep_used("docs/known_limitations_record.template.md", whole = TRUE)[[1L]]; expect_gt(length(s$records), 30L)
+  expect_identical(n, length(tab) - 2L); s <- .rep_used("docs/known_limitations_record.template.md", whole = TRUE)[[1L]]; expect_gt(length(s$records), 30L)
+  k <- .rep_used("docs/codebook.template.md", whole = TRUE)[[1L]]; miss <- c(miss, sprintf("codebook: %s", setdiff(k$records, c(named(.rep_read("docs", "codebook.md")), tab[["the codebook"]]))))          # patch 0210
   miss <- c(miss, sprintf("record: %s", setdiff(s$records, c(named(.rep_read("docs", "known_limitations_record.md")), tab[["the record of limitations"]])))); expect_identical(miss[!grepl(": $", miss)], character(0))
 })
 

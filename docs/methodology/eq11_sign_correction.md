@@ -1,18 +1,17 @@
-# Eq. (11) sign correction (G1, v0.4.1)
+# Two signs in Eq. (11) of Soderbery (2018)
 
 ## Finding
 
 The export-side moment equation as **printed** in Soderbery (2018, JIE 114,
-Eq. 11) carries the wrong sign on two of its nine coefficients — the terms on
+Eq. 11) has two signs that do not follow from the equations before it — on the terms in
 $\Delta\ln s^J_{Vjgt} \Delta\ln p^J_{Vjgt}$ (x5) and
-$\Delta\ln s^J_{ijgt} \Delta\ln p^J_{Vjgt}$ (x6). The proof is internal to
-the published paper: Eq. (11) is stated to follow from "multiplying our error
+$\Delta\ln s^J_{ijgt} \Delta\ln p^J_{Vjgt}$ (x6). This can be seen from
+the paper alone: Eq. (11) is stated to follow from "multiplying our error
 terms from Eqs. (8) and (9) together," and carrying out exactly that
 multiplication with the paper's own printed Eqs. (8)–(9) reproduces the
 printed Eq. (11) term-for-term on the other seven coefficients **and** on its
 stated error term $u = q\varepsilon/(\sigma-1)$, but yields x5 and x6
-negated. No appendix or external material is needed to establish the
-inconsistency.
+negated.
 
 From v0.4.1 the pipeline implements the derivation-consistent signs by
 default. `paper_exact_eq11 = TRUE` (threaded through `cfg$paper_exact_eq11`
@@ -57,15 +56,6 @@ $(\sigma-1)Y - \sum_m (\sigma-1) c_m x_m \equiv q\varepsilon$ **identically**
 is exactly the $u = q\varepsilon/(\sigma-1)$ the paper states for Eq. (11).
 The printed x5/x6 cannot produce that error term.
 
-## Likely mechanism
-
-The printed x5 continues x4's visual template $[1-\gamma_V(\cdot-2)]$ and the
-printed x6 continues x2's template $[\gamma_I(\cdot-2)-1]$, each with
-$\sigma \to \sigma_V$. The algebra flips both when the substitution moves from
-the $\Delta p_i$ cross-terms to the $\Delta p_V$ cross-terms. A
-pattern-continuation slip in typesetting or transcription is the most
-parsimonious explanation.
-
 ## Numerical evidence
 
 The structural-DGP harness (`validation/stage2_structural_dgp.R`, Test D)
@@ -78,27 +68,21 @@ objective at truth:
   scale — a ≥ 80× separation. The printed equation is Test D's permanent
   negative control, so any regression toward it fails CI.
 
-## Scope and open item
+## What this does not say
 
-This establishes an inconsistency in the **published display**. Whether
-Soderbery's own 2018 *estimation code* used the printed or the corrected
-signs is not determinable from the G&S (2024) replication package (the 2024
-system is the homogeneous case and contains no Eq. 11); his 2018 Stata code
-(Purdue "Elasticities" page) would settle it, and a courteous query to the
-author is the intended next step. If the published heterogeneous-elasticity
-dataset was produced with the printed signs, its $\gamma$ estimates inherit
-the issue; the import-side $\sigma$ estimates are unaffected either way.
+This is about the equation as printed. Whether the estimates that Soderbery (2018) published were
+made with these signs or with the ones derived here cannot be seen from the paper, nor from the
+replication package of Grant and Soderbery (2024), which covers the homogeneous case and has no
+Eq. (11). If they were made with the printed ones, it concerns their $\gamma$; the import side, and
+with it $\sigma$, does not depend on them.
 
-Releases ≤ v0.4.0 of this repository implemented the printed signs; v0.4.1
-switches the default to the derivation-consistent signs. Stage-2b outputs
-must be regenerated after upgrading.
+Releases up to v0.4.0 of this repository used the printed signs, and all later ones the derived signs.
 
 ## Companion note: the printed Eq. (10) error term
 
 The same product check applied to the import side (Eq. 10, stated to follow
 from the product of the Eq. 5 demand and Eq. 6 supply residuals) confirms
-that the five implemented coefficients — including the F1-corrected term 4
-(see `docs/methodology/v030_v040_comparison.md`) — are the **unique** set
+that the five implemented coefficients are the **unique** set
 closing the moment identity: $Y - \sum_m c_m x_m$ is exactly proportional
 to the residual product. But the proportionality constant consistent with
 the printed coefficients is
@@ -113,12 +97,6 @@ unlike the x5/x6 flips above it changes no estimate and no code. Note the
 contrast: the analogous check on Eq. (11) closes with its printed error
 term, $+q\varepsilon/(\sigma-1)$, as-is.
 
-Verified 2026-07-26 against the typeset PDF
-(`soderbery_2018.pdf`, see [`reference_papers.md`](reference_papers.md),
-pp. 5 and 7, read from 300 DPI renders): Eq. (5) prints $+\tilde\varepsilon_{jt}$, Eq. (6) prints
-$+q_{jt}$, and Eq. (10) ends $+u_{jt}$ with $u_{jt}$ defined with the
-positive sign. With all three as printed, the coefficient-implied error
-derived above stands: the printed sign of $u_{jt}$ is inconsistent with
-the printed coefficients — a bona fide, cosmetic, estimation-irrelevant
-display erratum. Cleared for the second, parenthetical item in the
-correspondence with the author, alongside the substantive x5/x6 signs.
+Checked against the published article (pp. 5 and 7; [`reference_papers.md`](reference_papers.md)):
+Eq. (5) has $+\tilde\varepsilon_{jt}$, Eq. (6) has $+q_{jt}$, and Eq. (10) ends in $+u_{jt}$, with $u_{jt}$
+defined with the positive sign.

@@ -562,7 +562,7 @@ stage2b_summary$n_importers_asymmetry_vs_stage1 <-
 # Tier 1b: sample-size sweep -> bias and success rate as n grows
 #   columns: J, T, n_obs, sigma_bias, omega_bias, success_rate
 #
-# Selection-bias caveat (from memory): tier1b success_rate falls as n grows
+# Selection-bias caveat: tier1b success_rate falls as n grows
 # (smaller-n runs that converge are the "easy" cells; harder cells reach
 # convergence only with more data, dragging the converged subsample's
 # success rate downward). The endpoints expose this in the _summary block.

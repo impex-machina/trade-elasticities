@@ -387,7 +387,7 @@ test_that("00_setup.R and the sensitivity census record a sticky run; the README
 })
 
 test_that("the queue's rule (d) and the methodology note", {
-  q <- .r172_rd("docs", "next_session_queue.md")
+  q <- .r172_rd("docs", "measurement_log.md")
   expect_match(q, "(d) *The sticky gamma_V lookup -- decided 2026-12-21, patch 0172; rule fixed here before the numbers.*", fixed = TRUE)
   expect_match(q, "**ADOPT** if MET in at least three of the four runs and SAME PRODUCTS in all four", fixed = TRUE)
   expect_match(q, "**NOT ADOPTED -- does not settle** if MET in fewer than three", fixed = TRUE)

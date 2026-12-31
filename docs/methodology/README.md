@@ -9,8 +9,9 @@ other files here are the notes behind it.
 | How do I make a number or a file again? | [`../replication.md`](../replication.md) |
 | How do I use the method on other data? | [`../own_data.md`](../own_data.md) |
 | What can a paper say, with which table? | [`../../paper/README.md`](../../paper/README.md) |
+| What does a column of a published file hold? | [`../codebook.md`](../codebook.md) |
 | What are the limits, in full? | [`../known_limitations_record.md`](../known_limitations_record.md) |
-| By which rules were the measurements read, and what was closed? | [`../next_session_queue.md`](../next_session_queue.md) |
+| By which rules were the measurements read, and what was closed? | [`../measurement_log.md`](../measurement_log.md) |
 | What changed from release to release? | [`../releases.md`](../releases.md) |
 
 ## Notes on single steps
@@ -18,7 +19,7 @@ other files here are the notes behind it.
 | File | What it settles |
 |---|---|
 | [`stage1_liml.md`](stage1_liml.md) | Stage 1: closed form, the way from one round to the next, standard errors, the upper limit of σ |
-| [`beyond_infinity_correction.md`](beyond_infinity_correction.md) | why a negative ω means supply steeper than any finite γ, and what is done with such markets |
+| [`beyond_infinity_correction.md`](beyond_infinity_correction.md) | why a negative ω means supply steeper than any finite ω, and what is done with such markets |
 | [`v071_edge_se.md`](v071_edge_se.md) | standard errors for estimates on the edge of the admissible region |
 | [`sample_rule_decision.md`](sample_rule_decision.md) | why Stage 1 keeps large changes in unit values |
 | [`stata_port_deviations.md`](stata_port_deviations.md) | every place where Stage 1 departs from Grant and Soderbery's code |

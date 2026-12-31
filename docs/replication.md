@@ -1,6 +1,6 @@
 # How to make every number and every file again
 
-Every number in the [README](../README.md) and in the
+Every number in the [README](../README.md), the [codebook](codebook.md) and the
 [record of limitations](known_limitations_record.md), the description of the data on
 the [dataset card](hf_dataset_card.md), and each of the published data files come from
 a script in this repository and from inputs that anyone can get. This page says which
@@ -10,8 +10,8 @@ keeps it complete: a record or data file without an entry here fails it.
 How the pieces hang together: the pipeline turns BACI into the data files (section 2).
 The measurements read those files, BACI itself or synthetic panels, and each writes a
 *record*: its numbers to `results/NAME.json`, the same for readers to
-`docs/results/NAME.md` (section 3). README and record of limitations are filled in from
-the records by `scripts/build_readme.R`, so a number in them is a number in a record. So are
+`docs/results/NAME.md` (section 3). README, codebook and record of limitations are filled in
+from the records by `scripts/build_readme.R`, so a number in them is a number in a record. So are
 the tables and figures for a paper: `Rscript paper/exhibits.R` makes them from the records
 ([`paper/exhibits.md`](../paper/exhibits.md) names the records of each).
 
@@ -97,20 +97,21 @@ A record's script writes over the committed files. `git diff` then shows what mo
 0.1% away, and leaves out dates and paths.
 
 The rules by which a measurement is read were fixed before its numbers. They are in the
-script's header or in [`next_session_queue.md`](next_session_queue.md).
+script's header or in [`measurement_log.md`](measurement_log.md).
 
-README and record of limitations name the record beside most numbers. Where they do not,
+README, codebook and record of limitations name the record beside most numbers. Where they do not,
 the numbers come from these:
 
 | In the README | Records |
 |---|---|
-| *What each number is* | on γ `price_response_census_v0161` and `exporter_supply_census_v0161`, on σ `sigma_exporter_prices_census_v0170` |
+| *What each number is* | `stage2b_summary`; on γ `price_response_census_v0161` and `exporter_supply_census_v0161`, on σ `sigma_exporter_prices_census_v0170` |
 | *Overview* | `stage2b_summary`, `stage1_summary`, `known_truth_release`, `known_truth_sigma_level` |
-| *A worked example* | `stage2b_summary`, `stage1_summary`, `product_summary_census`, `product_window_census`, `sigma_cepii_check`, `sigma_exporter_prices_census_v0170`, `sigma_line_census_v0170`, `sigma_fallback_hierarchy_census_v0170` |
+| *A worked example* | `stage2b_summary`, `stage1_summary`, `product_summary_census`, `product_window_census`, `sigma_cepii_check`, `sigma_exporter_prices_census_v0170`, `sigma_line_census_v0170`, `sigma_product_census_0180`, `sigma_fallback_hierarchy_census_v0170` |
 | *The supply file* | `stage2b_summary`, `stage2_shrinkage_census_v0170`, `elasticities_census_v0170`, `price_response_census_v0161`, `country_table_split` |
 | *Methodology* | `stage2_dgp_summary` |
 | *Known limitations* | `stage1_summary`, `stage2b_summary`, `pillar2_summary`, `stage2_shrinkage_census_v0170`, `stage2_reliability_v0160_cfg`, `sigma_cepii_check` |
 | the record of limitations | `stage1_summary`, `stage2b_summary`, `pillar2_summary`, `pillar3_summary`, `bootstrap_se_summary`, `stage2_shrinkage_census_v0170`, `sigma_update_sensitivity_census_v0160`, `sigma_update_sensitivity_census`, `refresh_damp_census`, `refresh_sticky_census`, `ridge_tau2_eb`, `known_truth_eb` |
+| the codebook | `stage1_summary`, `stage2b_summary`, `product_summary_census`, `product_window_census`, `country_table_split`, `elasticities_census_v0170`, `price_response_census_v0161`, `stage2_shrinkage_census_v0170`, `tail_trim_census_v0170`, `sigma_exporter_prices_census_v0170`, `sigma_product_census_0180`, `sigma_cepii_check`, `sigma_fallback_hierarchy_census_v0170`, `sigma_update_sensitivity_census_0181`, `sigma_update_sensitivity_census_v0160`, `known_truth_release`, `known_truth_sigma_level` |
 
 ### 3.1 From the published files
 
@@ -266,14 +267,14 @@ The split halves are read by `analysis/stage2_reliability.R --runs runs.csv --st
 
 ## 4. Does it come out the same?
 
-Simulated numbers do, from one system to the next, or nearly. On 2026-12-30 these were made
-again on Linux with the current code and set beside the committed ones:
+Simulated numbers do, from one system to the next, or nearly. On 2026-12-30 and 31 these were
+made again on Linux with the current code and set beside the committed ones, made on Windows:
 
 | Made again | Result |
 |---|---|
 | `stage2_dgp_summary` | all 119 values agree |
 | `pole_rule_accuracy` | all 522 values agree |
-| `known_truth_release`, one of its three panels | all 20 values agree, to eight digits |
+| `known_truth_release`, all nine runs of the pipeline | all 216 values agree, to eight digits |
 | the four files of the standard-error simulations under `validation/` | 884 of 887 values agree; three shares of covered intervals moved by less than 0.01, because two of 200 replications have a standard error on one system only |
 
 "Agree" means within 0.1%. Of the real data, the raw cache was set beside BACI's 30 yearly
@@ -290,10 +291,10 @@ files in BACI's layout to the published files is run on synthetic data by the te
   results by date. They are out of the current version, because README and record of
   limitations no longer rest on them. They are not lost:
   `git show v0.17.0:docs/results/NAME.md` prints one. Where a comment in the code, a record,
-  the methodology notes, [`releases.md`](releases.md), the dataset card or `next_session_queue.md`
+  the methodology notes, [`releases.md`](releases.md), the dataset card or `measurement_log.md`
   name a record or a file that is not here, it is there, and so are the settings it was made with.
-- **The author's private storage.** Notes on earlier sessions name an S3 bucket. It holds
-  copies of what the commands above make, and nothing else is needed from it.
+- **The author's own storage.** Notes on earlier sessions name folders on S3 or on a computer
+  (`rc/…`, `te_…`). They held copies of what the commands above make, and nothing is needed from them.
 - **Numbers from the literature.** They are cited where they stand. Those of the study of
   tariffs, which README, card and record quote, are in `R/tariff_study.R`, and those of the
   studies of import prices, which the record and the paper's Tables 7 and 8 quote, in

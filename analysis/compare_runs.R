@@ -1,11 +1,10 @@
 #!/usr/bin/env Rscript
 # ============================================================================
-# compare_runs.R -- v0.2.0 vs v0.3.0 output comparison
+# compare_runs.R -- two releases or runs side by side
 #
 # Produces a markdown report contrasting two runs of the estimation pipeline:
 # the Stage 1 sigma table (*_elast_country_hs4_feenstra_sigma.rds) and the
-# Stage 2b country table (*_elast_country_hs4_fixed_sigma.rds). Intended for
-# docs/methodology/v020_v030_comparison.md but generic to any pair of runs.
+# Stage 2b country table (*_elast_country_hs4_fixed_sigma.rds).
 #
 # Usage:
 #   Rscript analysis/compare_runs.R \

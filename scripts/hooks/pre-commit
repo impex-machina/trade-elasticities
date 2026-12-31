@@ -101,11 +101,13 @@ fi
 # --- Build README to a temp file -------------------------------------------
 TMP_OUT="$(mktemp 2>/dev/null || echo "${TMPDIR:-/tmp}/readme_build.$$")"
 # Ensure cleanup on any exit
-trap 'rm -f "$TMP_OUT" "$TMP_OUT.broken" "$TMP_OUT.record" "$TMP_OUT.record.broken"' EXIT
+trap 'rm -f "$TMP_OUT" "$TMP_OUT.broken" "$TMP_OUT.record" "$TMP_OUT.record.broken" "$TMP_OUT.codebook" "$TMP_OUT.codebook.broken"' EXIT
 
 RECORD="docs/known_limitations_record.md"   # (patch 0143) the second generated file, under the same lock
 TMP_REC="$TMP_OUT.record"
-README_BUILD_OUTPUT="$TMP_OUT" README_RECORD_BUILD_OUTPUT="$TMP_REC" "$RSCRIPT" "$BUILD_SCRIPT" >/dev/null 2>"$TMP_OUT.err"
+CODEBOOK="docs/codebook.md"                 # (patch 0210) and the third
+TMP_CB="$TMP_OUT.codebook"
+README_BUILD_OUTPUT="$TMP_OUT" README_RECORD_BUILD_OUTPUT="$TMP_REC" README_CODEBOOK_BUILD_OUTPUT="$TMP_CB" "$RSCRIPT" "$BUILD_SCRIPT" >/dev/null 2>"$TMP_OUT.err"
 BUILD_STATUS=$?
 
 if [ "$BUILD_STATUS" -ne 0 ]; then
@@ -128,17 +130,20 @@ if [ ! -f "$README" ]; then
 fi
 
 # Strip CR for comparison only (does not modify either file).
-if [ ! -f "$RECORD" ]; then
-  echo "pre-commit: $RECORD does not exist but the build produced it (patch 0143)." >&2
-  echo "            Run: $RSCRIPT $BUILD_SCRIPT  (then stage $RECORD)" >&2
-  exit 1
-fi
+for DOC in "$RECORD" "$CODEBOOK"; do
+  if [ ! -f "$DOC" ]; then
+    echo "pre-commit: $DOC does not exist but the build produced it." >&2
+    echo "            Run: $RSCRIPT $BUILD_SCRIPT  (then stage $DOC)" >&2
+    exit 1
+  fi
+done
 if diff -q <(tr -d '\r' < "$TMP_OUT") <(tr -d '\r' < "$README") >/dev/null 2>&1 \
-   && diff -q <(tr -d '\r' < "$TMP_REC") <(tr -d '\r' < "$RECORD") >/dev/null 2>&1; then
-  # In sync (both generated files). Allow the commit.
+   && diff -q <(tr -d '\r' < "$TMP_REC") <(tr -d '\r' < "$RECORD") >/dev/null 2>&1 \
+   && diff -q <(tr -d '\r' < "$TMP_CB") <(tr -d '\r' < "$CODEBOOK") >/dev/null 2>&1; then
+  # In sync (all three generated files). Allow the commit.
   exit 0
 else
-  echo "pre-commit: README.md or docs/known_limitations_record.md is OUT OF SYNC with its build inputs." >&2
+  echo "pre-commit: README.md, docs/known_limitations_record.md or docs/codebook.md is OUT OF SYNC with its build inputs." >&2
   echo "" >&2
   echo "  README.md does not match what build_readme.R generates from the" >&2
   echo "  current README.template.md and results/*.json." >&2
@@ -149,7 +154,7 @@ else
   echo "" >&2
   echo "  To fix:" >&2
   echo "    $RSCRIPT $BUILD_SCRIPT" >&2
-  echo "    git add README.md" >&2
+  echo "    git add README.md docs/known_limitations_record.md docs/codebook.md" >&2
   echo "    git commit ..." >&2
   echo "" >&2
   echo "  (Emergency bypass: git commit --no-verify -- but the drift remains.)" >&2

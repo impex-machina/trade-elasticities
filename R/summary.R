@@ -525,7 +525,7 @@ write_summary_text <- function(summary, filepath) {
     glob$sigma_median, glob$sigma_mean, glob$sigma_sd, glob$sigma_q25, glob$sigma_q75)
   a("")
   a("  Gamma, the model's parameter (= 1 / supply_elasticity): by how many percent an exporter's price")
-  a("  rises when the importer buys 1%% more from it; all published rows:")
+  a("  rises when the importer buys 1%% more from it (in quantity); all published rows:")
   a("    Median=%.3f  Mean=%.3f  SD=%.3f  MAD=%.3f  IQR=[%.3f, %.3f]",
     glob$gamma_median, glob$gamma_mean, glob$gamma_sd, glob$gamma_mad,
     glob$gamma_q25, glob$gamma_q75)

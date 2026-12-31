@@ -66,7 +66,7 @@ test_that("product table: opt_tariff_total_median where the column exists", {
 
 test_that("README rows and note; the card's v0.11.3 entry", {
   readme <- generated_docs_text(.o39_root())   # patch 0143: README.md + the long-form record
-  expect_match(readme, "| `opt_tariff_total` | The same statistic with each exporter weighted by `total_trade`", fixed = TRUE)
+  expect_match(readme, "**`opt_tariff_total`.** The same statistic with each exporter weighted by `total_trade`", fixed = TRUE)
   expect_match(readme, "| `avg_trade`, `total_trade` |", fixed = TRUE)
   z <- jsonlite::fromJSON(file.path(.o39_root(), "results", "stage2b_summary.json"))$tariff_cells                 # patch 0182: the two medians of the shipped table
   if (!is.null(z)) expect_match(readme, sprintf("Over cells its median is %.3f, against %.3f for `opt_tariff`", z$median_total, z$median), fixed = TRUE)

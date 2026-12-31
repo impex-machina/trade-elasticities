@@ -13,7 +13,7 @@
 # carry < 0.1% of trade value as importers AND < 0.1% as exporters -- the
 # catch-all is then documented, not changed; otherwise the codes are mapped in
 # a later patch and the change queued for the next Stage-2 session
-# (docs/next_session_queue.md): mapping them moves Stage 2a, hence 2b.
+# (docs/measurement_log.md): mapping them moves Stage 2a, hence 2b.
 #
 # Usage (repo root; local; ~1 min, most of it reading the cache):
 #   Rscript analysis/region_map_census.R --raw-cache PATH

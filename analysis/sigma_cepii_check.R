@@ -8,7 +8,7 @@
 # elasticities (Fontagne, Guimbard and Orefice 2022, Journal of International
 # Economics 137) are identified from tariffs, not from the moments used here.
 #
-# RULE (docs/next_session_queue.md, (e), step 13; fixed 2026-12-24, before
+# RULE (docs/measurement_log.md, (e), step 13; fixed 2026-12-24, before
 # either side was looked at). On the products of the full-data run whose HS4 code
 # is in both: the Spearman correlation between the products' sigma and CEPII's
 # elasticity in absolute value. SUBSTITUTION if it is positive and its 95%

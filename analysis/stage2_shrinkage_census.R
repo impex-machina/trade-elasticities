@@ -3,8 +3,7 @@
 # analysis/stage2_shrinkage_census.R   (patch 0067, 2026-09-24 fresh-eyes audit #3, F1)
 # Reads only the shipped Stage-2b and Stage-2a tables (no raw cache, no
 # re-estimation) and asks how much of the published gamma_ij is data and how
-# much is the good-level log-ridge prior. Background (fresh_eyes_review_
-# 20260924.md, F1): the Stage-2 objective is an SSR over one time-averaged
+# much is the good-level log-ridge prior. Background: the Stage-2 objective is an SSR over one time-averaged
 # row per exporter, of order Y^2, plus lambda * (ln gamma - ln prior)^2; the
 # data curvature per parameter (~w_j (d pred_j / d gamma_j)^2, 1e-3 .. 1e-2)
 # does not grow with the panel length, while the prior curvature 2 lambda /
@@ -172,7 +171,7 @@ shrinkage_census <- function(s2b, s2a, shrink_wt_def = c("half", "legacy")) {
     c(hdr, sep, rows)
   }
   vd_md <- function(nm, v) sprintf("| %s | %s | %s | %s | %s | %s |", nm, v$n, f(v$var_total), f(v$share_good), f(v$share_cell_within_good), f(v$share_exporter_within_cell))
-  c(sprintf("# Stage-2b shrinkage census (patch 0067 input, F1 of fresh_eyes_review_20260924.md)"), "",
+  c("# How much of the published gamma is data, and how much the ridge", "",
     sprintf("Inputs: `%s` (%s rows), `%s`. Generated %s.", basename(s2b_path), format(res$meta$n_rows_2b, big.mark = ","), basename(s2a_path), res$meta$timestamp), "",
     sprintf("Directly estimated rows (tier 0/1/2, fitted): %s; goods with a Stage-2b prior: %s.", format(res$meta$n_estimated, big.mark = ","), res$meta$n_goods_with_prior), "",
     # (patch 0121) the header names the definition the numbers use: through patch
@@ -191,7 +190,7 @@ shrinkage_census <- function(s2b, s2a, shrink_wt_def = c("half", "legacy")) {
     vd_md("unweighted", res$q2$unweighted), vd_md("trade-weighted", res$q2$trade_weighted), vd_md("tier 1 only", res$q2$tier1_only), vd_md("prior (sanity)", res$q2$prior_only), "",
     "## Q3 Distance from the Stage-2b prior, |log gamma - ln prior|", "",
     "| quantity | p10 | p25 | p50 | p75 | p90 |", "|---|---|---|---|---|---|",
-    qrow("|dev|, all estimated", res$q3$abs_dev), qrow("dev signed", res$q3$dev_signed), qrow("|dev|, reference rows", res$q3$reference_rows$abs_dev), "",
+    qrow("\\|dev\\|, all estimated", res$q3$abs_dev), qrow("dev signed", res$q3$dev_signed), qrow("\\|dev\\|, reference rows", res$q3$reference_rows$abs_dev), "",
     sprintf("Share within 1%%: %s, within 5%%: %s, within 20%%: %s; trade-weighted mean |dev| %s; reference rows within 1%%: %s (n = %s).",
             f(res$q3$share_within_1pct), f(res$q3$share_within_5pct), f(res$q3$share_within_20pct), f(res$q3$abs_dev_trade_weighted_mean),
             f(res$q3$reference_rows$share_within_1pct), res$q3$reference_rows$n), "", dt_md(res$q3$by_tier), "",
@@ -200,7 +199,7 @@ shrinkage_census <- function(s2b, s2a, shrink_wt_def = c("half", "legacy")) {
     sprintf("Across-good sd of ln prior: %s; sd of log gamma over all estimated rows: %s; median within-cell sd / prior sd: %s (n cells = %s).",
             f(res$q4$across_good_sd_prior), f(res$q4$sd_log_gamma_all_estimated), f(res$q4$ratio_median_within_cell_sd_to_prior_sd), format(res$q4$n_cells_ge2, big.mark = ",")), "",
     "## Q5 opt_tariff vs prior (cells)", "",
-    "| quantity | p10 | p25 | p50 | p75 | p90 |", "|---|---|---|---|---|---|", qrow("|log opt_tariff - ln prior|", res$q5$abs_dev), "",
+    "| quantity | p10 | p25 | p50 | p75 | p90 |", "|---|---|---|---|---|---|", qrow("\\|log opt_tariff - ln prior\\|", res$q5$abs_dev), "",
     sprintf("Cells: %s; within 5%%: %s; within 20%%: %s.", format(res$q5$n_cells, big.mark = ","), f(res$q5$share_within_5pct), f(res$q5$share_within_20pct)), "",
     "## Q6 |dev| by shrink_wt bin", "", dt_md(res$q6), "")
 }

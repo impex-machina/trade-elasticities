@@ -28,7 +28,7 @@ so a correct run produces files like
 `baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds`, while a run whose
 input path lacks the token produces `baci_elast_country_hs4_fixed_sigma.rds`.
 
-## The requirement (and the footgun)
+## The requirement
 
 **The input directory's path must contain the `BACI_HS92_V202601` token.**
 The identifier comes from the *path*, not the data. Consequences if it
@@ -37,8 +37,7 @@ doesn't:
 - **Silent generic naming.** Every output is named with the generic
   `baci` prefix instead of the versioned one. No error, no warning — the
   fallback is by design. The outputs are numerically correct but
-  mislabeled, which is a reproducibility hazard for a publication
-  artifact: the filename no longer records which BACI release produced it.
+  mislabeled: the file name no longer says which BACI release it came from.
 - **Checkpoint mismatch across relocations.** Checkpoint files
   (`*_checkpoint.rds`, `*_fs_checkpoint.rds`, `*_feenstra_checkpoint.rds`)
   use the same prefix. If you move the BACI directory mid-project such
@@ -74,9 +73,3 @@ ls <out-dir>/*_elast_*  # filenames should start with baci_hs92_v202601_, not ba
 If you see a bare `baci_elast_...` prefix, the input path was missing the
 token; rename/symlink and re-run (or rename outputs if the run is
 otherwise complete and you are certain of the source release).
-
----
-*N+7 deliverable. Documents existing behavior of `parse_baci_source()` /
-`build_output_prefix()` in `R/output_paths.R`; no code change. Resolves
-the N+5 punch-list item "document parse_baci_source sentinel-dir
-requirement."*

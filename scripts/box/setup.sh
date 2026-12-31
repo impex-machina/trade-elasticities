@@ -15,7 +15,7 @@
 # =============================================================================
 set -euo pipefail
 OUT="${1:-/tmp/w/out_H}"
-BUCKET="s3://trade-elast-baci-hs92-v202601-hs4"
+BUCKET="${TE_BUCKET:?set TE_BUCKET to the storage of the runs, such as s3://NAME (scripts/box/README.md)}"
 CACHE="baci_hs92_v202601_elast_country_hs4_raw_cache.rds"
 CACHE_BYTES=917536992
 S1="baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds"

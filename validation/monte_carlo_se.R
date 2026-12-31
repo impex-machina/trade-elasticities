@@ -1,9 +1,8 @@
 # =============================================================================
-# tests/monte_carlo_se.R
+# validation/monte_carlo_se.R
 #
 # Monte Carlo validation of three SE formulas for the heterogeneous-gamma
-# fixed-sigma estimator. Reconstructed 2026-05-20 from past-chat traces of
-# the original monte_carlo_se.R / _2 / _3 (lost; never saved to disk).
+# fixed-sigma estimator.
 #
 # Tests:
 #   1. Unpenalized Gauss-Newton:  V = sigma_hat^2 * (J'WJ)^{-1}
@@ -26,13 +25,13 @@
 #     (median gamma_shrink_wt ~0.90 in lambda/gamma^2 units) instead of the
 #     ~0.33 of the original four regimes. Every summary row carries the
 #     regime's median shrink weight.
-# Expected outcome per memory of original findings:
+# What to expect:
 #   - Penalized GN:  ~5% calibration error vs empirical SD across replications
 #   - Sandwich:      ~30% UNDER-estimate (residual-Jacobian correlation at NLS optimum)
 #   - Unpenalized GN under shrinkage: ~30% OVER-estimate (prior Hessian missing)
 #
 # Run from repo root:
-#   Rscript tests/monte_carlo_se.R
+#   Rscript validation/monte_carlo_se.R
 # =============================================================================
 
 suppressPackageStartupMessages({

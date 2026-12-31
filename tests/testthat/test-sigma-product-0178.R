@@ -60,7 +60,7 @@ test_that("the ridge at BACI's balance: rule 4, and the record", {
 })
 
 test_that("the methodology note and the queue quote the records", {
-  for (p in c("data.table", "jsonlite")) skip_if_not_installed(p); root <- .sp_root(); rd <- function(f) paste(readLines(file.path(root, f), warn = FALSE, encoding = "UTF-8"), collapse = "\n"); s <- rd("docs/methodology/stage2_country.md"); u <- rd("docs/next_session_queue.md")
+  for (p in c("data.table", "jsonlite")) skip_if_not_installed(p); root <- .sp_root(); rd <- function(f) paste(readLines(file.path(root, f), warn = FALSE, encoding = "UTF-8"), collapse = "\n"); s <- rd("docs/methodology/stage2_country.md"); u <- rd("docs/measurement_log.md")
   d <- jsonlite::fromJSON(file.path(root, "results/known_truth_ridge_weight.json")); g <- data.table::as.data.table(d$better_prior); f <- function(x, k = 2) formatC(mean(x), digits = k, format = "f")
   for (z in list(c("error of cells' `opt_tariff`", "tariff_error"), c("products' r of \u03b3 with the truth", "gamma_r"), c("median ridge weight", "ridge_weight"))) expect_match(s, sprintf("| %s | %s |", z[1], paste(vapply(c("published", "flag", "ridge70", "ridge"), function(a) f(g[arm == a][[z[2]]]), ""), collapse = " | ")), fixed = TRUE)
   expect_identical(d$rule4$reading, "LOSES RANKING"); expect_match(u, sprintf("(products' r less the published one's %s for gamma and %s for `opt_tariff`", sprintf("%+.3f", d$rule4$gamma_published), sprintf("%+.3f", d$rule4$tariff_published)), fixed = TRUE)

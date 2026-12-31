@@ -2,7 +2,9 @@
 #'
 #' Standalone Fuller LIML / HLIML estimator for Feenstra-Soderbery import
 #' demand and export supply elasticities. Ported from the Grant & Soderbery
-#' (2024) JIE replication package (Mendeley DOI 10.17632/3ffp863bs8.1).
+#' (2024) JIE replication package (Mendeley DOI 10.17632/3ffp863bs8.1), which
+#' is under CC BY 4.0, with the changes listed in
+#' docs/methodology/stata_port_deviations.md.
 #' Implements Steps 1-3 of GS_Estimation.do: unweighted Fuller(1) starting
 #' values, heteroskedasticity-weighted Fuller(1) LIML with delta-method SEs,
 #' and the HLIML core with the full diagnostic battery (Kleibergen-Paap F,
@@ -25,13 +27,13 @@
 
 # -------------------------------------------------------------------------
 # 0. Stock-Yogo (2005) critical values for 2 endogenous regressors,
-#    MAXIMAL SIZE of a nominal 5% Wald test.
-#    Source: the G&S 2024 replication package. G3 NOTE (v0.4.1): their
-#    package file is named StockYogo2005_2EndogRegFullerCritVals.dta, i.e.
-#    these are (per the filename) the FULLER-k size tables, not the LIML
-#    ones as this header previously claimed. That is arguably the right
-#    table for the Step-2 Fuller(1) screen; SY tabulate no CVs for HLIML
-#    at all. TODO: verify the numeric values against SY (2005) directly.
+#    MAXIMAL SIZE of a nominal 5% Wald test, for LIML.
+#    From the G&S 2024 replication package, whose file is named
+#    StockYogo2005_2EndogRegFullerCritVals.dta. In spite of that name these are
+#    Stock and Yogo's values for LIML (Table 5.4 of the published chapter, Table 4
+#    of NBER technical working paper 284), checked value by value in patch 0210.
+#    For Fuller's estimator SY tabulate bias, not size, and for HLIML nothing; the
+#    Step-2 screen, on a Fuller(1) fit, is an approximation.
 #    Rows: number of excluded instruments. G3 (v0.4.1): the row used for
 #    the headline screen is the EFFECTIVE excluded count (dummies span the
 #    constant once reference rows are dropped, so l_eff = J_nr - 1);

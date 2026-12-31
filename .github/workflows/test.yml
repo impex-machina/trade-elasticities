@@ -68,7 +68,7 @@ jobs:
           Rscript -e 'testthat::test_dir("tests/testthat", stop_on_failure = TRUE)'
         shell: bash
 
-      - name: Verify README.md matches its build inputs
+      - name: Verify that README.md, the codebook and the record of limitations match their build inputs
         # The README-as-build-artifact lock: README.md must be exactly what
         # scripts/build_readme.R generates from README.template.md and the
         # committed results/*.json. Same mechanism as the optional local
@@ -77,8 +77,8 @@ jobs:
         # normalized. This step is the enforced gate; the hook is a
         # convenience that catches drift before it reaches CI.
         run: |
-          TMP="$(mktemp)"; TMPREC="$(mktemp)"
-          README_BUILD_OUTPUT="$TMP" README_RECORD_BUILD_OUTPUT="$TMPREC" Rscript scripts/build_readme.R
+          TMP="$(mktemp)"; TMPREC="$(mktemp)"; TMPCB="$(mktemp)"
+          README_BUILD_OUTPUT="$TMP" README_RECORD_BUILD_OUTPUT="$TMPREC" README_CODEBOOK_BUILD_OUTPUT="$TMPCB" Rscript scripts/build_readme.R
           if ! diff -u <(tr -d '\r' < "$TMP") <(tr -d '\r' < README.md); then
             echo "::error::README.md is out of sync with README.template.md + results/*.json."
             echo "::error::Regenerate with: Rscript scripts/build_readme.R  (then commit README.md)"
@@ -89,5 +89,10 @@ jobs:
             echo "::error::Regenerate with: Rscript scripts/build_readme.R  (then commit docs/known_limitations_record.md)"
             exit 1
           fi
-          echo "README.md and docs/known_limitations_record.md are in sync with their build inputs."
+          if ! diff -u <(tr -d '\r' < "$TMPCB") <(tr -d '\r' < docs/codebook.md); then
+            echo "::error::docs/codebook.md is out of sync with its template + results/*.json (patch 0210)."
+            echo "::error::Regenerate with: Rscript scripts/build_readme.R  (then commit docs/codebook.md)"
+            exit 1
+          fi
+          echo "README.md, docs/known_limitations_record.md and docs/codebook.md are in sync with their build inputs."
         shell: bash

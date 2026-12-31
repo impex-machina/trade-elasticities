@@ -92,7 +92,7 @@ test_that("known_truth_sigma_target.R: the reading, and the record reads as its 
 })
 
 test_that("the methodology note and the queue quote the records", {
-  for (p in c("data.table", "jsonlite")) skip_if_not_installed(p); root <- .tg_root(); rd <- function(f) paste(readLines(file.path(root, f), warn = FALSE, encoding = "UTF-8"), collapse = "\n"); s <- rd("docs/methodology/stage2_country.md"); u <- rd("docs/next_session_queue.md")
+  for (p in c("data.table", "jsonlite")) skip_if_not_installed(p); root <- .tg_root(); rd <- function(f) paste(readLines(file.path(root, f), warn = FALSE, encoding = "UTF-8"), collapse = "\n"); s <- rd("docs/methodology/stage2_country.md"); u <- rd("docs/measurement_log.md")
   j <- jsonlite::fromJSON(file.path(root, "results/known_truth_sigma_target.json")); r <- data.table::as.data.table(j$runs); f <- function(x, k = 2) sub("-", "\u2212", formatC(mean(x), digits = k, format = "f")); arms <- c("published", "level", "product", "level_product", "track_product")
   for (z in list(c("error of \u03c3 \u2212 1, cells", "sigma_error"), c("error of cells' `opt_tariff`", "tariff_error"), c("products' r of \u03b3 with the truth", "gamma_r"), c("products' r of `opt_tariff` with the truth", "product_r"))) expect_match(s, sprintf("| %s | %s |", z[1], paste(vapply(arms, function(a) f(r[arm == a][[z[2]]]), ""), collapse = " | ")), fixed = TRUE)
   expect_match(s, sprintf("one \u03c3 per product throughout is **%s**", j$rule$reading), fixed = TRUE); expect_match(u, sprintf("one sigma per product is **%s** by the rule in the header of `validation/known_truth_sigma_target.R`", j$rule$reading), fixed = TRUE); expect_match(u, "--stage2-sigma-target level", fixed = TRUE)

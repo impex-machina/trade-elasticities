@@ -1,6 +1,6 @@
 # Damping the gamma_V refreshes: the 2% rehearsal (patch 0170)
 
-Undamped runs `..\te_p0169`, damped continuations `..\te_p0170`; rev e9166ca, 2026-12-18 09:03:37 EST. Rules: `docs/next_session_queue.md` (c) and the header of `analysis/refresh_damp_census.R`, fixed before the numbers.
+Undamped runs `..\te_p0169`, damped continuations `..\te_p0170`; rev e9166ca, 2026-12-18 09:03:37 EST. Rules: `docs/measurement_log.md` (c) and the header of `analysis/refresh_damp_census.R`, fixed before the numbers.
 
 Each damped run continues its undamped run from refresh 2 (the two runs share refreshes 1-2) with the exporter gamma_V lookup damped from refresh 3: moved, in logs, a fraction of the way from the previous refresh's lookup toward the table before it. Damping leaves the fixed point unchanged; the question is whether it reaches the stop rule, and at the same point.
 

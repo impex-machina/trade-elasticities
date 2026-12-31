@@ -18,7 +18,7 @@ Median |lr| is 0.2-0.3 at every level: the centre moves, the dispersion does not
 
 `known_truth_sigma_update.R`: Stage 2b as shipped, then sigma re-solved per cell from the objective with the gammas held fixed (240-point log grid, polish), lambda 0. Cells with their own Stage-1 sigma; heterogeneous world within_sd 0.7 (158 cells), homogeneous world within_sd 0 (140 cells). Every profile minimum beats the objective at the sigma used in 100% of cells.
 
-| profile of ... at | heterogeneous: median lr / |lr| | homogeneous: median lr / |lr| |
+| profile of ... at | heterogeneous: median lr / \|lr\| | homogeneous: median lr / \|lr\| |
 |---|---|---|
 | Stage-1 sigma as used (reference) | +0.097 / 0.176 | -0.010 / 0.220 |
 | Eq. (10)+(11), gamma-hats | +1.23 / 1.23 | +0.49 / 0.55 |

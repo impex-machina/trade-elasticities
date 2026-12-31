@@ -124,13 +124,13 @@ test_that("README and record: the cap reached without the rule met, the settling
 })
 
 test_that("the templates call the new phrases; the queue and the methodology note record v0.14.0's refreshes", {
-  tpl <- .r171_rd("README.template.md")
-  expect_true(grepl("{{gamma_v_resid_text(r$stage2b, SUSC_FULL, SETTLE)}} |", tpl, fixed = TRUE))   # patch 0182: which ends in gvr_settle_clause()
+  tpl <- .r171_rd("docs", "codebook.template.md")                                                   # patch 0210: in the README's table through patch 0209
+  expect_true(grepl("{{gamma_v_resid_text(r$stage2b, SUSC_FULL, SETTLE)}}\n", tpl, fixed = TRUE))   # patch 0182: which ends in gvr_settle_clause()
   expect_true(grepl("and period.{{gvr_settle_section(r$stage2b, SETTLE, DAMP, STICKY)}}", .r171_rd("docs", "known_limitations_record.template.md"), fixed = TRUE))   # patch 0174: + the sticky census
   br <- .r171_rd("scripts", "build_readme.R")
   expect_match(br, 'render_env$SETTLE <- pick_latest("refresh_settling_census")', fixed = TRUE)
   expect_match(br, 'render_env$DAMP <- r[["refresh_damp_census"]]', fixed = TRUE)
-  q <- .r171_rd("docs", "next_session_queue.md")
+  q <- .r171_rd("docs", "measurement_log.md")
   expect_match(q, "**Reading of (a) -- the box session of 2026-12-21 (`rc/v0.14.0rc1/out_S/`; patch 0171):**", fixed = TRUE)
   expect_match(q, "the stop rule was NOT met within the cap, so the eighth's table ships, as fixed above", fixed = TRUE)
   expect_match(q, "**Reading of (c) -- the rehearsal of 2026-12-18 (`docs/results/refresh_damp_census.md`): NOT ADOPTED.**", fixed = TRUE)

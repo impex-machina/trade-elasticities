@@ -21,7 +21,7 @@
 # =============================================================================
 set -uo pipefail
 OUT="${1:?usage: session.sh OUT_DIR S3_FOLDER [flags]}"; DEST="${2:?usage: session.sh OUT_DIR S3_FOLDER [flags]}"; shift 2
-BUCKET="s3://trade-elast-baci-hs92-v202601-hs4"; HOURLY="4.87"   # r7a.16xlarge, us-east-1, on demand
+BUCKET="${TE_BUCKET:?set TE_BUCKET to the storage of the runs, such as s3://NAME (scripts/box/README.md)}"; HOURLY="4.87"   # r7a.16xlarge, us-east-1, on demand
 MAX_HOURS="${MAX_HOURS:-5}"
 [ -f scripts/run_estimation.R ] || { echo "session.sh: run from the repo root"; exit 1; }
 case "$DEST" in /*|s3:*|"") echo "session.sh: S3_FOLDER is a folder in the bucket, such as rc/v0.16.0rc1/out_U"; exit 1;; esac

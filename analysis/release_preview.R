@@ -2,7 +2,7 @@
 # ===========================================================================
 # analysis/release_preview.R  (patch 0179)
 #
-# The two ways to release a repaired sigma (docs/next_session_queue.md, (e),
+# The two ways to release a repaired sigma (docs/measurement_log.md, (e),
 # step 12), product by product, on the products of a sample run:
 #   published  the current table;
 #   a          the new moments in all of Stage 2: every gamma estimated again,

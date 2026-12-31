@@ -13,7 +13,7 @@
 # of the two runs are the same computation, so the pair isolates the lookup
 # rule.
 #
-# Rule, fixed in docs/next_session_queue.md (d) before the numbers:
+# Rule, fixed in docs/measurement_log.md (d) before the numbers:
 #   MET (per run): the sticky refreshes met the stop rule within the cap (the
 #     last row of the sticky run's _gamma_v_refresh.csv has rule_met).
 #   SAME PRODUCTS (per run): the product table (analysis/product_summary.R's
@@ -130,7 +130,7 @@ sc_md <- function(pairs, verdict, meta) {
   pc <- function(x) if (is.null(x) || !length(x)) "--" else ifelse(is.na(x), "--", sprintf("%.1f%%", 100 * x))
   f3 <- function(x) if (is.null(x) || !length(x)) "--" else ifelse(is.na(x), "--", sprintf("%.3f", x))
   L <- c("# The sticky gamma_V lookup: the 2% rehearsal (patch 0172)", "",
-         sprintf("Current-rule runs `%s`, sticky continuations `%s`; rev %s, %s. Rule: `docs/next_session_queue.md` (d) and the header of `analysis/refresh_sticky_census.R`, fixed before the numbers.",
+         sprintf("Current-rule runs `%s`, sticky continuations `%s`; rev %s, %s. Rule: `docs/measurement_log.md` (d) and the header of `analysis/refresh_sticky_census.R`, fixed before the numbers.",
                  meta$current, meta$sticky, meta$git_rev, meta$timestamp), "",
          "Each sticky run continues its current-rule run from refresh 2 (the two share refreshes 1-2) with the sticky lookup from refresh 3: a row of the previous refresh's lookup that the table before the refresh no longer gives -- its cell did not converge, or it crossed the gamma trim -- keeps its value instead of falling back to the Stage-2a regional median.", "",
          "## Summary", "",

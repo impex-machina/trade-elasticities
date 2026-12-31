@@ -11,7 +11,7 @@
 # --stage2-gamma-v-refresh-damp 0.5, damped from refresh 3). Refreshes 1 and
 # 2 of the two runs are the same computation, so the pair isolates damping.
 #
-# Rules, fixed in docs/next_session_queue.md (c) before the numbers:
+# Rules, fixed in docs/measurement_log.md (c) before the numbers:
 #   MET (per run): the damped refreshes met the stop rule within the cap
 #     (the last row of the damped run's _gamma_v_refresh.csv has rule_met).
 #   SAME POINT (per run): the damped run's final table lies no farther from
@@ -160,7 +160,7 @@ damp_census_md <- function(pairs, verdict, meta) {
   pc <- function(x) if (is.null(x) || !length(x)) "--" else ifelse(is.na(x), "--", sprintf("%.1f%%", 100 * x))
   f2 <- function(x) if (is.null(x) || !length(x)) "--" else ifelse(is.na(x), "--", sprintf("%.2f", x))
   L <- c("# Damping the gamma_V refreshes: the 2% rehearsal (patch 0170)", "",
-         sprintf("Undamped runs `%s`, damped continuations `%s`; rev %s, %s. Rules: `docs/next_session_queue.md` (c) and the header of `analysis/refresh_damp_census.R`, fixed before the numbers.",
+         sprintf("Undamped runs `%s`, damped continuations `%s`; rev %s, %s. Rules: `docs/measurement_log.md` (c) and the header of `analysis/refresh_damp_census.R`, fixed before the numbers.",
                  meta$undamped, meta$damped, meta$git_rev, meta$timestamp), "",
          "Each damped run continues its undamped run from refresh 2 (the two runs share refreshes 1-2) with the exporter gamma_V lookup damped from refresh 3: moved, in logs, a fraction of the way from the previous refresh's lookup toward the table before it. Damping leaves the fixed point unchanged; the question is whether it reaches the stop rule, and at the same point.", "",
          "## Summary", "",

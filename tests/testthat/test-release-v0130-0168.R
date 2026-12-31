@@ -200,7 +200,7 @@ test_that("the manifest ships the refresh log beside the Stage-2b table, at one 
 })
 
 test_that("the queue and the methodology note record v0.13.0", {
-  q <- .r130_rd("docs", "next_session_queue.md"); m <- .r130_rd("docs", "methodology", "stage2_country.md")
+  q <- .r130_rd("docs", "measurement_log.md"); m <- .r130_rd("docs", "methodology", "stage2_country.md")
   expect_match(q, "**Done -- release v0.13.0 (2026-11-19, patch 0168):**", fixed = TRUE)
   expect_match(q, "**Queued after v0.13.0 -- decided 2026-11-19, patch 0169; rules fixed here before the numbers:**", fixed = TRUE)   # patch 0169
   expect_match(m, "#### v0.13.0: the configuration as it ships, read on the full data (patches 0165–0168)", fixed = TRUE)

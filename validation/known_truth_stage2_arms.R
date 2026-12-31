@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ===========================================================================
-# validation/known_truth_stage2_arms.R  (prototype, patch 0150 follow-up)
+# validation/known_truth_stage2_arms.R  (patch 0150)
 #
 # Stage-2 arms at known truth, run the way the pipeline runs Stage 2b:
 # estimate_all_fixed_sigma() on the prepared panel with the pass-3 lookups.

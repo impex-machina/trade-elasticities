@@ -55,20 +55,14 @@ data/derived/*
 !data/derived/.gitkeep
 
 # ============================================================================
-# Internal refactor artifacts - not part of the published replication
-# artifact (Gate 2, N+12). docs/audits/ are working grep/introspection dumps
-# from the rebuild and reference a legacy_source_snapshot that is not in the
-# repo; the reader-facing methodology lives in docs/methodology/*.md. The
-# tier4 console capture embeds local absolute paths and is superseded by the
-# published tier4_comp.csv.
+# Notes and console captures that stay on the computer they were made on
 # ============================================================================
 docs/audits/
 docs/methodology/tier4_console.txt
 
 # ============================================================================
-# The reference papers' PDFs (patch 0184): not ours to distribute. They are in
-# the project's private S3 bucket; docs/methodology/reference_papers.md says
-# where, with checksums. A local copy in either place stays untracked.
+# The reference papers' PDFs: not ours to distribute
+# (docs/methodology/reference_papers.md). A local copy stays untracked.
 # ============================================================================
 docs/methodology/*.pdf
 inst/*.pdf
@@ -110,18 +104,13 @@ migrate_tests_to_validation.ps1
 analysis/figures/
 
 # ============================================================================
-# Local-only architecture / design notes
-# Documents that describe the repo's internal architecture in
-# diary/retrospective tone, intended for the author's reference but not
-# part of the public artifact. The build-artifact mechanism itself
-# (build_readme.R, the pre-commit hook, .gitattributes) IS public; only
-# the prose explanation of how it was built and why is local.
+# More of the kind, and records too large for Git
 # ============================================================================
 docs/methodology/build_readme.md
 results/audits/
 results/stage2_dgp_summary_quick.json
 
-# per-series BW gap census: 183 MB, lives on S3 (v050rc_run_<date>/), not in git
+# per-series BW gap census: 183 MB
 results/*_bw_gap_census_series.csv
 
 grid/

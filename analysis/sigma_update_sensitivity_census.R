@@ -23,12 +23,12 @@
 #      moves the table less than its other uncertainties. (patch 0168) Read on
 #      the run's FIRST refresh (through 0167 on its last, the same row in a
 #      one-refresh run). A run with two refreshes is also read by the rule fixed
-#      in patch 0167 (docs/next_session_queue.md): ONE SHIPS if the second
+#      in patch 0167 (docs/measurement_log.md): ONE SHIPS if the second
 #      refresh moves fewer than 1% of those rows by more than 1% and the
 #      opt_tariff of fewer than 1% of cells by more than 1%; TWO SHIP otherwise.
 #      Every refresh's step is reported. (patch 0169) A run whose log carries
 #      the stop rule (columns until / cap / rule_met) is read by that rule
-#      instead, fixed in docs/next_session_queue.md before the v0.14.0 run:
+#      instead, fixed in docs/measurement_log.md before the v0.14.0 run:
 #      MET if the last refresh moved fewer than `until` of rows and of cells'
 #      opt_tariff by more than 1% (the refreshes stopped there), NOT MET if
 #      the run reached the cap without it (its last table ships either way).

@@ -2,7 +2,7 @@
 """The two hub steps after scripts/hf_upload_release.py (patch 0182; one-off scripts before).
 
   py scripts\\hf_tag_release.py --oid OID    # name the upload: hub tag, check, data revision into the card
-  py scripts\\hf_tag_release.py --card       # the card to the hub as its README, read back
+  py scripts\\hf_tag_release.py --card       # the card to the hub as its README, read back, and the tag to it
 
 --oid OID, the "hub oid" that hf_upload_release.py --execute printed. The release is the card's
 top entry. Stops unless OID is the hub's newest commit; creates the tag vX.Y.Z on it, without a
@@ -10,9 +10,12 @@ message (an annotated tag's ref names the tag object, not the commit; patch 0118
 tag resolves to OID and that a file read at the tag has the manifest's sha256; and only then writes
 OID over the entry's <fill>. Run again after an interruption it goes on where it stopped.
 
---card pushes docs/hf_dataset_card.md, after the card's commit. No data file changes and the tag
-stays on the data commit. It stops on a card with a <fill>, prints the lines of the hub's card that
-this one lacks (a release changes a few), and compares the two after the push.
+--card pushes docs/hf_dataset_card.md, after the card's commit. It stops on a card with a <fill>,
+prints the lines of the hub's card that this one lacks (a release changes a few), and compares the
+two after the push. Then it moves the release's tag to the hub's newest commit, so that whoever takes
+the release by its tag gets the card that describes its files: the data commit still has the card of
+the release before (patch 0210; until then the tag stayed there). It does so only if every data file
+at that commit is the one at the data revision that the card names.
 
 Auth: the cached HF token (or HF_TOKEN). Run from the repo root.
 """
@@ -22,6 +25,7 @@ import difflib
 import hashlib
 import re
 import sys
+import time
 from pathlib import Path
 
 REPO, KIND = "impex-machina/trade-elasticities", "dataset"
@@ -78,6 +82,43 @@ def name_upload(oid):
         print(f"data revision written into the card's {tag} entry")
 
 
+def data_files(api, rev):
+    """Every file of a revision but the card, with the hash of its content."""
+    out = {s.rfilename: s.blob_id for s in api.dataset_info(REPO, revision=rev, files_metadata=True).siblings if s.rfilename != "README.md"}
+    if not out or not all(out.values()):
+        stop(f"the hub gave no hashes for the files at {rev}; the tag is where it was")
+    return out
+
+
+def tag_to_card(tag, entry):
+    from huggingface_hub import HfApi
+    api = HfApi()
+    oid = re.search(r"Data revision: `([0-9a-f]{40})`", entry)
+    if not oid:
+        stop(f"the card's {tag} entry names no data revision; the tag is where it was")
+    head = api.dataset_info(REPO).sha
+    at = {t.name: t.target_commit for t in api.list_repo_refs(REPO, repo_type=KIND).tags}.get(tag)
+    if at != head:
+        a, b = data_files(api, oid.group(1)), data_files(api, head)
+        odd = sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+        if odd:
+            stop(f"{', '.join(odd[:5])}: not the same at the hub's newest commit as at {tag}'s data revision; the tag is where it was")
+        if at:
+            api.delete_tag(REPO, tag=tag, repo_type=KIND)
+        for wait in (2, 5, 10, None):           # without the tag the addresses in data/manifest.csv lead nowhere
+            try:
+                api.create_tag(REPO, tag=tag, revision=head, repo_type=KIND, exist_ok=True)
+                break
+            except Exception as e:
+                if wait is None:
+                    stop(f"{tag} is gone for the moment, the hub did not take it again: {e}. Run --card once more")
+                time.sleep(wait)
+        at = api.dataset_info(REPO, revision=tag).sha
+        if at != head:
+            stop(f"{tag} resolves to {at}, not {head}")
+    print(f"{tag} is on {head}: the data files of {oid.group(1)}, and this card")
+
+
 def push_card():
     from huggingface_hub import HfApi, hf_hub_download
 
@@ -99,6 +140,7 @@ def push_card():
     print("hub card identical to the repo's:", same)
     if not same:
         sys.exit(1)
+    tag_to_card(tag, entry)
 
 
 if __name__ == "__main__":

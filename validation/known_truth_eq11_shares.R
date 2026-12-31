@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ===========================================================================
-# validation/known_truth_eq11_shares.R  (prototype, patch 0150 follow-up)
+# validation/known_truth_eq11_shares.R  (patch 0150)
 #
 # Does the export block's sigma bias come from market shares?
 #

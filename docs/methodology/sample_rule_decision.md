@@ -1,4 +1,8 @@
-# The Stage-1 sample rule: tested, not adopted (2026-09-22; re-run at the shipped σ cap, 2026-10-26)
+# Why Stage 1 keeps large changes in unit values
+
+Tested on 2026-09-22 and again at the present limit of σ on 2026-10-26. The decision stands. The
+reason first given for it, in *Reading*, does not: see the addendum of 2026-12-23. Records and comparisons named here that are not
+in the repository are in the tag `v0.17.0`.
 
 ## Question
 
@@ -10,7 +14,7 @@ note records the test and why the answer is no.
 
 ## Evidence
 
-**Universe A/B** (`v072_v080rc_compare_runs.md`; S3 `v080rc_run_20260922/`):
+**On all of BACI** (`v072_v080rc_compare_runs.md`):
 `--stage1-uv-trim 2.0` on the v0.7.2 command line.
 
 | | v0.7.2 (untrimmed) | rc (trim 2.0) |
@@ -97,9 +101,8 @@ the record.
 - The asymmetry between the stages is a stated design choice: Stage 1
   needs the price variation; Stage 2's moment equations do not lean on it
   the same way and keep the inherited rule.
-- The trimmed σ is a robustness result. `--stage1-uv-trim` stays in the
-  pipeline; the subsample script and the rc artefacts are the record; the
-  card carries a sentence pointing here.
+- The trimmed σ is a robustness result. `--stage1-uv-trim` stays in the pipeline; the
+  subsample script and its records are the evidence.
 - Consequence for readers: σ from HS4 BACI unit values is sensitive to
   cleaning rules, and any comparison with a σ estimated under a different
   rule (including Soderbery's) must say which rule.
@@ -128,33 +131,14 @@ error against variance and nothing says where to stop.
 `--stage1-moment-window 3` (patch 0175) takes the error out without one, but on
 BACI it made Stage 1's prior less reliable (0.50 against 0.74). So Stage 1 stays
 as it is, and only Stage 2 uses the new moments, since v0.16.0
-(`docs/next_session_queue.md`, (e), steps 5 and 12). The draft paragraph below
-should not be used as it stands: its sentence that the rule "removes identifying
-price variance rather than a distinct population of mismeasured observations" is
-not supported, and the dataset card has withdrawn it.
+(`docs/measurement_log.md`, (e), steps 5 and 12).
 
 ## What was built and kept
 
 `--stage1-uv-trim` (0057), `analysis/sigma_uv_trim_sensitivity.R` (0052,
 0056, 0059: `--variant obs|row`, `--threshold`, cap-share and route-mix
-lines). Not adopted: the per-cell `sigma_untrimmed` columns proposed for a
-trimmed release (patch 0058, never applied). Patch 0145 added
+lines). Patch 0145 added
 `--check-shipped` (the untrimmed run must reproduce the published Stage-1
 table before any trimmed run starts) and `--thresholds` (one baseline for
 several trims); the cap-50 records are
 `results/sigma_uv_trim_sensitivity_cap50_t{3,2,15}.json`.
-
-## Paper paragraph (draft)
-
-*We tested whether σ should be estimated on the same trimmed sample as γ.
-On a random 3% subsample of (importer, HS4) cells, whose untrimmed estimates
-reproduce the published σ cell by cell, applying the |Δ ln p| < 2 rule
-inside the Feenstra stage raises the median σ from 2.50 to 3.78 and moves
-85% of cells by more than 10%; tightening the rule from 3.0 to 2.0 to 1.5
-gives medians of 3.04, 3.78 and 4.72, with no plateau, while the share of
-cells with a finite σ standard error falls from 95.0% to 91.1%. The rule
-removes identifying price variance rather than a distinct population of
-mismeasured observations, so no threshold is privileged. We therefore
-report σ on the untrimmed sample, treat the trimmed estimates as a
-robustness check, and note that comparisons across studies must state the
-unit-value cleaning rule under which σ was estimated.*

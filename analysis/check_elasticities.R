@@ -9,7 +9,7 @@
 #
 # Two questions, both answered without an estimator:
 #
-#   supply  How much does an exporter's price rise when its market buys 1% more
+#   supply  How much does an exporter's price rise when its market buys 1% more (by value)
 #           from it, and how much should it by the table? Needs `gamma`, the
 #           inverse supply elasticity (or `supply_elasticity`, 1 / gamma). What is
 #           measured, and what can go wrong: analysis/price_response_census.R.
@@ -101,7 +101,7 @@ ce_md <- function(o) {
   if (!is.null(s <- o$supply)) { L <- c(L, "## Supply", "")
     if (identical(s$says, "NOT READ") && !is.null(s$why)) L <- c(L, paste0("Not read: ", s$why, "."), "") else {
       a <- s$pairs[sample == "all" & years == "all"]; k <- a[lag == 3L]; w <- c("TOO STEEP" = "The table's supply curves are **steeper than prices show**", "TOO FLAT" = "The table's supply curves are **flatter than prices show**", "IN LINE" = "The table's supply curves are **in line with prices**", "NOT READ" = "Too little to read")[[s$says]]
-      L <- c(L, sprintf("The table has a gamma for %s of the %s pairs that trade; the others count with their product's median.", n(s$found), n(s$in_data)), "", "| change over | price response to 1% more sales, % [95% interval] | the table implies | changes |", "|---|---|---|---|",
+      L <- c(L, sprintf("The table has a gamma for %s of the %s pairs that trade; the others count with their product's median.", n(s$found), n(s$in_data)), "", "| change over | price response to 1% more sales by value, % [95% interval] | the table implies | changes |", "|---|---|---|---|",
              a[, sprintf("| %s | %s [%s, %s] | %s | %s |", yr(lag), f(response, 3L), f(lo, 3L), f(hi, 3L), f(implied, 3L), n(n))], "",
              sprintf("%s over three years.%s", w, if (s$says == "TOO STEEP") sprintf(" To agree with them every gamma would have to be multiplied by %s, or by %s at most.", f(s$factor$response, 3L), f(s$factor$hi, 3L)) else ""), "") } }
   if (!is.null(s <- o$sigma)) { L <- c(L, "## Sigma", "", sprintf("The table has a sigma for %s of the %s products.%s", n(s$products), n(s$of), if (s$several) sprintf(" %s of them have several; their median counts.", n(s$several)) else ""), "")

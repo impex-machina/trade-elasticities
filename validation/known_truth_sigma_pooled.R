@@ -3,7 +3,7 @@
 # validation/known_truth_sigma_pooled.R  (patch 0201)
 #
 # Panels whose truth is known, for two questions and the rules that read them
-# (docs/next_session_queue.md, (l)):
+# (docs/measurement_log.md, (l)):
 #   products  does sigma, solved once per product from the moments of all its markets
 #             (analysis/sigma_pooled.R), order the products better than the released
 #             settings do, and can that be seen without knowing the truth?

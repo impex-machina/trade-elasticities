@@ -3,7 +3,7 @@
 #
 # gamma from one regression instead of the pipeline's joint search: how much a
 # pair's unit value moves with the demand it meets. A trial that did not advance
-# (2026-12-28; docs/next_session_queue.md, (f), step 2): better where the truth
+# (2026-12-28; docs/measurement_log.md, (f), step 2): better where the truth
 # is known, but on BACI its order of products does not go with how prices answer
 # to demand. Nothing in the pipeline calls it.
 #

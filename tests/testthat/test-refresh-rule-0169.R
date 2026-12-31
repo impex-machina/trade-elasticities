@@ -256,7 +256,7 @@ test_that("card, queue, methodology note and the box setup record patch 0169", {
   entry <- paste(sub("^> ?", "", card[v13:(min(hi[hi > v13]) - 1L)]), collapse = " ")
   expect_true(grepl("(median 8.5e-5, p99 0.088, below 0.01 on 94.2% of the 4,992,802 rows it fills)", entry, fixed = TRUE))   # 8.548e-05; the card said 8.6e-5
   expect_false(grepl("8.6e-5", entry, fixed = TRUE))
-  q <- .r169_rd("docs", "next_session_queue.md")
+  q <- .r169_rd("docs", "measurement_log.md")
   expect_match(q, "**Queued after v0.13.0 -- decided 2026-11-19, patch 0169; rules fixed here before the numbers:**", fixed = TRUE)
   for (s in c("stop after the first refresh that moves fewer than 1% of the directly estimated, converged, published rows by more than 1% in gamma AND the opt_tariff of fewer than 1% of cells by more than 1%",
               "at most eight refreshes in all", "if the eighth does not meet it, the eighth's table ships", "`--stage2b-refresh-from`",

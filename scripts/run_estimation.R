@@ -2,10 +2,9 @@
 #' ===========================================================================
 #' scripts/run_estimation.R
 #'
-#' CLI-driven three-stage estimation pipeline. Functionally equivalent to
-#' the original run_est_baci_hs92_v202601_hs4.R but accepts arguments for
-#' data path, output directory, year range, ncores, shrinkage_lambda, and
-#' stage selection — instead of hardcoding them.
+#' The three-stage estimation, from BACI's yearly files to the country table.
+#' The defaults are the settings of the current release (docs/methodology/
+#' estimator.md); docs/replication.md, section 2, says what comes after it.
 #'
 #' USAGE:
 #'   Rscript scripts/run_estimation.R --data /path/to/BACI_HS92_V202601 \
@@ -27,8 +26,7 @@
 
 # ---- 1. Locate source files ------------------------------------------------
 # We need feen94_het_baci.R, the two .cpp files, AND R/parse_cli.R + R/build_config.R.
-# The first three live in the old project's source/ directory; the latter two
-# live in this repo's R/ directory.
+# They are in this repository's R/ and src/ folders.
 
 .locate_source_dir <- function() {
   env_dir <- Sys.getenv("TRADE_ELAST_SRC", unset = "")
@@ -1031,7 +1029,7 @@ if (should_run("2b", opts, paths)) {
       # 2 in 0168 (the v0.13.0 table: the second refresh still moved 5.8% of rows by more than 1%).
       # (patch 0169) N is a cap: the refreshes stop at the first that meets --stage2-gamma-v-refresh-until (fewer than
       # TOL of the rows and of the cells' opt_tariff moved by more than 1%; 0 = exactly N), fixed before the v0.14.0
-      # run in docs/next_session_queue.md. The log is written after every refresh, so a run stopped during one keeps
+      # run in docs/measurement_log.md. The log is written after every refresh, so a run stopped during one keeps
       # the refreshes that finished; under --stage2b-refresh-from the earlier run's refreshes 1..K open the log.
       gvr_n <- as.integer(opts$stage2_gamma_v_refresh %||% 8L)                # patch 0169: absent == 8, a cap (2 in 0168)
       gvr_tol <- as.numeric(opts$stage2_refresh_until %||% 0.01)      # patch 0169: the stop rule; 0 = none

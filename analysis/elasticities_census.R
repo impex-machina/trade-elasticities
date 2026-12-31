@@ -12,8 +12,9 @@
 # flagged (`trim_reason`), as every statistic of gamma does. Through v0.16.1 the
 # flagged rows were left out of both.
 #
-#   rows    quantiles of the three, of import_share and of the gap
-#           1 - demand / substitution, each row counted once; the mean of
+#   rows    the 10th, 25th, 50th, 75th and 90th percentile of the three, of import_share
+#           and of gamma (patch 0210), and two of the gap 1 - demand / substitution,
+#           each row counted once; the mean of
 #           supply_elasticity and 1 / the mean of gamma, which differ (medians do not);
 #   trade   medians with each row weighted by its total_trade;
 #   within  the part of the variance of ln(demand_elasticity) over the rows that
@@ -64,12 +65,13 @@ elasticities_census <- function(t, main) {
   if (!is.data.table(t)) t <- as.data.table(t); d <- t[, .(importer, good, sigma, gamma, u = substitution_elasticity, e = demand_elasticity, y = supply_elasticity, s = import_share, w = total_trade, own = tier < 3L & convergence != -1L, ok = is.na(trim_reason))]; d[, gap := 1 - e / u]; b <- d[ok == TRUE, .(gamma, y, w, own)]
   q <- function(x, p) stats::quantile(x, p, names = FALSE)
   wm <- function(x, w = d$w) { o <- order(x); x[o][which(cumsum(w[o]) >= sum(w) / 2)[1L]] }          # weighted median
+  five <- function(x, k) stats::setNames(as.list(q(x, c(.1, .25, .5, .75, .9))), paste0(k, "_p", c(10, 25, 50, 75, 90)))   # patch 0210
   l <- log(d$e); wi <- l - ave(l, d$good); big <- d$s >= 0.5; m <- d[, .(s = sum(s)), by = .(importer, good)]$s
   list(n_rows = nrow(d), n_supply = nrow(b), products = uniqueN(d$good), markets = length(m), products_several_sigma = d[, uniqueN(sigma), by = good][V1 > 1L, .N],
        rebuilt_max_diff = max(d[, max(abs(u - sigma), abs(e - (sigma - (sigma - 1) * s)))], b[, max(abs(y * gamma - 1))]),
-       rows = list(substitution_p50 = q(d$u, .5), demand_p10 = q(d$e, .1), demand_p50 = q(d$e, .5), demand_p90 = q(d$e, .9), share_p50 = q(d$s, .5), share_p90 = q(d$s, .9), gap_p50 = q(d$gap, .5), gap_p90 = q(d$gap, .9),
-                   supply_p10 = q(b$y, .1), supply_p50 = q(b$y, .5), supply_p90 = q(b$y, .9), supply_mean = mean(b$y), supply_of_mean_gamma = 1 / mean(b$gamma), supply_estimated_p50 = if (any(b$own)) q(b$y[b$own], .5) else NA_real_),
-       trade = list(substitution_p50 = wm(d$u), demand_p50 = wm(d$e), supply_p50 = wm(b$y, b$w), share_p50 = wm(d$s), gap_p50 = wm(d$gap)),
+       rows = c(five(d$u, "substitution"), five(d$e, "demand"), five(d$s, "share"), five(b$y, "supply"), five(b$gamma, "gamma"),
+                list(gap_p50 = q(d$gap, .5), gap_p90 = q(d$gap, .9), supply_mean = mean(b$y), supply_of_mean_gamma = 1 / mean(b$gamma), supply_estimated_p50 = if (any(b$own)) q(b$y[b$own], .5) else NA_real_)),
+       trade = list(substitution_p50 = wm(d$u), demand_p50 = wm(d$e), supply_p50 = wm(b$y, b$w), gamma_p50 = wm(b$gamma, b$w), share_p50 = wm(d$s), gap_p50 = wm(d$gap)),
        within = sum(wi^2) / sum((l - mean(l))^2),
        large = list(rows = sum(big), share_rows = mean(big), share_trade = sum(d$w[big]) / sum(d$w), demand_p50 = if (any(big)) q(d$e[big], .5) else NA_real_),
        market = list(covered_p50 = q(m, .5), covered_p05 = q(m, .05)), levels = as.list(column_levels(t, main)))
@@ -77,14 +79,14 @@ elasticities_census <- function(t, main) {
 
 ec_md <- function(x, meta) {
   r <- x$rows; w <- x$trade; g <- x$large; fi <- function(v) format(v, big.mark = ",", scientific = FALSE); pc <- function(v, d = 1) sprintf("%.*f%%", d, 100 * v); f2 <- function(v) if (is.na(v)) "n/a" else sprintf("%.2f", v)
+  line <- function(name, k, f = f2) sprintf("| `%s | %s | %s |", name, paste(vapply(r[paste0(k, "_p", c(10, 25, 50, 75, 90))], f, ""), collapse = " | "), f(w[[paste0(k, "_p50")]]))   # patch 0210
   lv <- c(product = "product", market = "importer x product", row = "importer x exporter x product", table = "the whole table", none = "no value")
   c(sprintf("# The elasticities of the published table (%s)", meta$label), "", sprintf("Table `%s` (sha256 %s...; rev %s, %s). Definitions: the header of `analysis/elasticities_census.R`.", basename(meta$stage2b), substr(meta$stage2b_sha256, 1, 12), meta$git_rev, meta$timestamp), "",
     sprintf("- %s rows, %s products, %s markets (importer x product). `sigma` takes more than one value in %d products. The three elasticities rebuilt from `sigma`, `gamma` and `import_share`: largest difference %.1e.", fi(x$n_rows), fi(x$products), fi(x$markets), x$products_several_sigma, x$rebuilt_max_diff),
-    sprintf("- The supply side is in the supply file (`..._supply_for_comparison`, for comparison only: the level of `gamma` is far too high). Its line below leaves out the %s rows whose `gamma` the trim flagged (`trim_reason`); on the demand side every row counts.", fi(x$n_rows - x$n_supply)),
-    "", "| | 10th percentile | median | 90th percentile | median, weighted by trade |", "|---|---|---|---|---|",
-    sprintf("| `substitution_elasticity`, between a product's exporters | | %s | | %s |", f2(r$substitution_p50), f2(w$substitution_p50)),
-    sprintf("| `demand_elasticity`, what an exporter faces | %s | %s | %s | %s |", f2(r$demand_p10), f2(r$demand_p50), f2(r$demand_p90), f2(w$demand_p50)),
-    sprintf("| `supply_elasticity`, what an importer faces | %s | %s | %s | %s |", f2(r$supply_p10), f2(r$supply_p50), f2(r$supply_p90), f2(w$supply_p50)), "",
+    sprintf("- The supply side is in the supply file (`..._supply_for_comparison`, for comparison only: the level of `gamma` is far too high). Its lines below leave out the %s rows whose `gamma` the trim flagged (`trim_reason`); on the demand side every row counts.", fi(x$n_rows - x$n_supply)),
+    "", "| over the rows, percentile | 10 | 25 | 50 | 75 | 90 | 50, weighted by trade |", "|---|---|---|---|---|---|---|",
+    line("substitution_elasticity`, between a product's exporters", "substitution"), line("demand_elasticity`, what an exporter faces", "demand"),
+    line("import_share`, the exporter's share of the market", "share", function(v) pc(v, if (v < 0.001) 4 else if (v < 0.01) 2 else 1)), line("supply_elasticity`, what an importer faces", "supply"), line("gamma`, its inverse", "gamma"), "",
     sprintf("- Demand: at the median row the exporter supplies %s of the importer's imports of the product and faces an elasticity %s below the product's substitution elasticity; at the 90th percentile %s and %s. The median unit of trade comes from an exporter with %s of the market, whose elasticity is %s below it.", pc(r$share_p50, 2), pc(r$gap_p50, 2), pc(r$share_p90), pc(r$gap_p90), pc(w$share_p50), pc(w$gap_p50)),
     sprintf("- %s of the variance of its logarithm over the rows lies between products, where sigma differs, and %s within them, where only the shares do.", pc(1 - x$within), pc(x$within)),
     sprintf("- In %s rows (%s, with %s of trade) one exporter supplies half of the market or more; the median elasticity it faces is %s.", fi(g$rows), pc(g$share_rows), pc(g$share_trade), f2(g$demand_p50)),

@@ -1,9 +1,9 @@
 item,One value per,10%,25%,Median,75%,90%,"Median, weighted by trade"
 Demand,"","","","","","",""
 Substitution elasticity σ,product,2.85,3.11,3.45,3.92,4.55,3.68
-Demand elasticity an exporter faces,combination,2.81,–,3.40,–,4.36,3.18
-Its share of the market,combination,–,–,0.17%,–,7.1%,14.2%
+Demand elasticity an exporter faces,combination,2.81,3.09,3.40,3.83,4.36,3.18
+Its share of the market,combination,0.002%,0.016%,0.17%,1.4%,7.1%,14.2%
 Supply,"","","","","","",""
-Inverse supply elasticity γ,combination,–,0.54,0.78,1.11,–,–
-Supply elasticity 1/γ,combination,0.68,–,1.29,–,2.64,1.31
-"Optimal tariff, the product's median market",product,36%,46%,60%,80%,98%,–
+Inverse supply elasticity γ,combination,0.38,0.54,0.78,1.11,1.48,0.76
+Supply elasticity 1/γ,combination,0.68,0.90,1.29,1.85,2.64,1.31
+"Optimal tariff, the product's median market",product,36%,46%,60%,80%,98%,71%

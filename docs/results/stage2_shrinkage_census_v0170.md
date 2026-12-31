@@ -1,4 +1,4 @@
-# Stage-2b shrinkage census (patch 0067 input, F1 of fresh_eyes_review_20260924.md)
+# How much of the published gamma is data, and how much the ridge
 
 Inputs: `baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` (6,855,804 rows), `baci_hs92_v202601_elast_regional_hs4_fixed_sigma.rds`. Generated 2026-12-29 12:24:06 EST.
 
@@ -43,9 +43,9 @@ By within-cell trade rank of the exporter:
 
 | quantity | p10 | p25 | p50 | p75 | p90 |
 |---|---|---|---|---|---|
-| |dev|, all estimated | 0.004 | 0.021 | 0.117 | 0.473 | 1.098 |
+| \|dev\|, all estimated | 0.004 | 0.021 | 0.117 | 0.473 | 1.098 |
 | dev signed | -0.863 | -0.261 | -0.026 | 0.012 | 0.305 |
-| |dev|, reference rows | 0.077 | 0.224 | 0.568 | 1.112 | 1.693 |
+| \|dev\|, reference rows | 0.077 | 0.224 | 0.568 | 1.112 | 1.693 |
 
 Share within 1%: 0.169, within 5%: 0.366, within 20%: 0.593; trade-weighted mean |dev| 0.521; reference rows within 1%: 0.015 (n = 180156).
 
@@ -67,7 +67,7 @@ Across-good sd of ln prior: 0.479; sd of log gamma over all estimated rows: 0.72
 
 | quantity | p10 | p25 | p50 | p75 | p90 |
 |---|---|---|---|---|---|
-| |log opt_tariff - ln prior| | 0.045 | 0.126 | 0.318 | 0.667 | 1.117 |
+| \|log opt_tariff - ln prior\| | 0.045 | 0.126 | 0.318 | 0.667 | 1.117 |
 
 Cells: 187,097; within 5%: 0.111; within 20%: 0.361.
 

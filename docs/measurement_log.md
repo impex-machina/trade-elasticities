@@ -1,15 +1,36 @@
-# Next estimation session: open questions and queued changes
+# Measurements: their rules and their readings
 
-The notebook for the next re-estimation: what is still open, which changes wait for
-a run, and the record of what was measured on the way to each release since v0.11.0
-(the rule fixed before the numbers, the reading, the decision).
+Most of what the README and [`paper/`](../paper/README.md) say about the estimates rests on
+measurements that were read by a rule fixed before the numbers: which result would count as what,
+and what would follow from it. This file has those rules, what had been seen when each was written,
+and the readings. It is a log, kept while the work went on, and it says so where a step failed or
+had to be repeated.
+
+## The rules at a glance
+
+| Question | Where | Rule committed | BACI's numbers committed | Reading |
+|---|---|---|---|---|
+| Do prices answer to demand as the estimated supply curves say? | (g), step 2 | `47444e1`, 2026-12-28 20:55 | `054bd93`, 22:01 | in one market TOO HIGH; over all markets together UNCLEAR |
+| Does an exporter have one supply curve for all its markets? | (h), step 2 | `136f3e4`, 2026-12-29 05:27 | `c6cfb07`, 05:43 | NO SHARED CURVE |
+| Is σ's level right, and the products' order? | (j), step 2 | `081c839`, 2026-12-29 17:16 | `7e77b27`, 17:34 | level TOO HIGH over 3 years, UNCLEAR over 10; order BORNE OUT |
+| Do the HS6 lines of a heading differ in σ? | (l), step 3 | `e967b31`, 2026-12-30 03:02 | `252c1b3`, 09:44 | UNCLEAR |
+| Does γ from one regression do better than the estimator? | (f), step 2 | `26633c3`, 2026-12-28 13:30 | `72f8156`, 13:55 | DOES NOT ADVANCE |
+| One σ, or one per product? | (e), step 10 | `e6e99d5`, 2026-12-24 14:34 | `b64c2b1`, 22:05 | BY PRODUCT |
+| Does the products' σ go with elasticities from tariffs? | (e), step 13 | `b64c2b1`, 2026-12-24 22:05 | `dba77f8`, 2026-12-26 16:42 | SUBSTITUTION, but weakly |
+| Is a table at the level that tariffs show better than one number? | (n), step 2 | `9c0f5d3`, 2026-12-30 16:36 | the same commit | no table |
+| Would BACI show it if larger orders were cheaper? | (o), step 2 | `0395bcb`, 2026-12-30 23:15 | the same commit | two of four such worlds ruled out |
+
+`git show` with a commit's number shows what it holds. In the last two rows rule and reading came in
+together, so for them there is only this log's word; both are about simulated trade. The measurements
+of (f), (g), (h), (j) and (l) were first tried on simulated trade with a known truth, by a rule of
+their own: step 1 of each. Four passed and went on to BACI. That of (l) failed for products and passed
+for HS6 lines, so only the lines were read on BACI. `docs/methodology/README.md` lists all simulations.
 
 ## Open questions
 
 What the main table says rests on sigma and on trade shares since the supply side left
-it with v0.17.0 ((i) of the record). One question about sigma is left, number 2 of the
-record, and one for a paper, number 3. Whoever takes one up fixes its rule here before
-looking at any numbers.
+it with v0.17.0 ((i) of the record). Two questions are left, and they keep their numbers from
+the record. Whoever takes one up fixes its rule here before looking at any numbers.
 
 2. **Whether sigma solved once per product orders them better still** ((l), step 2). The
    published order is borne out by what trade shows. But on synthetic panels that move as
@@ -39,19 +60,18 @@ Answered with patch 0198: *the order of products by sigma* ((e), steps 13 and 16
 steps 2 and 3). The published order is BORNE OUT by what trade shows, and v0.15.0's, which
 goes more closely with CEPII's elasticities, does not go more closely with that.
 
-## Queued now
-
-Nothing.
-
-A change is queued here once it has been measured and has met its rule. It then
-waits for the next Stage-2 session that happens for another reason; none justifies
-a session on its own. When a session is planned, flip each default in one patch
-before it, re-measure the configuration **as it will ship** on the 2% subsample (the
-2026-10-12 lesson), and move the entry to the record.
-
 ## Record
 
-Roughly in the order it happened. (e), with its steps 1 to 16, led to v0.16.0.
+Roughly in the order it happened. (e), with its steps 1 to 16, led to v0.16.0. Some words that
+only make sense from inside:
+
+- a *patch* is a numbered change of this repository (`git log --grep "patch 0192"`);
+- a *fresh-eyes audit* is a review of the whole repository;
+- the *box* is a rented computer (AWS `r7a.16xlarge`), and "$0, local" means that a step ran on an
+  ordinary one;
+- `rc/...` and `..\te_...` are folders of its runs. They are not public; `docs/replication.md` says
+  how to make the same;
+- the *2% sample* is 25 of the 1,240 products, drawn at random.
 
 How to make each measurement again is in `docs/replication.md`. A record named here that is
 not in `docs/results` is in the tag `v0.17.0` (`git show v0.17.0:docs/results/NAME.md`). Where a
@@ -242,15 +262,15 @@ the rule was fixed. No rule, record or text rests on them.
 
 3. *What follows.* No estimate changes, and nothing in the verdict on the published gammas. The estimator sees average prices as well, its median gamma of 0.78 is more than twice the steepest number in any of these studies, and for average prices none of them comes near it. README, card, record and the paper's guide now say whose supply is close to flat. Table 7 of `paper/` says that its tariffs are for average prices: where larger orders cost less, what a buyer gains follows from the price at a given order size, and with Ganapati and Hottman's 0.121 the formula gives 12% in place of 0.8%. Added to the exhibits as well: reading (b), which had been left out of them (Table A8).
 
-**Small items of the fresh-eyes audit of 2026-12-22, closed in patch 0183 (2026-12-26):** six configurations on the dataset card that did not load, because they were CSV files beside Parquet ones; two help texts; and two things the README did not say, both measured by `analysis/tail_trim_census.R` and re-run on each release by `scripts/refresh_table_censuses.R`: what the tail trim does to a cell, and that a ridge weight near 1 does not place a row at the prior. **Done in patch 0184 (2026-12-26):** the PDFs of Soderbery (2018) and of Grant and Soderbery's working paper left the repository for the private S3 bucket (`docs/methodology/reference_papers.md`). Patch 0185 took them out of every earlier version too, which gave all commits new hashes (`docs/commit_map.md`). **Not measured:** whether capping the gammas in the tails, instead of taking the rows out, serves `opt_tariff` better in the cells that lose their largest supplier.
+**Small items of the fresh-eyes audit of 2026-12-22, closed in patch 0183 (2026-12-26):** six configurations on the dataset card that did not load, because they were CSV files beside Parquet ones; two help texts; and two things the README did not say, both measured by `analysis/tail_trim_census.R` and re-run on each release by `scripts/refresh_table_censuses.R`: what the tail trim does to a cell, and that a ridge weight near 1 does not place a row at the prior. **Done in patch 0184 (2026-12-26):** the PDFs of Soderbery (2018) and of Grant and Soderbery's working paper left the repository (`docs/methodology/reference_papers.md`). Patch 0185 took them out of every earlier version too, which gave all commits new hashes (`docs/commit_map.md`). **Not measured:** whether capping the gammas in the tails, instead of taking the rows out, serves `opt_tariff` better in the cells that lose their largest supplier.
 
 **Closed in patch 0197 (2026-12-29):** what was open question 3, whether capping the gammas in the tails serves `opt_tariff` better than taking the rows out. Since v0.17.0 it concerns the supply file alone, whose levels are not to be used, so nothing would follow from an answer.
 
 **Small items of the fresh-eyes audit of 2026-12-28, closed in patch 0189 (2026-12-28); no estimate changes:** (a) a run with `--minyear` or `--maxyear` that starts from a longer run's raw cache took `import_share`, and `demand_elasticity` with it, over all years of the cache, and `scripts/add_elasticities.R` did the same without `--years`. No release was made that way. (b) README and card said that `gamma_shrink_wt` is missing without a standard error; 41,528 published rows have the weight and no standard error, all with gamma above 5 (`plateau`). (c) `docs/methodology/stage2_country.md` called the published gammas the optimum of their objective. They are an optimum: a search from one starting point cannot promise more, and in 3 of 378 synthetic markets another one lies lower ("The search in ln gamma"). (d) The README did not say how much gamma's level depends on sigma, nor that the published level hides it (record §9). (e) The half of Eq. (11)'s failure at the truth that had no explanation is the destination's price index (`docs/results/known_truth_eq11.md`, section 16).
 
-**Patch 0200 (2026-12-29), no estimate changes:** home folders and initials are out of every file and every version, and a check keeps them out (`docs/commit_map.md`, `scripts/check_private.R`). It took the place of a patch 0199 that was never run. Looked through on the way: every published data file comes from the newest run of its stage. Stage 1 has been the same file since v0.9.0, Stages 2a and 2b come from the box session of 2026-12-26, and the validation files are the newest captures. Three rows of the dataset card's list of files described older ones. Two things lag behind the findings of patches 0193 to 0198: the figures of `analysis/master.R`, which show Stage 1's sigma and the spread of gamma, and the opening sections of `docs/methodology/stage1_liml.md` and `stage2_country.md`, which describe the run of May 2026 (taken out in patch 0204).
+**Patch 0200 (2026-12-29), no estimate changes:** paths of a single computer are out of every file and every version (`docs/commit_map.md`). Looked through on the way: every published data file comes from the newest run of its stage. Stage 1 has been the same file since v0.9.0, Stages 2a and 2b come from the box session of 2026-12-26, and the validation files are the newest captures. Three rows of the dataset card's list of files described older ones. Two things lag behind the findings of patches 0193 to 0198: the figures of `analysis/master.R`, which show Stage 1's sigma and the spread of gamma, and the opening sections of `docs/methodology/stage1_liml.md` and `stage2_country.md`, which describe the run of May 2026 (taken out in patch 0204).
 
-**Patch 0204 (2026-12-30), no estimate changes:** everything that the README mentions and everything that is an output can be made again (the author's rule of the same day). `docs/replication.md` has the script, the command, the inputs and the time for every record and data file, and `tests/testthat/test-replication-0204.R` keeps it complete. New for that: `scripts/make_data_files.R` (from a run to the published files), `scripts/subsample_runs.R` (the runs on 2% of the products, until then started by hand), `scripts/compare_record.R`, `scripts/check_raw_cache.R` and `scripts/download_outputs.R --release` (an earlier release's files, in a folder of their own); and BACI is read one year at a time, so that the raw cache, from which most measurements start, can be made on an ordinary PC. Out of the current version, and still in the tag `v0.17.0`, are the records of earlier releases and of closed trials that nothing rests on, copies by date, the run sheets of v0.3.0 to v0.7.0, and the texts on the run of May 2026. Numbers from quick queries on public extracts gave way to those of the records on all of BACI. It takes the place of a patch 0203 (the files by year as part of the dataset), which was never run.
+**Patch 0204 (2026-12-30), no estimate changes:** everything that the README mentions and everything that is an output can be made again (the author's rule of the same day). `docs/replication.md` has the script, the command, the inputs and the time for every record and data file, and `tests/testthat/test-replication-0204.R` keeps it complete. New for that: `scripts/make_data_files.R` (from a run to the published files), `scripts/subsample_runs.R` (the runs on 2% of the products, until then started by hand), `scripts/compare_record.R`, `scripts/check_raw_cache.R` and `scripts/download_outputs.R --release` (an earlier release's files, in a folder of their own); and BACI is read one year at a time, so that the raw cache, from which most measurements start, can be made on an ordinary PC. Out of the current version, and still in the tag `v0.17.0`, are the records of earlier releases and of closed trials that nothing rests on, copies by date, the run sheets of v0.3.0 to v0.7.0, and the texts on the run of May 2026. Numbers from quick queries on public extracts gave way to those of the records on all of BACI.
 
 **Patch 0205 (2026-12-30), no estimate changes:** (n). README, card and record give the level of sigma that changes in tariffs show. A table of the products at that level did not pass its test. On the same day the raw cache was set beside BACI's 30 yearly files on the author's PC (`scripts/check_raw_cache.R`): all 113,781,209 rows are the same. A script no longer waits for renv to compare the installed packages with the lock file, which took 12 to 15 seconds three times per commit.
 

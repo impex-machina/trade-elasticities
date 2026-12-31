@@ -56,7 +56,7 @@ build_output_prefix <- function(cfg, scope = NULL) {
 #' record (<prefix>_stage2_trimmed.csv/.rds). Through patch 0110 these were
 #' written under the bare prefix, i.e. into the working directory, not
 #' --out-dir: box sessions moved them into the output folder by hand
-#' (docs/box_session_template.md) and two local runs from the same directory
+#' (scripts/box/README.md) and two local runs from the same directory
 #' overwrote each other's records -- the second run's stale-file sweep
 #' (patch 0092) deleted the first's. scripts/run_estimation.R sets
 #' cfg$run_record_dir to --out-dir; without it (library and test use) the

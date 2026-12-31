@@ -14,9 +14,8 @@ numbers are as current as the README's. The history of the releases is in
 `docs/releases.md`, that of the latest ones on the dataset card; the measurement records
 are in `docs/methodology/` and `docs/results/`, and `docs/replication.md` says how each
 is made again. Paths below are relative to the repository root. The sections are
-numbered in the order the README cites them.
-
-Stated forthrightly:
+numbered in the order the README cites them.{{record_gap_note(r$stage2b, SETTLE, DAMP, STICKY)}} Entries without a number are
+experiments that belong to the section above them.
 
 - **§1. σ small-sample bias and selection under the Stage-1 homogeneity
   assumption.** On simulated markets (`docs/methodology/liml_validation.md`){{pillar2_cap_note(r$pillar2, r$stage1)}} the estimator *returns
@@ -44,9 +43,8 @@ Stated forthrightly:
   defined, {{format_pct(req(r$stage1, "gs_both_passes"), req(r$stage1, "gs_both_evaluated"))}} pass both. Per-cell flags
   (`stockyogo_pass_gs25`, `sargan_pass`, `sargan_pass_gs`, `gs_pass_both`) ship
   in the Stage 1 output so either threshold can be applied downstream. Conditional on `status == "ok"`
-  the interior rate rises to {{format_pct(req(r$stage1$provenance_rates$interior_conditional_on_ok, "numerator"), req(r$stage1$provenance_rates$interior_conditional_on_ok, "denominator"))}}; both framings appear in the methodology
-  write-up. Headline σ medians are reported on the canonical {{format_int(req(r$stage1, "n_products"))}} HS4
-  universe.
+  the interior rate rises to {{format_pct(req(r$stage1$provenance_rates$interior_conditional_on_ok, "numerator"), req(r$stage1$provenance_rates$interior_conditional_on_ok, "denominator"))}}. Medians of Stage 1's σ are over its
+  {{format_int(req(r$stage1, "n_products"))}} products.
 - **§7. Period extension relative to Soderbery (2018).** This pipeline
   estimates over a longer window than Soderbery's original sample, which
   contributes to estimate differences independently of the estimator
@@ -89,9 +87,11 @@ Stated forthrightly:
   cell-level `sigma_robust` screen:
   σ̂ unclamped and with a finite SE, clear of the σ = 1 pole, and no γ SE in the
   cell inflated beyond threshold. {{format_pct(req(r$stage2b$sigma_robust, "robust"), req(r$stage2b$sigma_robust, "total"))}} of rows pass ({{format_pct(req(r$stage2b$sigma_robust, "robust"), req(r$stage2b$sigma_robust, "n_estimated"))}} of the rows outside Tier 3); {{format_pct(req(r$stage2b$sigma_robust, "not_robust"), req(r$stage2b$sigma_robust, "total"))}} are flagged `FALSE` and {{format_pct(req(r$stage2b$sigma_robust, "tier3_na"), req(r$stage2b$sigma_robust, "total"))}} are Tier-3 imputed cells (`NA`) with no per-cell σ. The screen is governed almost entirely by σ̂'s distance from the σ = 1 pole, not by the inflation cutoff, and the pass rate is stable across a wide grid of both thresholds (`analysis/sensitivity_sweep.R` reproduces it). Where `sigma_robust` is `FALSE` or `NA`, treat `gamma_se` as a conditional, lower-bound measure of uncertainty; where `TRUE`, `gamma_se_total` is the σ-aware SE — and in either case the SE is frequently as large as the estimate itself.{{step2_vce_clause(r$stage1$step2_vce)}}{{bootstrap_clause(r$bootstrap_se)}} In the simulations of `validation/monte_carlo_se.R` — a regression-level harness on the shipped variance formula (sandwich with the ridge in λ/γ² units) {{pillar3_constant_clause(r$pillar3)}} — the SE has a median ratio to the empirical sampling SD of {{format_num(req(r$pillar3$pen_sandwich_summary, "prod_med_ratio"))}} in a regime whose median `gamma_shrink_wt` is {{format_num(req(r$pillar3$pen_sandwich_summary, "prod_shrink_wt_median"))}} (the shipped table's is {{format_num(req(SHRINK$data$q1$shrink_wt, "p50"))}}{{stale_note(SHRINK, "; ", "")}}) and {{format_num(req(r$pillar3$pen_sandwich_summary, "med_ratio_min"))}}–{{format_num(req(r$pillar3$pen_sandwich_summary, "med_ratio_max"))}} across all {{req(r$pillar3$pen_sandwich_summary, "n_regimes")}} regimes (`docs/methodology/se_calibration_mc_summary.csv`).{{gamma_level_record(r$stage2b, SHRINK, KTU)}}
-- **§10. σ is sensitive to the estimator, not only the sample.** On the Tier 4
-  comparison against the legacy Feenstra-GMM baseline, the HLIML σ and the
-  GMM σ agree poorly in both level and cross-cell rank ordering. Comparisons
+- **§10. σ is sensitive to the estimator, not only the sample.** Until May 2026
+  this pipeline estimated σ by Feenstra's GMM. On 140 markets that both estimators
+  could estimate, the median σ was 4.02 by GMM and 3.04 by HLIML, and the two ranked
+  the markets almost independently (rank correlation 0.19; `docs/results/tier4_console.txt`
+  in the tag `v0.17.0`, not made again since). Comparisons
   of these σ to GMM- or Broda-Weinstein-style estimates elsewhere should
   account for the estimator difference, not just the sample and period.
 - **§11. BACI vs. the COMTRADE data Soderbery (2018) used.** This pipeline uses

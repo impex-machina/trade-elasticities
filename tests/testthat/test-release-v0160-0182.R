@@ -23,9 +23,11 @@ test_that("the card: v0.16.0 on top with its records' numbers, v0.15.0 pinned, o
   skip_if_not_installed("jsonlite")
   card <- card_lines(.r160_root())
   hi <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+ \\(", card); v16 <- hi[grepl("^> \\*\\*v0\\.16\\.0 \\(202[67]-[0-9-]+\\)\\.\\*\\*", card[hi])]; expect_length(v16, 1L)
-  e <- paste(sub("^> ?", "", card[v16:(min(hi[hi > v16]) - 1L)]), collapse = " ")
+  short <- paste(sub("^> ?", "", card[v16:(min(hi[hi > v16]) - 1L)]), collapse = " "); for (s in c("with one σ per product", "0.87 (0.66 under v0.15.0's settings)", "3.45 (2.68 in v0.15.0)", "f6989f1d15442b957a3d28e371854cf935dc6e08")) expect_true(grepl(s, short, fixed = TRUE), info = s)
+  # patch 0210: short on the card, in full on the page of releases
+  full <- which(startsWith(card, "> **v0.16.0 (2026-12-26), in full.**")); expect_length(full, 1L); e <- paste(sub("^> ?", "", card[full:(min(hi[hi > full]) - 1L)]), collapse = " ")
   for (s in c("`--stage2-moment-window 3`", "one σ per product", "`sigma_gamma`", "`updated_product`", "5.3 / (n + 5.3)", "`_sigma_by_product.csv`", "`_sigma_track.csv`", "0.017 (0.0085 in Stage 2a) instead of 0.1 and 0.05",
-              "`--defaults-of v0.15.0`", "gate_v0160.md", "known_truth_release.md", "sigma_product_census_0180.md", "rc/v0.16.0rc1/out_U/")) expect_true(grepl(s, e, fixed = TRUE), info = s)
+              "`--defaults-of v0.15.0`", "gate_v0160.md", "known_truth_release.md", "sigma_product_census_0180.md")) expect_true(grepl(s, e, fixed = TRUE), info = s)
   expect_match(e, "Data revision: `(<fill>|[0-9a-f]{40})`. \\*\\*v0\\.15\\.0 remains available pinned at revision `f6989f1d15442b957a3d28e371854cf935dc6e08`\\.\\*\\*")
   fills <- grep("Data revision: `<fill>`|`<fill>`", card); expect_lte(length(fills), 1L); if (length(fills)) expect_true(fills > hi[1] && fills < hi[2], info = "a <fill> outside the top entry")
   expect_match(gsub("\\s+", " ", paste(card, collapse = " ")), "Since v0.16.0 the published σ comes from these moments.", fixed = TRUE)
@@ -54,6 +56,6 @@ test_that("the manifest: one tag, and the two files of the products' sigma", {
 })
 
 test_that("queue and note record the run", {
-  q <- .r160_rd("docs", "next_session_queue.md"); expect_match(q, "**Decision (2026-12-25): (a), as v0.16.0.**", fixed = TRUE); expect_match(q, "**Done -- release v0.16.0 (", fixed = TRUE)
+  q <- .r160_rd("docs", "measurement_log.md"); expect_match(q, "**Decision (2026-12-25): (a), as v0.16.0.**", fixed = TRUE); expect_match(q, "**Done -- release v0.16.0 (", fixed = TRUE)
   n <- .r160_rd("docs", "methodology", "stage2_country.md"); expect_match(n, "## The defaults since v0.16.0 (patch 0182)", fixed = TRUE); expect_match(n, "**On the full data** (`docs/results/gate_v0160.md`", fixed = TRUE)
 })

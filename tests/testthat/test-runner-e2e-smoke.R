@@ -152,9 +152,9 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
     dir.create(file.path(work, d))
     file.copy(list.files(file.path(root, d), full.names = TRUE), file.path(work, d), recursive = TRUE)
   }
-  file.copy(file.path(root, "README.template.md"), work)
+  file.copy(file.path(root, c("README.template.md", "CITATION.cff")), work)                      # patch 0210: the citation names the code's release
   dir.create(file.path(work, "docs", "methodology"), recursive = TRUE)   # 00_setup.R reads the Pillar-2/3 CSVs here
-  file.copy(file.path(root, "docs", "known_limitations_record.template.md"), file.path(work, "docs"))   # patch 0143: the second template
+  file.copy(file.path(root, "docs", c("known_limitations_record.template.md", "codebook.template.md")), file.path(work, "docs"))   # patches 0143 and 0210: the other templates
   file.copy(list.files(file.path(root, "docs", "methodology"), pattern = "\\.csv$", full.names = TRUE),
             file.path(work, "docs", "methodology"))
   dir.create(file.path(work, "data"))
@@ -251,20 +251,21 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   wj(list(split = lapply(c("v0160_cfg", "v0160_period"), function(k) list(config = k, r_within = 0.4, rho_rank = 0.4))), "stage2_reliability_v0160_cfg.json")
   wj(list(trim_grid = list(curve = lapply(c("1.5", "2", "3", "off"), function(k) list(threshold = k, median_sigma = 3)))), "sigma_update_sensitivity_census_0181.json")
   psj <- file.path(td, "ps.json"); if (file.exists(psj)) file.copy(psj, rj("product_summary_census.json"), overwrite = TRUE)
-  rd <- file.path(td, "README.md"); rec <- file.path(td, "known_limitations_record.md")   # patch 0143
+  rd <- file.path(td, "README.md"); rec <- file.path(td, "known_limitations_record.md"); cb <- file.path(td, "codebook.md")   # patches 0143 and 0210
   br <- .e2e_run(shQuote(file.path(root, "scripts", "build_readme.R")), wd = work,
-                 env = c(paste0("README_BUILD_OUTPUT=", rd), paste0("README_RECORD_BUILD_OUTPUT=", rec)))
+                 env = c(paste0("README_BUILD_OUTPUT=", rd), paste0("README_RECORD_BUILD_OUTPUT=", rec), paste0("README_CODEBOOK_BUILD_OUTPUT=", cb)))
   expect_equal(br$status, 0L, info = paste(utils::tail(br$out, 20), collapse = "\n"))
   txt <- paste(readLines(rd, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   expect_match(txt, sprintf("Outputs cover %d HS4 products", data.table::uniqueN(pub$good)), fixed = TRUE)
   expect_false(grepl("{{", txt, fixed = TRUE))
-  # (patch 0163) the build stops on a table row GitHub would cut off (status 3); it did not, and the README
-  # says the standard-error columns' state from the JSON this run wrote
-  expect_match(txt, "| `gamma_exposure` | Number of moment rows that involve the row's", fixed = TRUE)
-  expect_match(txt, "So since v0.12.0 the three numbers are `NA` on every row", fixed = TRUE)
-  expect_match(txt, "elasticity of the product, **the same for every importer** since v0.16.0", fixed = TRUE)   # patch 0182
-  expect_match(txt, "`updated_product` on every row", fixed = TRUE)
-  expect_match(txt, "Here the [a-z]+ met that rule")
+  # (patch 0163) the build stops on a table row GitHub would cut off (status 3); it did not, and the codebook
+  # (the README through patch 0209) says the standard-error columns' state from the JSON this run wrote
+  ctxt <- paste(readLines(cb, warn = FALSE, encoding = "UTF-8"), collapse = "\n"); expect_false(grepl("{{", ctxt, fixed = TRUE))
+  expect_match(ctxt, "**`gamma_exposure`.** Number of moment rows that involve the row's", fixed = TRUE)
+  expect_match(ctxt, "So since v0.12.0 the three numbers are `NA` on every row", fixed = TRUE)
+  expect_match(ctxt, "elasticity of the product, **the same for every importer** since v0.16.0", fixed = TRUE)   # patch 0182
+  expect_match(ctxt, "`updated_product` on every row", fixed = TRUE)
+  expect_match(ctxt, "Here the [a-z]+ met that rule")
   rtxt <- paste(readLines(rec, warn = FALSE, encoding = "UTF-8"), collapse = "\n")   # patch 0143: the record renders too
   expect_match(rtxt, "the long-form record", fixed = TRUE)
   expect_match(rtxt, "Since v0.16.0: moments without the one-off error, a ridge to match, and one \u03c3 per product", fixed = TRUE)

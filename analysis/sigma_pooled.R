@@ -40,7 +40,7 @@
 #
 # spc_products() sets the pooled order of products beside the published one, on the
 # same rows. It is not run on BACI: the measure is too coarse to tell the two apart at
-# the size it could be checked at (docs/next_session_queue.md, (l), step 2).
+# the size it could be checked at (docs/measurement_log.md, (l), step 2).
 # ============================================================================
 
 suppressPackageStartupMessages(library(data.table))

@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ===========================================================================
-# validation/known_truth_eq11_worlds.R  (prototype, patch 0150 follow-up)
+# validation/known_truth_eq11_worlds.R  (patch 0150)
 #
 # Breadth for the Stage-2 arms: a grid of synthetic worlds (seeds x
 # structures), the three-stage pipeline on each, the arms of

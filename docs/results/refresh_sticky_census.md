@@ -1,6 +1,6 @@
 # The sticky gamma_V lookup: the 2% rehearsal (patch 0172)
 
-Current-rule runs `..\te_p0169`, sticky continuations `..\te_p0172`; rev 89be9b3, 2026-12-22 01:34:09 EST. Rule: `docs/next_session_queue.md` (d) and the header of `analysis/refresh_sticky_census.R`, fixed before the numbers.
+Current-rule runs `..\te_p0169`, sticky continuations `..\te_p0172`; rev 89be9b3, 2026-12-22 01:34:09 EST. Rule: `docs/measurement_log.md` (d) and the header of `analysis/refresh_sticky_census.R`, fixed before the numbers.
 
 Each sticky run continues its current-rule run from refresh 2 (the two share refreshes 1-2) with the sticky lookup from refresh 3: a row of the previous refresh's lookup that the table before the refresh no longer gives -- its cell did not converge, or it crossed the gamma trim -- keeps its value instead of falling back to the Stage-2a regional median.
 

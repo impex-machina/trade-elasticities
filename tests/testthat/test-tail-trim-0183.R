@@ -47,7 +47,7 @@ test_that("the README's two sentences come from the record", {
   expect_match(b$trim_cells_text(z), "up to 490, where the published ones end at 11.8.", fixed = TRUE); expect_match(b$shrink_wt_text(z), "with a weight of 0.9 or more, half lie within 2.7% of the prior and 2.4% are more than a factor of two away", fixed = TRUE)
   f <- sort(list.files(file.path(.tt_root(), "results"), "^tail_trim_census_v[0-9]+\\.json$", full.names = TRUE)); skip_if(!length(f), "no record yet: scripts/refresh_table_censuses.R writes it")
   d <- jsonlite::fromJSON(f[length(f)], simplifyVector = FALSE); expect_lt(d$trim$rebuilt_max_diff, 1e-6); expect_equal(d$ridge$goods_without_prior, 0); expect_gt(d$trim$cells, 1e5)
-  readme <- paste(readLines(file.path(.tt_root(), "README.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n"); k <- list(key = sub("\\.json$", "", basename(f[length(f)])), data = d)
+  readme <- generated_docs_text(.tt_root()); k <- list(key = sub("\\.json$", "", basename(f[length(f)])), data = d)
   expect_true(grepl(b$trim_cells_text(k), readme, fixed = TRUE)); expect_true(grepl(b$shrink_wt_text(k), readme, fixed = TRUE))
 })
 

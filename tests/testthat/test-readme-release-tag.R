@@ -56,9 +56,9 @@ test_that("the template carries no typed hub tag; the committed README quotes th
   expect_identical(tags_md, tag)
 })
 
-test_that("the weight columns' README row states the differenced-panel basis", {
-  readme <- readLines(file.path(.rt_root(), "README.md"), warn = FALSE)
-  row <- grep("^\\| `avg_trade`, `total_trade` \\|", readme, value = TRUE)
+test_that("the weight columns' description states the differenced-panel basis", {
+  long <- readLines(file.path(.rt_root(), "docs", "codebook.md"), warn = FALSE, encoding = "UTF-8")          # patch 0210: in the README's table through patch 0209
+  row <- grep("^\\*\\*`avg_trade`, `total_trade`[.]\\*\\*", long, value = TRUE)
   expect_length(row, 1L)
   expect_true(grepl("differenced", row))
   expect_true(grepl("29 values, not 30", row, fixed = TRUE))

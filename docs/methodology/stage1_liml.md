@@ -4,8 +4,8 @@ Stage 1 estimates σ, ω and ρ per importer and HS4 product with the heterosked
 and Soderbery (2024), on BACI HS92 V202601 added up to HS4 headings, 1995–2024. Its numbers are
 in the repository's README, its table in `data/derived/stage1`; how to make it again is in
 [`../replication.md`](../replication.md), section 2. Its σ starts Stage 2 and is not the
-published one since v0.12.0. (The description of the run of May 2026 that stood here is in the
-tag `v0.17.0`.)
+published one since v0.12.0. (The description of the run of May 2026 that stood here, and the records
+named here that are not in the repository, are in the tag `v0.17.0`.)
 
 ## Sample construction: Stage 1 and Stage 2 estimate on different rows (v0.7.2 note)
 

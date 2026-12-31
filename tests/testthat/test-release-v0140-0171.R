@@ -40,7 +40,7 @@ test_that("the card: the v0.14.0 entry with the release numbers and its data rev
               "three of four runs but passed the same-point check in none", "1.00 for γ and 0.98 for `opt_tariff`", "at 0.63 and 0.73",
               "6,841,382 unchanged", "0.8983 → 0.8986", "678 → 668", "`--stage2b-refresh-from`", "unchanged byte for byte",
               "gate_v0140.md", "sigma_update_sensitivity_census_v0140.md", "refresh_settling_census_v0140.md", "refresh_damp_census.md",
-              "product_window_census.md", "`_v0140`", "rc/v0.14.0rc1/out_S/"))
+              "product_window_census.md", "`_v0140`"))
     expect_true(grepl(s, entry, fixed = TRUE), info = s)
   expect_match(entry, "Data revision: `c1d2569a2d5b757a08d634fc0bb4f048f0ed2584`. \\*\\*v0\\.13\\.0 remains available pinned at revision `38c7a786e4b9c4f201e41ed831fe3849a7138c9b`\\.\\*\\*")
 })
@@ -54,7 +54,7 @@ test_that("the rehearsal of the damped refreshes says what the card says (patch 
 # (patch 0174) the product censuses, the README and the record are rewritten by every release: they carry
 # v0.14.0's numbers only while the manifest pins v0.14.0
 test_that("the queue records v0.14.0 and the product rows' reading", {
-  q <- .r140_rd("docs", "next_session_queue.md")
+  q <- .r140_rd("docs", "measurement_log.md")
   expect_match(q, "**Done -- release v0.14.0 (2026-12-21, patch 0171):**", fixed = TRUE)
   expect_match(q, "**Reading of (b) -- 2026-12-21 (patch 0171):**", fixed = TRUE)
   expect_match(q, "by patch 0127's rule, publish", fixed = TRUE)

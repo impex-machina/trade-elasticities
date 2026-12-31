@@ -46,7 +46,7 @@
 # (docs/methodology/stage2_country.md, "Noise in unit values").
 #
 # READINGS (fixed in patch 0175, before any of these numbers was computed on
-# BACI; docs/next_session_queue.md):
+# BACI; docs/measurement_log.md):
 #   error      ONE-OFF if the first autocorrelation is -0.10 or below, the
 #              second is at most a quarter of it, and both value slopes are
 #              within half of (1 - sigma) r1 of 0, sigma the published level;

@@ -34,8 +34,8 @@ test_that("the manifest publishes the update's pass log beside the Stage-2b tabl
   expect_length(tags, 1L); expect_match(tags, "^v[0-9]+\\.[0-9]+\\.[0-9]+$")
 })
 
-test_that("the README template documents the update's columns and labels", {
-  tpl <- paste(readLines(file.path(.rv120_root(), "README.template.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  for (s in c("| `sigma_update` |", "| `sigma_stage1` |", "| `sigma_source_stage1` |", "{{sigma_source_text(r$stage2b)}}", "| `sigma_used_for_gamma` |"))   # patch 0182; `sigma_gamma` until 0188: one sigma per product
+test_that("the codebook's template documents the update's columns and labels", {
+  tpl <- paste(readLines(file.path(.rv120_root(), "docs", "codebook.template.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")          # patch 0210: the README's through patch 0209
+  for (s in c("**`sigma_update`.**", "**`sigma_stage1`.**", "**`sigma_source_stage1`.**", "{{sigma_source_text(r$stage2b)}}", "**`sigma_used_for_gamma`.**"))   # patch 0182; `sigma_gamma` until 0188: one sigma per product
     expect_true(grepl(s, tpl, fixed = TRUE), info = s)
 })

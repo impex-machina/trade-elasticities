@@ -5,8 +5,8 @@
     "products": 36,
     "importers": 45,
     "flags": "--shrinkage-lambda 0.04 --stage2a-lambda 0.02",
-    "git_rev": "6686141, with patches 0181 and 0182",
-    "timestamp": "2026-12-25 09:28:31 EST"
+    "git_rev": "032d76a with patch 0210",
+    "timestamp": "2026-12-31 12:28:13 EST"
   },
   "runs": [
     {
@@ -32,6 +32,10 @@
       "converged_share": 1,
       "cells": 1618,
       "rows": 16572,
+      "gamma": 0.9742833,
+      "gamma_true": 0.61547379,
+      "sigma": 2.81833852,
+      "sigma_true": 2.9593741,
       "refreshes": 7,
       "rule_met": true
     },
@@ -58,6 +62,10 @@
       "converged_share": 0.99891586,
       "cells": 1618,
       "rows": 16603,
+      "gamma": 1.14730467,
+      "gamma_true": 0.61547379,
+      "sigma": 2.07567405,
+      "sigma_true": 2.9593741,
       "refreshes": 0,
       "rule_met": null
     },
@@ -84,6 +92,10 @@
       "converged_share": 1,
       "cells": 1617,
       "rows": 16731,
+      "gamma": 0.76606972,
+      "gamma_true": 0.59891892,
+      "sigma": 2.81472031,
+      "sigma_true": 2.7979702,
       "refreshes": 12,
       "rule_met": false
     },
@@ -110,6 +122,10 @@
       "converged_share": 0.99910485,
       "cells": 1617,
       "rows": 16757,
+      "gamma": 0.94890684,
+      "gamma_true": 0.59891892,
+      "sigma": 2.08668806,
+      "sigma_true": 2.7979702,
       "refreshes": 0,
       "rule_met": null
     },
@@ -136,6 +152,10 @@
       "converged_share": 1,
       "cells": 1620,
       "rows": 16693,
+      "gamma": 0.88655788,
+      "gamma_true": 0.60672355,
+      "sigma": 2.97236449,
+      "sigma_true": 2.88031034,
       "refreshes": 12,
       "rule_met": false
     },
@@ -162,6 +182,10 @@
       "converged_share": 0.99784715,
       "cells": 1620,
       "rows": 16722,
+      "gamma": 1.06856454,
+      "gamma_true": 0.60672355,
+      "sigma": 2.13625506,
+      "sigma_true": 2.88031034,
       "refreshes": 0,
       "rule_met": null
     },
@@ -188,6 +212,10 @@
       "converged_share": 1,
       "cells": 1618,
       "rows": 16579,
+      "gamma": 0.64847438,
+      "gamma_true": 0.61547379,
+      "sigma": 3.17349431,
+      "sigma_true": 2.9593741,
       "refreshes": 10,
       "rule_met": true
     },
@@ -214,6 +242,10 @@
       "converged_share": 1,
       "cells": 1617,
       "rows": 16734,
+      "gamma": 0.58872756,
+      "gamma_true": 0.59891892,
+      "sigma": 3.08337864,
+      "sigma_true": 2.7979702,
       "refreshes": 12,
       "rule_met": false
     },
@@ -240,6 +272,10 @@
       "converged_share": 1,
       "cells": 1620,
       "rows": 16690,
+      "gamma": 0.5909144,
+      "gamma_true": 0.60672355,
+      "sigma": 3.32202827,
+      "sigma_true": 2.88031034,
       "refreshes": 6,
       "rule_met": true
     }

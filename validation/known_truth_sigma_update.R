@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ===========================================================================
-# validation/known_truth_sigma_update.R  (prototype, patch 0150 follow-up)
+# validation/known_truth_sigma_update.R  (patch 0150)
 #
 # The sigma-update pass, measured at known truth before it is built.
 #
@@ -78,7 +78,7 @@ if (!exists("config_2b")) {
   cat("  config_2b rebuilt from the loaded Stage-2b run\n")
 }
 
-cat("\n\n========== SIGMA UPDATE PROFILE (prototype) ==========\n")
+cat("\n\n========== SIGMA UPDATE PROFILE ==========\n")
 cat(sprintf("world: seed %d, within_sd %g, %d goods | side: %s%s\n", kt_seed, kt_wsd, kt_goods, kt_side,
             if (kt_oracle_v) " (oracle sigma_V, gamma_V)" else ""))
 

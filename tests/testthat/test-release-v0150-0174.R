@@ -40,13 +40,13 @@ test_that("the card: the v0.15.0 entry with the release numbers and its data rev
               "37,470", "(v0.14.0: 70,075)", "87% of those", "46% were back within 1%", "`gamma_v_resid` above 0.01 marks",
               "1.00 for γ and 0.98 for `opt_tariff`", "at 0.63 and 0.73", "6,841,382 unchanged", "0.8986 → 0.8985", "668 → 659",
               "gate_v0150.md", "sigma_update_sensitivity_census_v0150.md", "refresh_settling_census_v0150.md", "refresh_tail_census_v0150.md",
-              "refresh_sticky_census.md", "`_v0150`", "rc/v0.15.0rc1/out_T/"))
+              "refresh_sticky_census.md", "`_v0150`"))
     expect_true(grepl(s, entry, fixed = TRUE), info = s)
   expect_match(entry, "Data revision: `f6989f1d15442b957a3d28e371854cf935dc6e08`. \\*\\*v0\\.14\\.0 remains available pinned at revision `c1d2569a2d5b757a08d634fc0bb4f048f0ed2584`\\.\\*\\*")
 })
 
 test_that("the queue records v0.15.0 and the run's reading; the note the full data", {
-  q <- .r150_rd("docs", "next_session_queue.md")
+  q <- .r150_rd("docs", "measurement_log.md")
   expect_match(q, "**Done -- release v0.15.0 (2026-12-22, patch 0174):**", fixed = TRUE)
   expect_match(q, "**Reading of the v0.15.0 run -- 2026-12-22 (patch 0174): SHIP.**", fixed = TRUE)
   expect_match(q, "but under v0.14.0's eighth on both -- so v0.15.0 ships refresh 8's table", fixed = TRUE)

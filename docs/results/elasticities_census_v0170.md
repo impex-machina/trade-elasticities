@@ -1,15 +1,17 @@
 # The elasticities of the published table (v0170)
 
-Table `baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` (sha256 1964130d7385...; rev ae462c2, 2026-12-29 12:30:58 EST). Definitions: the header of `analysis/elasticities_census.R`.
+Table `baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds` (sha256 1964130d7385...; rev 032d76a, 2026-12-31 14:40:26 EST). Definitions: the header of `analysis/elasticities_census.R`.
 
 - 6,892,008 rows, 1,240 products, 232,246 markets (importer x product). `sigma` takes more than one value in 0 products. The three elasticities rebuilt from `sigma`, `gamma` and `import_share`: largest difference 1.1e-16.
-- The supply side is in the supply file (`..._supply_for_comparison`, for comparison only: the level of `gamma` is far too high). Its line below leaves out the 36,204 rows whose `gamma` the trim flagged (`trim_reason`); on the demand side every row counts.
+- The supply side is in the supply file (`..._supply_for_comparison`, for comparison only: the level of `gamma` is far too high). Its lines below leave out the 36,204 rows whose `gamma` the trim flagged (`trim_reason`); on the demand side every row counts.
 
-| | 10th percentile | median | 90th percentile | median, weighted by trade |
-|---|---|---|---|---|
-| `substitution_elasticity`, between a product's exporters | | 3.46 | | 3.68 |
-| `demand_elasticity`, what an exporter faces | 2.81 | 3.40 | 4.36 | 3.18 |
-| `supply_elasticity`, what an importer faces | 0.68 | 1.29 | 2.64 | 1.31 |
+| over the rows, percentile | 10 | 25 | 50 | 75 | 90 | 50, weighted by trade |
+|---|---|---|---|---|---|---|
+| `substitution_elasticity`, between a product's exporters | 2.91 | 3.15 | 3.46 | 3.90 | 4.43 | 3.68 |
+| `demand_elasticity`, what an exporter faces | 2.81 | 3.09 | 3.40 | 3.83 | 4.36 | 3.18 |
+| `import_share`, the exporter's share of the market | 0.0015% | 0.0161% | 0.17% | 1.4% | 7.1% | 14.2% |
+| `supply_elasticity`, what an importer faces | 0.68 | 0.90 | 1.29 | 1.85 | 2.64 | 1.31 |
+| `gamma`, its inverse | 0.38 | 0.54 | 0.78 | 1.11 | 1.48 | 0.76 |
 
 - Demand: at the median row the exporter supplies 0.17% of the importer's imports of the product and faces an elasticity 0.12% below the product's substitution elasticity; at the 90th percentile 7.1% and 5.1%. The median unit of trade comes from an exporter with 14.2% of the market, whose elasticity is 10.5% below it.
 - 77.4% of the variance of its logarithm over the rows lies between products, where sigma differs, and 22.6% within them, where only the shares do.

@@ -5,10 +5,6 @@
 #' layer: reference-exporter selection, BW weighting, a cell-failure
 #' indicator, and the optimal-tariff formula.
 #'
-#' (Renamed from helpers.R during the N+6 R/ conventions pass. The functions
-#' were originally extracted from the monolithic feen94_het_baci.R during the
-#' May 2026 step-3 refactor.)
-#'
 #' Exported functions:
 #'   choose_reference(dt)                          — pick reference exporter for a market
 #'   bw_weight(cusval_t, cusval_lag, T_count)      — BW weights (Soderbery 2018, p.50 fn14)
