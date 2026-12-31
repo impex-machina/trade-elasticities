@@ -1119,7 +1119,7 @@ regional mapping and the bit-identity of the default.
 1995–1999, then 0.7–1.5% from 2000, when BACI's quantity coverage improves.
 28.5% of exporter-good-year cells carry some value-only flow (holding 68.3% of
 value); 77,523 cells have no flow with a quantity and are absent from the
-panel. Across panel cells $m = 1 - \text{value}_{qobs}/\text{value}_{all}$
+panel. Across panel cells $`m = 1 - \text{value}_{qobs}/\text{value}_{all}`$
 has p50 0, p90 0.0031, p99 0.61. Between consecutive years of the same
 exporter and good (4,234,489 pairs) $|\Delta\ln(1-m)|$ has p50 0, p90 0.016,
 p99 1.31 (max 15.5), exceeding 0.10 in 5.2% of pairs; value-weighted p50

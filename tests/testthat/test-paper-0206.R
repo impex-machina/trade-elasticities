@@ -168,13 +168,33 @@ test_that("the files, sections, scripts and flags that the texts name exist", {
   own <- .pa_flat("docs", "own_data.md"); cli <- paste(.pa_rd("R", "parse_cli.R"), collapse = "\n"); for (k in c("--agg-level", "--stage2-sigma-product-k", "--stage2-sigma-publish", "--shrinkage-lambda", "--stage2a-lambda", "--stage2-sigma-update-trim-grid", "--minyear", "--maxyear", "--product-sample", "--product-seed")) { .pa_has(own, k); .pa_has(cli, sprintf("\"%s\"", k)) }
 })
 
+# (patch 0209) Markdown is read before the formulas, so a formula can be taken apart by it: one between "$$" with a line that begins like a list, a quote or a heading, or is nothing but an equals sign; one between "$" where two of its "_" or "*" stand like marks of emphasis (CommonMark's rule for them). ```math and $`...`$ are safe from both. Returns the formulas of a text that are taken apart.
+.pa_inline <- "(?<![A-Za-z0-9$\\\\])[$](?![ \n$])([^$\n]|\n(?!\n))+?(?<![ \n])[$](?![0-9$])"
+.pa_plain <- function(t) gsub("`[^`\n]*`", "", gsub("[$]`[^`\n]*`[$]", "", gsub("(?s)```.*?```", "", t, perl = TRUE)))
+.pa_emphasis <- function(p) { # the places of the marks that make emphasis in a paragraph, table cell or list entry
+  ch <- strsplit(paste0(" ", p, " "), "")[[1L]]; at <- which(ch %in% c("_", "*")); at <- at[ch[at - 1L] != "\\" & ch[at - 1L] != ch[at]]; pu <- ch %in% strsplit("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~", "")[[1L]]; sp <- ch %in% c(" ", "\t", "\n"); open <- list("_" = integer(0), "*" = integer(0)); hit <- integer(0)
+  for (i in at) { k <- ch[i]; b <- i - 1L; n <- i + 1L; while (ch[n] == k) n <- n + 1L; left <- !sp[n] && (!pu[n] || sp[b] || pu[b]); right <- !sp[b] && (!pu[b] || sp[n] || pu[n]); u <- k == "_"
+    if (right && (!u || !left || pu[n]) && length(open[[k]])) { hit <- c(hit, tail(open[[k]], 1L), i); open[[k]] <- head(open[[k]], -1L) } else if (left && (!u || !right || pu[b])) open[[k]] <- c(open[[k]], i) }
+  hit - 1L
+}
+.pa_broken <- function(t) {
+  t <- .pa_plain(t); own <- unlist(regmatches(t, gregexpr("(?s)[$][$].+?[$][$]", t, perl = TRUE))); own <- grep("\n {0,3}(([-+*]|1[.)])[ \t]+[^ \t\n]|>|#{1,6}[ \t\n]|(=+|-+)[ \t]*\n)", own, value = TRUE, perl = TRUE)
+  p <- unlist(strsplit(gsub("(?s)[$][$].+?[$][$]", "", t, perl = TRUE), "\n[ \t]*\n|\n(?=[ \t]*([-+*]|[0-9]+[.)]) )|\n(?=[ \t]*[|>#])", perl = TRUE)); p <- unlist(lapply(p, function(x) if (grepl("^[ \t]*[|]", x)) strsplit(x, "|", fixed = TRUE)[[1L]] else x))
+  as.character(c(own, unlist(lapply(p[grepl("$", p, fixed = TRUE)], function(x) { r <- gregexpr(.pa_inline, x, perl = TRUE)[[1L]]; if (r[1L] < 0L) return(NULL); e <- r + attr(r, "match.length") - 1L; m <- substring(x, r, e); h <- .pa_emphasis(x); m[grepl("[\\\\^_]", m) & vapply(seq_along(m), function(i) any(h >= r[i] & h <= e[i]), NA)] }))))
+}
+
 test_that("formulas are written so that GitHub shows them", {
   # GitHub drops a backslash before punctuation, so a thin space ("\\,") turns into a comma; a bar splits a table's cell; and a dollar sign right after "~", or after "(" and before a sign, opens no formula
-  cut <- function(t) { m <- unlist(regmatches(t, gregexpr("(?s)[$][$].+?[$][$]|(?<![A-Za-z0-9$\\\\])[$](?![ \n$])([^$\n]|\n(?!\n))+?(?<![ \n])[$](?![0-9$])", t, perl = TRUE))); m[grepl("[\\\\^_]", m)] }
-  n <- 0L; for (f in list.files(file.path(.pa_root(), "docs"), "[.]md$", recursive = TRUE)) { t <- paste(.pa_rd("docs", f), collapse = "\n"); t <- gsub("`[^`\n]*`", "", gsub("(?s)```.*?```", "", t, perl = TRUE))
+  cut <- function(t) { m <- unlist(regmatches(t, gregexpr(paste0("(?s)[$][$].+?[$][$]|", .pa_inline), t, perl = TRUE))); m[grepl("[\\\\^_]", m)] }
+  docs <- if (!is.null(.pa_git("rev-parse", "HEAD"))) .pa_git("ls-files", "--cached", "--others", "--exclude-standard"); if (is.null(docs)) docs <- file.path("docs", list.files(file.path(.pa_root(), "docs"), recursive = TRUE)); docs <- grep("[.]md$", docs, value = TRUE); docs <- docs[file.exists(file.path(.pa_root(), docs))]; expect_gt(length(docs), 50L)
+  n <- 0L; for (f in docs) { raw <- paste(.pa_rd(f), collapse = "\n"); t <- .pa_plain(raw)
     m <- cut(t); n <- n + length(m); row <- cut(grep("^[|]", strsplit(t, "\n", fixed = TRUE)[[1L]], value = TRUE))
-    expect_identical(grep("\\\\[[:punct:]]", m, value = TRUE), character(0), info = f); expect_identical(grep("|", row, value = TRUE, fixed = TRUE), character(0), info = f); expect_identical(unlist(regmatches(t, gregexpr("~[$][^$ \n]*[\\\\^_][^$\n]*[$]|[(][$][^A-Za-z0-9\\\\][^$\n]*[\\\\^_][^$\n]*[$]", t))), character(0), info = f) }
+    expect_identical(grep("\\\\[[:punct:]]", m, value = TRUE), character(0), info = f); expect_identical(grep("|", row, value = TRUE, fixed = TRUE), character(0), info = f); expect_identical(unlist(regmatches(t, gregexpr("~[$][^$ \n]*[\\\\^_][^$\n]*[$]|[(][$][^A-Za-z0-9\\\\][^$\n]*[\\\\^_][^$\n]*[$]", t))), character(0), info = f)
+    apart <- .pa_broken(raw); expect_identical(apart, character(0), info = paste(c(f, apart), collapse = "\n")) }
   expect_gt(n, 300L)
+  # the rule itself, on small cases of what GitHub takes apart (nine formulas of docs/methodology/stage2_derivation.md and stage2_country.md were, until patch 0209) and of what it shows
+  apart <- c("the identity $X^{imp}_{j,2} = X^{imp}_{j,1}$ holds", "cells $m = 1 - \\text{value}_{qobs}/\\text{value}_{all}$", "$$\ny =\n  a\n+ b\n$$", "$$\n- a\n$$", "$$\ny\n=\nx\n$$"); whole <- c("$\\gamma_j$ and $\\gamma_{jk}$", "$\\partial \\text{pred}^{exp}_m / \\partial \\gamma_k$ is zero", "$$\ny = \\underbrace{a^{i}_j b^{i}_j}_{\\text{c}}\n          + d\n$$", "$`X^{imp}_{j,2} = X^{imp}_{j,1}`$", "```math\ny =\n  a\n+ b\n```", "- $a^{i}_j$\n- $b^{i}_{j}$", "| $a^{i}_j$ | $b^{i}_{j}$ |")
+  for (x in apart) expect_length(.pa_broken(x), 1L); for (x in whole) expect_length(.pa_broken(x), 0L)
 })
 
 test_that("what patch 0206 took out is gone, and nothing leans on it", {

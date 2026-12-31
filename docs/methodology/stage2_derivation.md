@@ -74,21 +74,21 @@ Both $\gamma_V$ and $\sigma_V$ on the export side are treated as **fixed exogeno
 
 The import prediction is (from `het_obj_fixed_sigma_rcpp.cpp` lines 69-73):
 
-$$
+```math
 \text{pred}^{imp}_j =
   \frac{\gamma_j}{(1+\gamma_j)(\sigma-1)} \cdot X^{imp}_{j,0}
 + \frac{\gamma_j}{1+\gamma_j} \cdot X^{imp}_{j,1}
 + \frac{-1}{\sigma-1} \cdot X^{imp}_{j,2}
 + \frac{\gamma_j (1+\gamma_k)}{\gamma_k (1+\gamma_j)(\sigma-1)} \cdot X^{imp}_{j,3}
 + \frac{\gamma_j - \gamma_k}{\gamma_k (1+\gamma_j)} \cdot X^{imp}_{j,4}
-$$
+```
 
 The residual is $r^{imp}_j = Y^{imp}_j - \text{pred}^{imp}_j$, so $\partial r / \partial \theta = -\partial \text{pred} / \partial \theta$.
 
 **Representation note (patch 0062, 2026-09-22 fresh-eyes review).** The
 five import-side regressors are not linearly independent: with
 $\Delta^k \ln p_j = \Delta \ln p_j - \Delta \ln p_k$ the identity
-$X^{imp}_{j,2} = X^{imp}_{j,1} + X^{imp}_{j,3}$ holds exactly
+$`X^{imp}_{j,2} = X^{imp}_{j,1} + X^{imp}_{j,3}`$ holds exactly
 (`imp_x3 = imp_x2 + imp_x4` in the R column names), so the coefficient
 vector representing the moment $E[e_j \cdot S_j] = 0$ is not unique. An
 independent re-derivation from the structural pair
@@ -118,13 +118,13 @@ Differentiating each coefficient with respect to $\gamma_j$ (symbolic verificati
 
 So:
 
-$$
+```math
 \frac{\partial \text{pred}^{imp}_j}{\partial \gamma_j}
 = \frac{X^{imp}_{j,0}}{(1+\gamma_j)^2 (\sigma-1)}
 + \frac{X^{imp}_{j,1}}{(1+\gamma_j)^2}
 + \frac{(1+\gamma_k) X^{imp}_{j,3}}{\gamma_k (1+\gamma_j)^2 (\sigma-1)}
 + \frac{(1+\gamma_k) X^{imp}_{j,4}}{\gamma_k (1+\gamma_j)^2}
-$$
+```
 
 Differentiating each coefficient with respect to $\gamma_k$:
 
@@ -138,34 +138,34 @@ Differentiating each coefficient with respect to $\gamma_k$:
 
 So:
 
-$$
+```math
 \frac{\partial \text{pred}^{imp}_j}{\partial \gamma_k}
 = -\frac{\gamma_j X^{imp}_{j,3}}{\gamma_k^2 (1+\gamma_j) (\sigma-1)}
 - \frac{\gamma_j X^{imp}_{j,4}}{\gamma_k^2 (1+\gamma_j)}
-$$
+```
 
 ## Derivation: export-side residual gradient
 
 The export prediction is (from `het_obj_fixed_sigma_rcpp.cpp` lines 103-112):
 
-$$
+```math
 \text{pred}^{exp}_m =
   \frac{\gamma_I}{(1+\gamma_I)(\sigma-1)} \cdot X^{exp}_{m,0}
 + \frac{\gamma_I (\sigma-2) - 1}{(1+\gamma_I)(\sigma-1)} \cdot X^{exp}_{m,1}
 + \frac{\gamma_V}{(1+\gamma_V)(\sigma-1)} \cdot X^{exp}_{m,2}
-$$
+```
 
-$$
+```math
 + \frac{1 - \gamma_V (\sigma-2)}{(1+\gamma_V)(\sigma-1)} \cdot X^{exp}_{m,3}
 + \frac{\gamma_V (\sigma_V-2) - 1}{(1+\gamma_V)(\sigma-1)} \cdot X^{exp}_{m,4}
 + \frac{1 - \gamma_I (\sigma_V-2)}{(1+\gamma_I)(\sigma-1)} \cdot X^{exp}_{m,5}
-$$
+```
 
-$$
+```math
 - \frac{\gamma_V (1+\gamma_I) + \gamma_I (1+\gamma_V)}{(1+\gamma_I)(1+\gamma_V)(\sigma-1)} \cdot X^{exp}_{m,6}
 + \frac{\sigma - \sigma_V}{\sigma-1} \cdot X^{exp}_{m,7}
 + \frac{\sigma_V - \sigma}{\sigma-1} \cdot X^{exp}_{m,8}
-$$
+```
 
 **Sign note (patch 0090, 2026-10-10 fresh-eyes review).** The $X_4$ and $X_5$
 coefficients above carry the G1 correction of v0.4.1 (`s56 = -1` in both
@@ -194,13 +194,13 @@ The non-obvious entries (X1, X5, X6) have been verified symbolically: X1 simplif
 
 Combining:
 
-$$
+```math
 \frac{\partial \text{pred}^{exp}_m}{\partial \gamma_I}
 = \frac{X^{exp}_{m,0}}{(1+\gamma_I)^2 (\sigma-1)}
 + \frac{X^{exp}_{m,1}}{(1+\gamma_I)^2}
 - \frac{(\sigma_V - 1) X^{exp}_{m,5}}{(1+\gamma_I)^2 (\sigma-1)}
 - \frac{X^{exp}_{m,6}}{(1+\gamma_I)^2 (\sigma-1)}
-$$
+```
 
 Note $\partial \text{pred}^{exp}_m / \partial \gamma_k$ is zero unless $\gamma_I = \gamma_k$ (i.e., `exp_jmap[m]` points to the reference exporter slot), in which case the formula above applies with $\gamma_I = \gamma_k$.
 
