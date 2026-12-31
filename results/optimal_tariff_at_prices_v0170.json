@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "stage2b": "data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds",
+    "stage2b_sha256": "1964130d738572b5a89ca61412ccc5ccedbeddf7b73ce6e6808990bf33ab478f",
+    "factors": "results/price_response_census_v0161.json",
+    "label": "v0170",
+    "git_rev": "0395bcb",
+    "timestamp": "2026-12-30 23:16:30 EST"
+  },
+  "markets": 187097,
+  "largest_difference": 8.8817842e-16,
+  "tariffs": [
+    {
+      "what": "as_estimated",
+      "factor": 1,
+      "p10": 0.26217786,
+      "p25": 0.39758046,
+      "p50": 0.60575135,
+      "p75": 0.93016972,
+      "p90": 1.38665282,
+      "mean": 0.76492769,
+      "above_1pct": 1,
+      "above_5pct": 0.99965793,
+      "above_10pct": 0.99231415
+    },
+    {
+      "what": "upper",
+      "factor": 0.03209307,
+      "p10": 0.01034,
+      "p25": 0.01570294,
+      "p50": 0.02520197,
+      "p75": 0.04191423,
+      "p90": 0.06786819,
+      "mean": 0.03430717,
+      "above_1pct": 0.90746511,
+      "above_5pct": 0.18465288,
+      "above_10pct": 0.0393753
+    },
+    {
+      "what": "point",
+      "factor": 0.01009067,
+      "p10": 0.00328864,
+      "p25": 0.00501245,
+      "p50": 0.00813274,
+      "p75": 0.01381532,
+      "p90": 0.0229829,
+      "mean": 0.01136416,
+      "above_1pct": 0.39352849,
+      "above_5pct": 0.01363998,
+      "above_10pct": 0.00035276
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+% Table A9: made by paper/exhibits.R from results/known_truth_order_size.json, results/price_response_census_v0161.json, results/exporter_supply_census_v0161.json. Do not edit.
+\begin{table}[htbp]
+\centering
+\caption{What BACI would show if larger orders were cheaper}
+\label{tab:A9}
+\footnotesize
+\begin{tabular}{p{5cm}rrrr}
+\toprule
+Simulated supply & \shortstack[r]{Against sales\\in the market} & \shortstack[r]{The same, in\\truth} & \shortstack[r]{Against sales\\to all markets} & On BACI \\
+\midrule
+Costs flat, no discount & 0.04 (0.03 to 0.05) & 0.01 & 0.00 ($-$0.03 to 0.02) & not ruled out \\
+Costs flat, larger orders cheaper & $-$0.11 ($-$0.12 to $-$0.11) & $-$0.16 & 0.01 ($-$0.02 to 0.04) & ruled out \\
+Costs rise with sales to all markets, larger orders cheaper & $-$0.10 ($-$0.11 to $-$0.10) & $-$0.18 & 0.21 (0.18 to 0.24) & ruled out \\
+Costs rise with sales in the one market, larger orders cheaper & 0.05 (0.04 to 0.06) & 0.02 & 0.00 ($-$0.03 to 0.02) & not ruled out \\
+BACI & 0.01 ($-$0.01 to 0.03) & -- & 0.03 (0.02 to 0.04) & -- \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize \emph{Notes:} The measures of Figure 2 and of Table 6 over 3 years, on simulated trade (three panels of a kind read as one, 108 products): percent by which prices rise with 1\% more sales. Larger orders: a unit costs 0.15\% less when a market buys 1\% more, as in Table 8. Costs that rise: by 0.16\% for 1\% more. The truth of the last measure is 0 unless costs rise with sales to all markets. A kind is ruled out if one of the two intervals lies further from BACI's than the measure has erred where the truth is known (0.08 and 0.05).\end{minipage}
+\end{table}

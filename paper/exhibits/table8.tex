@@ -1,0 +1,28 @@
+% Table 8: made by paper/exhibits.R from results/price_response_census_v0161.json, results/stage2b_summary.json, R/price_studies.R. Do not edit.
+\begin{table}[htbp]
+\centering
+\caption{How much prices rise when more is bought: this and other studies}
+\label{tab:8}
+\footnotesize
+\begin{tabular}{p{5.5cm}p{6.1cm}r}
+\toprule
+Study & What is compared & \shortstack[r]{Price change\\for 1\% more\\bought, \%} \\
+\midrule
+\multicolumn{3}{l}{\emph{Average prices of a product from a country}} \\
+This repository (Figure 2) & an exporter's sales in one market and in its others, all importers, 1995--2024, over three years & 0.01 ($-$0.01 to 0.03) \\
+Amiti, Redding and Weinstein (2019) & US tariffs of 2018, twelve months & 0.01 ($-$0.03 to 0.04) \\
+Fajgelbaum et al. (2020) & US tariffs of 2018, monthly & 0.00 ($-$0.10 to 0.10) \\
+Fajgelbaum and Khandelwal (2026) & US tariffs of 2018 and 2019, quarterly & 0.11 ($-$0.01 to 0.23) \\
+Fajgelbaum and Khandelwal (2026) & US tariffs of 2025, quarterly & 0.06 ($-$0.04 to 0.16) \\
+Ganapati and Hottman (2026) & US tariffs of 2018 and 2019, two years & $-$0.03 ($-$0.07 to 0.01) \\
+\multicolumn{3}{l}{\emph{Single orders and suppliers, US imports}} \\
+Ganapati and Hottman (2026) & price at a given order size, the same tariffs & 0.12 (0.08 to 0.16) \\
+Ganapati and Hottman (2026) & larger orders, same buyer, seller and month & $-$0.28 ($-$0.29 to $-$0.28) \\
+Alviarez et al. (2026) & a supplier's cost, for its average US buyer & 0.24 to 0.35 \\
+\multicolumn{3}{l}{\emph{The method, on the data of the first line}} \\
+As estimated (Table 2) & the median combination's $\gamma$ & 0.78 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize \emph{Notes:} Percent, with 95\% intervals; each number is a $\gamma$. Studies of tariffs set the change of the price before duty against that of the quantity bought. Where a study prints the two apart, the number is their ratio, and the interval takes them as independent. \texttt{R/price\_studies.R} has the table and page of each. In Ganapati and Hottman's data two slopes offset each other. At a given order size the price rises by 0.121; larger orders take off 0.150, which is 0.284 times the 0.53 of a change in quantity that goes through the size of orders. That makes $-$0.029, against $-$0.028 measured on average prices. Over shorter spans, from a month to a year, average prices give $-$0.06 to $-$0.02 and a given order size 0.11 to 0.21. BACI has neither orders nor firms, so the first line says nothing about what it costs a supplier to make more; Table A9 has what BACI rules out. The method sees no more than BACI does, and its median $\gamma$ is 2.2 times the steepest number of any study here. By product: Soderbery and Tobias (2026) sort US imports by how the price with the duty in it answered to the tariffs of 2018 and 2019, and find 494 products where it rose by less than the duty, 832 where it rose by as much and 621 where it rose by more. Of the 945 products that BACI can say something about, prices rise with sales for 13\%, fall for 12\%, and cannot be told from flat for the rest (Table A8).\end{minipage}
+\end{table}

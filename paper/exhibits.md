@@ -36,7 +36,7 @@ Made by `Rscript paper/exhibits.R` from the records of this repository; nothing 
 ## Table 2. What the method returns
 
 |  | One value per | 10% | 25% | Median | 75% | 90% | Median, weighted by trade |
-|---|---:|---:|---:|---:|---:|---:|---:|
+|---|---|---:|---:|---:|---:|---:|---:|
 | *Demand* |  |  |  |  |  |  |  |
 | Substitution elasticity σ | product | 2.85 | 3.11 | 3.45 | 3.92 | 4.55 | 3.68 |
 | Demand elasticity an exporter faces | combination | 2.81 | – | 3.40 | – | 4.36 | 3.18 |
@@ -46,7 +46,7 @@ Made by `Rscript paper/exhibits.R` from the records of this repository; nothing 
 | Supply elasticity 1/γ | combination | 0.68 | – | 1.29 | – | 2.64 | 1.31 |
 | Optimal tariff, the product's median market | product | 36% | 46% | 60% | 80% | 98% | – |
 
-*Notes.* The demand elasticity an exporter faces is σ − (σ − 1) × its market share. Over the 187,097 markets the median optimal tariff is 60.6%. A dash: not in the records. Neither level is borne out: see Figure 2 for supply, Figure 3 for σ.
+*Notes.* The demand elasticity an exporter faces is σ − (σ − 1) × its market share. Over the 187,097 markets the median optimal tariff is 60.6%. A dash: not in the records. Neither level is borne out: see Figure 2 and Table 7 for supply, Figure 3 for σ.
 
 *Files:* [`table2.tex`](exhibits/table2.tex), [`table2.csv`](exhibits/table2.csv). *Numbers from:* [`results/product_summary_census.json`](../results/product_summary_census.json), [`results/elasticities_census_v0170.json`](../results/elasticities_census_v0170.json), [`results/stage2b_summary.json`](../results/stage2b_summary.json).
 
@@ -183,6 +183,40 @@ Made by `Rscript paper/exhibits.R` from the records of this repository; nothing 
 
 *Files:* [`figure4.pdf`](exhibits/figure4.pdf), [`figure4.tex`](exhibits/figure4.tex), [`figure4.csv`](exhibits/figure4.csv). *Numbers from:* [`results/sigma_exporter_prices_census_v0170.json`](../results/sigma_exporter_prices_census_v0170.json).
 
+## Table 7. The optimal tariff at the supply that prices show
+
+|  | Every γ times | 10% | Median market | 90% | Markets above 5% |
+|---|---:|---:|---:|---:|---:|
+| As the method estimates it | 1.000 | 26.2% | 60.6% | 138.7% | 100% |
+| At the most that prices allow | 0.032 | 1.0% | 2.5% | 6.8% | 18% |
+| At what prices show | 0.010 | 0.3% | 0.8% | 2.3% | 1% |
+
+*Notes.* Soderbery's optimal tariff of each of 187,097 markets (importer × product), from the published σ and γ multiplied by the factor in the second column. The factors make the estimated curves agree with the price response of Figure 2 over three years: its point estimate and the upper end of its interval. A buyer that took all an exporter sells would face the response of Table 6, 0.028% for 1% (0.017 to 0.039), and have an optimal tariff of 2.9% (1.7% to 4.0%). All of this is for average prices, as Soderbery's formula is. Where larger orders cost less a unit, what a buyer gains or loses follows from the price at a given order size (Ganapati and Hottman 2026), and BACI has no orders. With the 0.12 that they find for US imports (Table 8), the same for every exporter, the formula gives 12% (8% to 16%).
+
+*Files:* [`table7.tex`](exhibits/table7.tex), [`table7.csv`](exhibits/table7.csv). *Numbers from:* [`results/optimal_tariff_at_prices_v0170.json`](../results/optimal_tariff_at_prices_v0170.json), [`results/price_response_census_v0161.json`](../results/price_response_census_v0161.json), [`results/exporter_supply_census_v0161.json`](../results/exporter_supply_census_v0161.json).
+
+## Table 8. How much prices rise when more is bought: this and other studies
+
+| Study | What is compared | Price change for 1% more bought, % |
+|---|---|---:|
+| *Average prices of a product from a country* |  |  |
+| This repository (Figure 2) | an exporter's sales in one market and in its others, all importers, 1995–2024, over three years | 0.01 (−0.01 to 0.03) |
+| Amiti, Redding and Weinstein (2019) | US tariffs of 2018, twelve months | 0.01 (−0.03 to 0.04) |
+| Fajgelbaum et al. (2020) | US tariffs of 2018, monthly | 0.00 (−0.10 to 0.10) |
+| Fajgelbaum and Khandelwal (2026) | US tariffs of 2018 and 2019, quarterly | 0.11 (−0.01 to 0.23) |
+| Fajgelbaum and Khandelwal (2026) | US tariffs of 2025, quarterly | 0.06 (−0.04 to 0.16) |
+| Ganapati and Hottman (2026) | US tariffs of 2018 and 2019, two years | −0.03 (−0.07 to 0.01) |
+| *Single orders and suppliers, US imports* |  |  |
+| Ganapati and Hottman (2026) | price at a given order size, the same tariffs | 0.12 (0.08 to 0.16) |
+| Ganapati and Hottman (2026) | larger orders, same buyer, seller and month | −0.28 (−0.29 to −0.28) |
+| Alviarez et al. (2026) | a supplier's cost, for its average US buyer | 0.24 to 0.35 |
+| *The method, on the data of the first line* |  |  |
+| As estimated (Table 2) | the median combination's γ | 0.78 |
+
+*Notes.* Percent, with 95% intervals; each number is a γ. Studies of tariffs set the change of the price before duty against that of the quantity bought. Where a study prints the two apart, the number is their ratio, and the interval takes them as independent. `R/price_studies.R` has the table and page of each. In Ganapati and Hottman's data two slopes offset each other. At a given order size the price rises by 0.121; larger orders take off 0.150, which is 0.284 times the 0.53 of a change in quantity that goes through the size of orders. That makes −0.029, against −0.028 measured on average prices. Over shorter spans, from a month to a year, average prices give −0.06 to −0.02 and a given order size 0.11 to 0.21. BACI has neither orders nor firms, so the first line says nothing about what it costs a supplier to make more; Table A9 has what BACI rules out. The method sees no more than BACI does, and its median γ is 2.2 times the steepest number of any study here. By product: Soderbery and Tobias (2026) sort US imports by how the price with the duty in it answered to the tariffs of 2018 and 2019, and find 494 products where it rose by less than the duty, 832 where it rose by as much and 621 where it rose by more. Of the 945 products that BACI can say something about, prices rise with sales for 13%, fall for 12%, and cannot be told from flat for the rest (Table A8).
+
+*Files:* [`table8.tex`](exhibits/table8.tex), [`table8.csv`](exhibits/table8.csv). *Numbers from:* [`results/price_response_census_v0161.json`](../results/price_response_census_v0161.json), [`results/stage2b_summary.json`](../results/stage2b_summary.json), [`R/price_studies.R`](../R/price_studies.R).
+
 ## Table A1. The substitution elasticity measured on BACI, by sample
 
 |  | σ (95% interval) | Exporters' own trends taken out | Published |
@@ -311,4 +345,50 @@ Made by `Rscript paper/exhibits.R` from the records of this repository; nothing 
 *Notes.* The two outside measures go with each other at 0.35. Whether the HS6 lines of a heading differ in σ is not settled: the third of the lines that lie highest in their heading comes out 0.10 (0.02 to 0.19) above the lowest, and 0.07 (−0.01 to 0.15) with the exporters' own trends taken out.
 
 *Files:* [`tableA7.tex`](exhibits/tableA7.tex), [`tableA7.csv`](exhibits/tableA7.csv). *Numbers from:* [`results/sigma_order_census.json`](../results/sigma_order_census.json), [`results/sigma_exporter_prices_census_v0170.json`](../results/sigma_exporter_prices_census_v0170.json), [`results/sigma_line_census_v0170.json`](../results/sigma_line_census_v0170.json).
+
+## Table A8. The price response by sample and by product
+
+|  | Price response, % (95% interval) | If prices moved as estimated | Changes |
+|---|---:|---:|---:|
+| *(a) An exporter's price in a market against its sales there* |  |  |  |
+| over 1 year | 0.027 (0.011 to 0.044) | 0.41 | 74,582,840 |
+| over 3 years | 0.010 (−0.009 to 0.030) | 0.42 | 65,214,772 |
+| over 5 years | 0.005 (−0.012 to 0.023) | 0.42 | 58,043,702 |
+| over 3 years, within 1995–2009 | 0.008 (−0.012 to 0.028) | 0.42 | 22,374,109 |
+| over 3 years, within 2010–2024 | 0.013 (−0.011 to 0.037) | 0.42 | 35,146,321 |
+| over 3 years, without years of a new HS edition | 0.006 (−0.014 to 0.025) | 0.42 | 13,586,225 |
+| over 3 years, the 30 largest importers | 0.010 (−0.018 to 0.038) | 0.41 | 24,793,785 |
+| over 3 years, the next 70 importers | −0.008 (−0.028 to 0.012) | 0.42 | 28,055,996 |
+| over 3 years, the other importers | 0.036 (0.012 to 0.060) | 0.43 | 11,219,035 |
+| over 3 years, flows above $1 million | 0.031 (0.009 to 0.052) | 0.40 | 9,381,672 |
+| over 3 years, exporters below 5% of the market | 0.015 (−0.005 to 0.035) | 0.42 | 55,266,646 |
+| over 3 years, products traded by weight | −0.011 (−0.029 to 0.007) | 0.37 | 27,736,771 |
+| over 3 years, by the growth of the whole market | 0.031 (0.014 to 0.048) | 0.41 | 65,214,772 |
+| over 3 years, without importer × year effects | 0.021 (0.000 to 0.042) | 0.42 | 65,214,772 |
+| *(b) An exporter's average price against its sales to all markets* |  |  |  |
+| over 1 year | 0.132 (0.098 to 0.166) | 0.60 | 1,505,458 |
+| over 3 years | 0.135 (0.104 to 0.166) | 0.64 | 1,315,129 |
+| over 5 years | 0.119 (0.080 to 0.158) | 0.65 | 1,176,368 |
+| over 3 years, within 1995–2009 | 0.124 (0.077 to 0.171) | 0.63 | 490,179 |
+| over 3 years, within 2010–2024 | 0.137 (0.106 to 0.168) | 0.64 | 671,820 |
+| over 3 years, exporters below 20% of their markets | 0.137 (0.109 to 0.165) | 0.61 | 1,627,222 |
+| over 3 years, against exporters of the same region | 0.150 (0.118 to 0.181) | 0.69 | 1,166,412 |
+
+*Notes.* Percent by which prices rise with 1% more sales. (a) is Figure 2. For (b) exporters are compared with those that sell in other markets, all below 10% of their markets unless said otherwise. By the rules fixed beforehand (a) finds the method's level too high, and (b) is unclear: too much for flat supply, too little for a common curve. Most of (b) is not a supply curve, since the direct measure of one in Table 6 reads 0.028. What it is has not been measured; one candidate is the mix of HS6 lines. Single products, (a) over 3 years: of the 945 that can be read (of 1,240), 13.4% rise by more than can be told from zero, 12.5% fall, and 74.1% cannot be told from flat. The median is −0.003, the mean 0.002 (standard error 0.003), the standard deviation of the true slopes 0.08, and the order comes back in the other half of the years at 0.48. For 2.6% the price response reaches half of what the method implies.
+
+*Files:* [`tableA8.tex`](exhibits/tableA8.tex), [`tableA8.csv`](exhibits/tableA8.csv). *Numbers from:* [`results/price_response_census_v0161.json`](../results/price_response_census_v0161.json).
+
+## Table A9. What BACI would show if larger orders were cheaper
+
+| Simulated supply | Against sales in the market | The same, in truth | Against sales to all markets | On BACI |
+|---|---:|---:|---:|---:|
+| Costs flat, no discount | 0.04 (0.03 to 0.05) | 0.01 | 0.00 (−0.03 to 0.02) | not ruled out |
+| Costs flat, larger orders cheaper | −0.11 (−0.12 to −0.11) | −0.16 | 0.01 (−0.02 to 0.04) | ruled out |
+| Costs rise with sales to all markets, larger orders cheaper | −0.10 (−0.11 to −0.10) | −0.18 | 0.21 (0.18 to 0.24) | ruled out |
+| Costs rise with sales in the one market, larger orders cheaper | 0.05 (0.04 to 0.06) | 0.02 | 0.00 (−0.03 to 0.02) | not ruled out |
+| BACI | 0.01 (−0.01 to 0.03) | – | 0.03 (0.02 to 0.04) | – |
+
+*Notes.* The measures of Figure 2 and of Table 6 over 3 years, on simulated trade (three panels of a kind read as one, 108 products): percent by which prices rise with 1% more sales. Larger orders: a unit costs 0.15% less when a market buys 1% more, as in Table 8. Costs that rise: by 0.16% for 1% more. The truth of the last measure is 0 unless costs rise with sales to all markets. A kind is ruled out if one of the two intervals lies further from BACI's than the measure has erred where the truth is known (0.08 and 0.05).
+
+*Files:* [`tableA9.tex`](exhibits/tableA9.tex), [`tableA9.csv`](exhibits/tableA9.csv). *Numbers from:* [`results/known_truth_order_size.json`](../results/known_truth_order_size.json), [`results/price_response_census_v0161.json`](../results/price_response_census_v0161.json), [`results/exporter_supply_census_v0161.json`](../results/exporter_supply_census_v0161.json).
 
