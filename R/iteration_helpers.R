@@ -884,3 +884,18 @@ init_from_regional <- function(cfg, regional_results, custom_map = NULL) {
 #'   lambda, n_estimates, n_pairs, within_pair_mad,
 #'   r_squared, plateau_share, tier1_gamma_median, tier3_gamma_median,
 #'   tier_distinctness
+
+#' (patch 0211) --pooled-from: what Stage 2 takes over all products, read from the files of a run on all of them. A run on
+#' some products alone would take its medians and its tails over those, and its estimates would differ for that reason.
+#' @param dir a stage2b folder such as data/derived/stage2b, or NULL.
+#' @return NULL, or list(log = one row per sigma-update pass: prior_median_before, prior_median_after, level_sigma;
+#'   tails, tails_2a = the lowest and the highest gamma that the last pass of Stage 2b and of Stage 2a kept, NULL where there is no table).
+read_pooled <- function(dir) {
+  if (is.null(dir)) return(NULL)
+  f <- list.files(dir, "_sigma_update_passes[.]csv$", full.names = TRUE); if (length(f) != 1L) stop("--pooled-from: ", dir, " has no *_sigma_update_passes.csv", call. = FALSE)
+  x <- data.table::fread(f); need <- c("prior_median_before", "prior_median_after", "level_sigma"); if (length(miss <- setdiff(need, names(x)))) stop("--pooled-from: ", f, " has no column ", paste(miss, collapse = ", "), call. = FALSE)
+  x <- x[, need, with = FALSE]; if (!nrow(x) || !all(vapply(x, function(v) all(is.finite(v)), TRUE)) || any(x$level_sigma <= 1)) stop("--pooled-from: ", f, " lacks one of the numbers", call. = FALSE)
+  kept <- function(p) { if (!length(p)) return(NULL); d <- as.data.frame(readRDS(p[1L])); if (!all(c("gamma", "trim_reason") %in% names(d))) return(NULL); range(d$gamma[is.na(d$trim_reason) & is.finite(d$gamma)]) }
+  at <- function(d, p) list.files(d, p, full.names = TRUE)                                                 # the supply side has a file of its own since v0.17.0
+  list(log = x, tails = kept(c(at(dir, "_supply_for_comparison[.]rds$"), at(dir, "_fixed_sigma[.]rds$"))), tails_2a = kept(at(file.path(dir, "..", "stage2a"), "_fixed_sigma[.]rds$")))
+}

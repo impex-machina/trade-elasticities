@@ -237,7 +237,8 @@ if (file.exists(raw_cache_file)) {
   config_raw <- config
   config_raw$use_regions <- FALSE
   raw_cache <- prepare_raw_data(config_raw)
-  saveRDS(raw_cache, raw_cache_file)
+  part <- paste0(raw_cache_file, ".part"); saveRDS(raw_cache, part)   # patch 0211: a run cut short while it writes leaves no half cache behind for the next to load
+  if (!file.rename(part, raw_cache_file)) stop("could not give the raw cache its name: ", raw_cache_file)
   cat(sprintf("  Cached to: %s\n\n", raw_cache_file))
 }
 
@@ -721,7 +722,10 @@ if (should_run("2b", opts, paths)) {
     config_2b$tier2_min_periods <- config$tier2_min_periods
 
     config_2b$sigma_V_default <- sigma_fallback
-    config_2b$gamma_V_default <- exp(median(country_priors$ln_gamma_prior))
+    # (patch 0211) --pooled-from: what a run on some of the products cannot know, from the log of a run on all of them
+    pooled <- read_pooled(opts$pooled_from)
+    if (!is.null(pooled)) cat(sprintf("  Taken over all products, from %s: default gamma_V %.4f, then %.4f; level of sigma %.4f; gamma kept from %.3g to %.3g\n\n", opts$pooled_from, pooled$log$prior_median_before[1L], pooled$log$prior_median_after[1L], pooled$log$level_sigma[1L], pooled$tails[1L], pooled$tails[2L]))
+    config_2b$gamma_V_default <- if (is.null(pooled)) exp(median(country_priors$ln_gamma_prior)) else pooled$log$prior_median_before[1L]
     config_2b$sigma_start     <- sigma_fallback
     config_2b$gamma_start     <- config_2b$gamma_V_default
 
@@ -899,7 +903,7 @@ if (should_run("2b", opts, paths)) {
         }
         su_tg <- NULL; su_prod <- list(products_own = NA_integer_, product_weight_p50 = NA_real_, product_sigma_p10 = NA_real_, product_sigma_p50 = NA_real_, product_sigma_p90 = NA_real_)
         if (su_target != "cell" && nrow(ok)) {   # patch 0179
-          su_tg <- sigma_targets(prof, su_target, product_k = su_k); level_sigma <- su_tg$level; prof[, sigma_shrunk := su_tg$sigma]
+          su_tg <- sigma_targets(prof, su_target, product_k = su_k, level = if (is.null(pooled)) NULL else pooled$log$level_sigma[u]); level_sigma <- su_tg$level; prof[, sigma_shrunk := su_tg$sigma]
           cat(sprintf("  target: %s | level %.3f, the median over %s solved cells\n", if (su_target == "level") "one sigma for every cell" else "one sigma per good", level_sigma, format(nrow(ok), big.mark = ",")))
           if (su_target == "product") {
             q <- stats::quantile(su_tg$by_good$sigma, c(0.1, 0.5, 0.9), names = FALSE)
@@ -984,7 +988,7 @@ if (should_run("2b", opts, paths)) {
           cfg_2a$sigma_lookup <- regional_sigma_u; cfg_2a$sigma_V_lookup <- regional_sigma_u
           cfg_2a$sigma_fallback <- level_u; cfg_2a$sigma_V_default <- level_u; cfg_2a$sigma_start <- level_u
           cfg_2a$gamma_V_default <- stage2a_gamma_v_default(sigma_clean, feenstra_gamma_clean, config$stage2a_gamma_v_default)
-          cfg_2a$gamma_start <- cfg_2a$gamma_V_default; cfg_2a$gamma_V_lookup <- NULL
+          cfg_2a$gamma_start <- cfg_2a$gamma_V_default; cfg_2a$gamma_V_lookup <- NULL; cfg_2a$gamma_tails <- pooled$tails_2a   # patch 0211: NULL but under --pooled-from
           if (su_pulled && !identical(su_trim_tail, "on")) cfg_2a$stage2_trim_sigma <- FALSE   # patch 0167: region medians of the shrunk sigma
           rotate_pass_records(run_record_base(cfg_2a), u)
           regional_results_u <- estimate_all_fixed_sigma(cfg_2a, ncores = ncores, prepared_dt = dt_regional)
@@ -993,7 +997,7 @@ if (should_run("2b", opts, paths)) {
           clean_u <- hand_u[!is.na(sigma) & !is.na(gamma) & gamma > 0]
           pri_u <- stage2b_priors_from_regional(clean_u, rows = prior_rows_rule)
           config_2b$shrinkage_priors <- pri_u$country_priors
-          config_2b$gamma_V_default <- exp(median(pri_u$country_priors$ln_gamma_prior)); config_2b$gamma_start <- config_2b$gamma_V_default
+          config_2b$gamma_V_default <- if (is.null(pooled)) exp(median(pri_u$country_priors$ln_gamma_prior)) else pooled$log$prior_median_after[u]; config_2b$gamma_start <- config_2b$gamma_V_default
           gam_V_country_u <- merge(cty_to_region, pri_u$gam_V_regional, by = "region", allow.cartesian = TRUE)
           config_2b$gamma_V_lookup <- gam_V_country_u[, .(importer = as.character(cty_code), good, gamma)]
           prior_med_after <- exp(median(pri_u$country_priors$ln_gamma_prior)); n_reg_u <- nrow(regional_results_u)
@@ -1003,6 +1007,7 @@ if (should_run("2b", opts, paths)) {
         }
         # (patch 0169) under --stage2b-refresh-from the state above -- the profile, the shrinkage, the Stage-2a re-run -- is
         # checked against the earlier run's records, and its update-pass table is taken instead of estimated (~35 min on the box)
+        config_2b$gamma_tails <- pooled$tails   # patch 0211: from the update pass on, whose tables lend each other their gammas; NULL but under --pooled-from
         country_results <- if (!is.null(cont)) refresh_continuation_update(cont, config_2b, prof, regional_results_u) else
           estimate_all_fixed_sigma(config_2b, ncores = ncores, prepared_dt = dt_country)
         step <- gamma_v_step(prev, country_results)
@@ -1168,7 +1173,7 @@ if (should_run("2b", opts, paths)) {
     # finished run). The table before it stays on disk, for a run that continues this one's refreshes.
     if (identical(opts$stage2_sigma_publish, "product") && !is.null(sigma_updated_cells) && nrow(sigma_updated_cells)) {
       saveRDS(finalize_saved_output(country_results), paste0(out_base_country, "_fixed_sigma_level.rds"))
-      sp_k <- as.numeric(opts$stage2_sigma_product_k); tr <- apply_sigma_track(country_results, prof, target = "product", product_k = sp_k); country_results <- tr$table
+      sp_k <- as.numeric(opts$stage2_sigma_product_k); tr <- apply_sigma_track(country_results, prof, target = "product", product_k = sp_k, level = if (is.null(pooled)) NULL else pooled$log$level_sigma[su_passes]); country_results <- tr$table
       fwrite(sigma_track_record(prof, tr, "product", product_k = sp_k, run_log = rbindlist(su_log), gammas = basename(country_file)), paste0(out_base_country, "_sigma_track.csv"))
       fwrite(tr$by_good, paste0(out_base_country, "_sigma_by_product.csv"))
       cat(sprintf("  published sigma: one per good from the run's profile, weight n / (n + %g) of its own (%s goods; 10th, 50th and 90th percentile %s; the passes ran at %.3f); the table before the step: %s_fixed_sigma_level.rds\n",

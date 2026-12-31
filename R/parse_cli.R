@@ -383,6 +383,8 @@ parse_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
       help = "Keep a deterministic fraction of HS4 goods from the raw cache before prepare_data (exact for Stage 2; patch 0071). Default: %default"),
     optparse::make_option(c("--product-seed"), type = "integer", default = 20260926L, metavar = "N",
       help = "Seed for --product-sample. Default: %default"),
+    optparse::make_option(c("--pooled-from"), type = "character", default = NULL, metavar = "DIR",
+      help = "For a run on some of the products (--product-sample; patch 0211): what Stage 2 takes over all products comes from DIR, the stage2b folder of a run on all of them such as the published data/derived/stage2b, and not from the run's own products: Stage 2b's default gamma_V before and after the sigma update, the level of sigma, and the bounds beyond which the tails of gamma are cut (Stage 2a's from ../stage2a). The estimates are then those of the run on all products (scripts/check_products.R). Default: the run's own products"),
     optparse::make_option(c("--defaults-of"), type = "character", default = NULL, metavar = "RELEASE",
       help = "Patch 0182: start from the defaults of an earlier release; any other flag given beside it still counts. 'v0.15.0': annual moments (--stage2-moment-window 1), ridge 0.1 and 0.05, the numeric search, three gamma_V passes, at most 8 refreshes, and one sigma per importer x good, shrunk toward the level. Default: this version's"),
     optparse::make_option(
@@ -621,6 +623,7 @@ validate_cli_opts <- function(opts, parser = NULL) {
   if (!opts$stage1_capped_omega %in% c("keep", "drop")) fail(sprintf("--stage1-capped-omega must be 'keep' or 'drop', got: '%s'", opts$stage1_capped_omega))   # patch 0084
   if (!is.na(opts$stage2_sigma_fallback_pin) && !(is.finite(opts$stage2_sigma_fallback_pin) && opts$stage2_sigma_fallback_pin > 1)) fail(sprintf("--stage2-sigma-fallback-pin must be a number > 1 or omitted, got: '%s'", opts$stage2_sigma_fallback_pin))   # patch 0084
   if (!is.numeric(opts$product_sample) || opts$product_sample <= 0 || opts$product_sample > 1) fail("--product-sample must be in (0, 1]")
+  if (!is.null(opts$pooled_from) && !dir.exists(opts$pooled_from)) fail(sprintf("--pooled-from: no folder %s", opts$pooled_from))   # patch 0211
   if (!opts$stage2_ridge_domain %in% c("legacy", "all")) {
     fail(sprintf("--stage2-ridge-domain must be 'legacy' or 'all', got: '%s'",
                  opts$stage2_ridge_domain))

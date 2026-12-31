@@ -1371,16 +1371,18 @@ alone (p99 0.64): the full run adds the handoff change -- which moved 757 of
   table, the runner `setDT()`s and assigns it back, and a test reproduces the
   lost over-allocation.
 
-**The Eq. (8) correction, for the paper and for the note to Soderbery.** The
-printed Eq. (8) (prices on export shares) omits $(\rho_I - \rho_V) \Delta\ln V_j$,
-which inverting his Eq. (7) leaves. His footnote 8 (p. 48) defers how the
-equations are built and the errors defined to an online Appendix A, which is in
-neither copy of the article at hand; his §3.3 (p. 52) describes the export-side
-error as "structurally the reference difference of first-differenced export
-supply shocks for the same exporter" -- a pure supply-shock error, which is what
-the value form delivers and the share form does not. His footnote 11 notes that
-both sets of shares can be built from one reported flow "using the totality of
-world trade", which is BACI's case.
+**The Eq. (8) correction.** The printed Eq. (8) (prices on export shares) omits
+$(\rho_I - \rho_V) \Delta\ln V_j$, which inverting his Eq. (7) leaves. The step
+is in A.5 of the article's online appendix
+([`reference_papers.md`](reference_papers.md)): where the share equation is
+solved for the price, the share is multiplied by $\rho$ and the term with the
+exporter's total is not, so that the difference across destinations seems to
+remove it. His §3.3 (p. 52) describes the export-side error as "structurally
+the reference difference of first-differenced export supply shocks for the same
+exporter" -- a pure supply-shock error, which is what the value form delivers
+and the share form does not. His footnote 11 notes that both sets of shares can
+be built from one reported flow "using the totality of world trade", which is
+BACI's case.
 
 ### Audit #7: what the release gates called non-convergence, and three measurements fixed before their numbers (patches 0116, 0117)
 

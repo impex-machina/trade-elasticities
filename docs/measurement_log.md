@@ -43,6 +43,9 @@ the record. Whoever takes one up fixes its rule here before looking at any numbe
    here of supply is said of this pipeline's estimates on BACI. His own were made from other
    data and other years, and anyone can download them. `analysis/check_elasticities.R` sets
    any table of elasticities beside BACI's prices and sales, and the rule is the one it has.
+   `analysis/soderbery2018_published.R` (patch 0211) fetches his file and hands it over; the
+   medians and rank correlations between his estimates and these that it gives as well are
+   for information, and nothing hangs on them.
    Supply, over three years: TOO STEEP if the 95% interval of the measured price response
    lies below what the table implies, TOO FLAT if it lies more than 0.08 above, otherwise IN
    LINE. Sigma: as in (j).

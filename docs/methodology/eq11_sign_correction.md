@@ -11,7 +11,11 @@ terms from Eqs. (8) and (9) together," and carrying out exactly that
 multiplication with the paper's own printed Eqs. (8)–(9) reproduces the
 printed Eq. (11) term-for-term on the other seven coefficients **and** on its
 stated error term $u = q\varepsilon/(\sigma-1)$, but yields x5 and x6
-negated.
+negated. (The article writes $\omega$ for what is $\gamma$ here.)
+
+The two signs are not a slip of typesetting. The article's online appendix has the same
+two in A.6, in the line that writes the product of the errors out, and the equation follows
+from that line.
 
 From v0.4.1 the pipeline implements the derivation-consistent signs by
 default. `paper_exact_eq11 = TRUE` (threaded through `cfg$paper_exact_eq11`
@@ -56,6 +60,14 @@ $(\sigma-1)Y - \sum_m (\sigma-1) c_m x_m \equiv q\varepsilon$ **identically**
 is exactly the $u = q\varepsilon/(\sigma-1)$ the paper states for Eq. (11).
 The printed x5/x6 cannot produce that error term.
 
+## A check without algebra
+
+Where $\sigma_I = \sigma_V$, nothing sets the two destinations apart but their names, so the
+equation must stay as it is when $i$ and $V$ change places. That turns x2 into x5 and x4 into x6.
+The derived coefficients pass: that of x5 is that of x2 with $\gamma_V$ in place of $\gamma_I$, and
+that of x6 is that of x4 with $\gamma_I$ in place of $\gamma_V$. The printed ones have the opposite
+sign both times.
+
 ## Numerical evidence
 
 The structural-DGP harness (`validation/stage2_structural_dgp.R`, Test D)
@@ -97,6 +109,6 @@ unlike the x5/x6 flips above it changes no estimate and no code. Note the
 contrast: the analogous check on Eq. (11) closes with its printed error
 term, $+q\varepsilon/(\sigma-1)$, as-is.
 
-Checked against the published article (pp. 5 and 7; [`reference_papers.md`](reference_papers.md)):
+Checked against the published article (pp. 48 and 50; [`reference_papers.md`](reference_papers.md)):
 Eq. (5) has $+\tilde\varepsilon_{jt}$, Eq. (6) has $+q_{jt}$, and Eq. (10) ends in $+u_{jt}$, with $u_{jt}$
 defined with the positive sign.

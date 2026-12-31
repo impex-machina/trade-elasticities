@@ -158,6 +158,7 @@ tables and figures made from those estimates.
 | Know what the estimation does | [`docs/methodology/estimator.md`](docs/methodology/estimator.md): every step, equation and setting | — |
 | Write or check a paper on it | [`paper/README.md`](paper/README.md): what the evidence supports, tables, figures, bibliography; `Rscript paper/exhibits.R` makes them | seconds |
 | Make a number of this page or a data file again | [`docs/replication.md`](docs/replication.md): the script, the command, what it needs | seconds to hours |
+| Make the published estimates of some products again on a PC | `Rscript scripts/check_products.R --data <dir> --out <dir>`: 25 products, from BACI's yearly files, set beside the published ones | 1½ hours |
 | Estimate elasticities from other trade data | [`docs/own_data.md`](docs/own_data.md) | minutes to hours |
 | Check elasticities from anywhere against prices | [`analysis/check_elasticities.R`](analysis/check_elasticities.R) ([`docs/own_data.md`](docs/own_data.md), section 4) | up to an hour |
 | Run the full estimation again | Download BACI from CEPII, then `Rscript scripts/run_estimation.R --data <dir>` | r7a.16xlarge, 1 to 1½ hours |
@@ -287,6 +288,7 @@ trade-elasticities/
 │   ├── replication.md         # how to make every number and every data file again
 │   ├── own_data.md            # the method on other data
 │   ├── measurement_log.md     # every measurement, with the rule fixed before its numbers
+│   ├── ai_use.md              # what an AI model did here, how it was checked, and the wording for a paper
 │   ├── known_limitations_record.md  # GENERATED: the long form of the limitations below
 │   ├── results/               # the records, for reading
 │   └── releases.md            # earlier releases, notes and corrections
@@ -400,6 +402,13 @@ In short form. The long form, with every measurement that bears on each point, i
 - **Estimates:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They are made from BACI,
   which CEPII publishes under the
   [Etalab Open Licence 2.0](https://spdx.org/licenses/etalab-2.0.html).
+
+## Use of AI
+
+Most of the code and of the documentation was written with the help of Claude, an AI model made by
+Anthropic. The author chose the question, the data and the method, decided on every change and answers
+for the results. [`docs/ai_use.md`](docs/ai_use.md) says what the model did and how its work was
+checked, and has the wording that journals ask for.
 
 ## Acknowledgments
 

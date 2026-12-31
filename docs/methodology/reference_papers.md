@@ -6,7 +6,10 @@ ours to distribute. Read them at the publisher:
 
 - Soderbery, A. (2018). Trade elasticities, heterogeneity, and optimal tariffs.
   *Journal of International Economics*, 114, 44–62.
-  <https://doi.org/10.1016/j.jinteco.2018.04.008>
+  <https://doi.org/10.1016/j.jinteco.2018.04.008>. The author has a
+  [copy](https://web.ics.purdue.edu/~asoderbe/research/soderbery2018trade/paper.pdf) on his page, and the
+  [online appendix](https://ars.els-cdn.com/content/image/1-s2.0-S0022199618300825-mmc1.pdf), where
+  Eqs. (8) to (11) are derived, is free at the publisher.
 - Grant, M. & Soderbery, A. (2024). Heteroskedastic supply and demand estimation:
   Analysis and testing. *Journal of International Economics*, 150, 103817.
   <https://doi.org/10.1016/j.jinteco.2023.103817>

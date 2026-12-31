@@ -95,6 +95,9 @@ that one. Records that later ones replaced are in the tag `v0.17.0`
 | [`known_truth_eq11`](known_truth_eq11.md) | Why σ came out too low until v0.11, and which part of Eq. (11) is to blame |
 | [`known_truth_stage2`](known_truth_stage2.md), [`known_truth_structured`](known_truth_structured.md), [`known_truth_ridge`](known_truth_ridge.md), [`known_truth_eb`](known_truth_eb.md) | What v0.11 recovered: by the size of the shocks, by what products differ in, with other ridges |
 
-Two tables come with them: `release_preview_v0160.csv`, each product's σ, γ and tariff in v0.15.0 and in v0.16.0,
+<!-- second run, records: written by scripts/second_run.R -->
+<!-- end of the records -->
+
+Two tables come with the records: `release_preview_v0160.csv`, each product's σ, γ and tariff in v0.15.0 and in v0.16.0,
 which `sigma_order_census` and `sigma_order_own` read, and `unit_value_error_by_product.csv`, the size of the errors in unit
 values by product, which `sigma_order_census` reads.

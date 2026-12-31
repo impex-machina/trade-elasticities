@@ -35,12 +35,15 @@ What they make goes beside the repository, as BACI does:
 trade-elasticities/     this repository
 BACI_HS92_V202601/      BACI's yearly files
 te_run/  te_files/      section 2
+te_products/            section 2, on a PC
 te_2pct/                section 3.4
+te_second/              section 3.7
 te_sim/                 section 3.2
 ```
 
 **Memory.** The full estimation needs a large machine; 512 GB of memory were at hand, and
-128 GB are not enough. The rest runs on a PC where the entry does not say otherwise.
+128 GB are not enough. A few products can be estimated on a PC (section 2). The rest runs on a PC
+where the entry does not say otherwise.
 
 **Disk.** BACI's yearly files, 0.9 GB for the published ones and as much for the raw cache (below),
 10 GB for the runs of section 3.4, and about 8 GB for a while during the test by HS6 line (3.3).
@@ -72,6 +75,21 @@ the processor and the versions of R and its packages.
 ```
 Rscript scripts/make_data_files.R --run ../te_run --out ../te_files --compare data/derived
 ```
+
+The table of Stage 1 is that of release v0.9.0 (2026-10-10, commit `a1b01b5`). Every run since has
+loaded it, because nothing in that stage has changed: on two panels of simulated trade, 3,235 markets,
+the code of that release and the present one return the same table, in all 64 columns.
+
+**On a PC.** Each product is estimated by itself, so a few of them can be made again without the
+large machine:
+
+```
+Rscript scripts/check_products.R --data ../BACI_HS92_V202601 --out ../te_products --ncores 10
+```
+
+It estimates 25 products from BACI's yearly files, both stages, and sets them beside the published
+tables, in about 1½ hours. The few numbers that are taken over all products come from the published
+files. Another `--product-seed` gives other products.
 
 | Data file | How it is made |
 |---|---|
@@ -265,6 +283,24 @@ without one the older code reads all of BACI at once, for which a PC's memory ha
 The split halves are read by `analysis/stage2_reliability.R --runs runs.csv --stage2a FILE`,
 `runs.csv` with the columns `config,split,path`: a name, `A` or `B`, and the run's table.
 
+### 3.7 The records on BACI a second time
+
+```
+Rscript scripts/second_run.R --data ../BACI_HS92_V202601 --out ../te_second --ncores 10 --cepii final_tariff_HS4.dta --concordance ../concordance
+```
+
+This starts from BACI's yearly files and the published files. It makes again the records from BACI that
+README, card, codebook and the paper's exhibits quote, and the estimates of 25 products (section 2), and
+says of each how far it is from the committed one. The last two files are those of 3.5; without them
+`sigma_order_census` is left out. What was measured under earlier settings (3.6) is not among them, nor
+what only the record of limitations mentions. It takes 8 to 10 hours and can be stopped and started.
+
+<!-- second run, entry: written by scripts/second_run.R -->
+
+Its record will stand here once it has been made.
+
+<!-- end of the entry -->
+
 ## 4. Does it come out the same?
 
 Simulated numbers do, from one system to the next, or nearly. On 2026-12-30 and 31 these were
@@ -277,12 +313,17 @@ made again on Linux with the current code and set beside the committed ones, mad
 | `known_truth_release`, all nine runs of the pipeline | all 216 values agree, to eight digits |
 | the four files of the standard-error simulations under `validation/` | 884 of 887 values agree; three shares of covered intervals moved by less than 0.01, because two of 200 replications have a standard error on one system only |
 
-"Agree" means within 0.1%. Of the real data, the raw cache was set beside BACI's 30 yearly
-files on the same day, on the author's PC (`scripts/check_raw_cache.R`): it is what they
-give, all 113,781,209 rows. The records on BACI have not been made a second time, and the
-full estimation was last run on 2026-12-26: it takes the large machine. The way from yearly
-files in BACI's layout to the published files is run on synthetic data by the test suite
-(`tests/testthat/test-runner-e2e-smoke.R`).
+"Agree" means within 0.1%. Of the real data, the raw cache was set beside BACI's 30 yearly files
+on the same day, on the author's PC (`scripts/check_raw_cache.R`): it is what they give, all
+113,781,209 rows. The full estimation was last run on 2026-12-26: it takes the large machine.
+The way from yearly files in BACI's layout to the published files is run on synthetic data by
+the test suite (`tests/testthat/test-runner-e2e-smoke.R`).
+
+<!-- second run: written by scripts/second_run.R -->
+
+The records on BACI have not been made a second time. `scripts/second_run.R` does it (section 3.7).
+
+<!-- end of the second run -->
 
 ## 5. What is not here
 

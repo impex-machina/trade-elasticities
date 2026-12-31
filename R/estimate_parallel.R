@@ -603,6 +603,7 @@ estimate_all_fixed_sigma <- function(cfg, ncores = NULL, prepared_dt = NULL) {
     }
     gam_lo <- quantile(trim_src$gamma, trim_pct, na.rm = TRUE)
     gam_hi <- quantile(trim_src$gamma, 1 - trim_pct, na.rm = TRUE)
+    if (!is.null(cfg[["gamma_tails"]])) { gam_lo <- cfg[["gamma_tails"]][1L]; gam_hi <- cfg[["gamma_tails"]][2L] }   # patch 0211: --pooled-from
     keep <- output$sigma >= sig_lo & output$sigma <= sig_hi &
             output$gamma >= gam_lo & output$gamma <= gam_hi
     if (any(!keep)) {

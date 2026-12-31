@@ -237,11 +237,12 @@ sigma_update_import <- function(cfg, prepared_dt, gamma_table, floor = 1.02, cei
 #' without a solved cell takes the level, 1 + exp(L), as every cell does under "level".
 #' @param prof the profile: importer, good, sigma, status ("ok" where the cell was solved).
 #' @param target "cell", "level" or "product"; @param shrink_b the half-window reliability B ("cell"); @param product_k K ("product").
+#' @param level the common level, 1 + exp(L), where it is known from a run on more products (--pooled-from, patch 0211); NULL: from prof.
 #' @return list(target, level, b_full, by_good = good, n, own, weight, sigma (NULL under "cell"), sigma = one value per row of prof).
-sigma_targets <- function(prof, target = "cell", shrink_b = NA_real_, product_k = NA_real_) {
+sigma_targets <- function(prof, target = "cell", shrink_b = NA_real_, product_k = NA_real_, level = NULL) {
   if (!target %in% c("cell", "level", "product")) stop("sigma_targets(): target must be 'cell', 'level' or 'product'")
   ok <- prof$status == "ok" & is.finite(prof$sigma) & prof$sigma > 1; if (!any(ok)) stop("sigma_targets(): no cell with a solved sigma")
-  y <- rep(NA_real_, nrow(prof)); y[ok] <- log(prof$sigma[ok] - 1); L <- stats::median(y[ok]); level <- 1 + exp(L)
+  y <- rep(NA_real_, nrow(prof)); y[ok] <- log(prof$sigma[ok] - 1); L <- if (is.null(level)) stats::median(y[ok]) else log(level - 1); level <- 1 + exp(L)
   if (target == "cell") {
     if (!is.finite(shrink_b)) stop("sigma_targets(): target 'cell' needs shrink_b")
     b <- 2 * shrink_b / (1 + shrink_b); return(list(target = target, level = level, b_full = b, by_good = NULL, sigma = ifelse(ok, 1 + exp(L + b * (y - L)), level)))
@@ -271,8 +272,9 @@ sigma_target_of <- function(good, tg) {
 #' @param tab a published Stage-2b table; @param prof the sigma run's <prefix>_sigma_update_pass1.csv.
 #' @param shrink_b half-window reliability B; NULL takes the run's own shrunk sigma and level.
 #' @param target,product_k (patch 0179) "level" or "product" in place of a sigma per cell: sigma_targets().
+#' @param level (patch 0211) the common level under "level" and "product" where it comes from a run on more products; NULL: from the profile.
 #' @return list(table, level, b_full, cells = one row per cell, tariff = recompute_opt_tariff()'s summary, by_good).
-apply_sigma_track <- function(tab, prof, shrink_b = NULL, target = "cell", product_k = NA_real_) {
+apply_sigma_track <- function(tab, prof, shrink_b = NULL, target = "cell", product_k = NA_real_, level = NULL) {
   t <- data.table::copy(data.table::as.data.table(tab)); p <- data.table::copy(data.table::as.data.table(prof))
   miss <- c(setdiff(c("importer", "good", "sigma", "sigma_source", "sigma_update"), names(t)), setdiff(c("importer", "good", "sigma", "status", "sigma_shrunk"), names(p)))
   if (length(miss)) stop("apply_sigma_track(): missing columns: ", paste(unique(miss), collapse = ", "))
@@ -280,7 +282,7 @@ apply_sigma_track <- function(tab, prof, shrink_b = NULL, target = "cell", produ
   if (anyDuplicated(kp)) stop("apply_sigma_track(): the sigma run has more than one row for a cell")
   ok <- p$status == "ok"; if (!any(ok)) stop("apply_sigma_track(): the sigma run updated no cell")
   L <- stats::median(log(p$sigma[ok] - 1)); b <- NA_real_; tg <- NULL
-  if (target != "cell") { p[, good := as.character(as.integer(good))]; tg <- sigma_targets(p, target, product_k = product_k); level <- tg$level; s <- tg$sigma } else if (is.null(shrink_b)) {
+  if (target != "cell") { p[, good := as.character(as.integer(good))]; tg <- sigma_targets(p, target, product_k = product_k, level = level); level <- tg$level; s <- tg$sigma } else if (is.null(shrink_b)) {
     level <- unique(p$sigma_shrunk[!ok]); if (!length(level)) level <- 1 + exp(L)
     if (length(level) != 1L || !is.finite(level) || abs(level - (1 + exp(L))) > 1e-6 * level) stop("apply_sigma_track(): the sigma run is not shrunk toward one level; pass --shrink")
     s <- p$sigma_shrunk

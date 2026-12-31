@@ -12,7 +12,9 @@ reads, what it writes and how it is called.
 | `make_data_files.R` | from such a run to the published files, with the next two and `analysis/product_summary.R`; says how far each is from the published one |
 | `split_supply_side.R` | a run's country table in two: the main table and the supply file |
 | `export_parquet.R` | the Parquet copies |
+| `check_products.R` | the published estimates of some products, made again on a PC from BACI's yearly files |
 | `subsample_runs.R` | the runs on 2% of the products, and the records made from them |
+| `second_run.R` | the records on BACI a second time, each beside the committed one |
 | `refresh_table_censuses.R` | the records that need only the published files |
 | `demand_by_year.R` | the demand elasticity an exporter faces, for every year |
 | `check_raw_cache.R` | is a raw cache what BACI's yearly files give? |

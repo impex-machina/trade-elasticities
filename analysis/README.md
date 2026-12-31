@@ -21,6 +21,7 @@ in its header or in [`docs/measurement_log.md`](../docs/measurement_log.md).
 | `direct_supply_trial.R` | Is γ better estimated in one regression of its own? |
 | `sigma_cepii_check.R`, `sigma_order_census.R` | Do the products come in the order of CEPII's elasticities and of Rauch's classes? |
 | `optimal_tariff_at_prices.R` | What are the optimal tariffs at the supply that prices show? |
+| `soderbery2018_published.R` | How do the elasticities that Soderbery (2018) published do in the first and the third of these checks? |
 
 ## Do the estimates come back in other years?
 

@@ -174,6 +174,13 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   file.copy(file.path(dirname(f$s2b), "baci_hs92_v202601_elast_country_hs4_sigma_update_passes.csv"), file.path(dv, "stage2b"))   # patch 0158: the update's pass log travels with the release
   file.copy(file.path(dirname(f$s2b), "baci_hs92_v202601_elast_country_hs4_gamma_v_refresh.csv"), file.path(dv, "stage2b"))      # patch 0168: so does the refresh log
   file.copy(c(f$track, f$by_product), file.path(dv, "stage2b"))                                                                      # patch 0182: and the products' sigma
+  # (patch 0211) a run on some of the products, given what Stage 2 takes over all of them, returns the estimates of the run on all
+  pubd <- file.path(td, "published"); for (s in c("stage1", "stage2a", "stage2b")) dir.create(file.path(pubd, s), recursive = TRUE); file.copy(f$s1, file.path(pubd, "stage1")); file.copy(list.files(file.path(dv, "stage2b"), full.names = TRUE), file.path(pubd, "stage2b"))
+  file.copy(paste0(pre, "_regional_hs4_fixed_sigma_sigmaupd1.rds"), file.path(pubd, "stage2a", basename(f$s2a)))                      # the table that is published: Stage 2a at the solved sigma
+  cp <- .e2e_run(c("scripts/check_products.R", "--data", shQuote(baci), "--out", shQuote(file.path(td, "again")), "--raw", shQuote(paste0(pre, "_country_hs4_raw_cache.rds")), "--published", shQuote(pubd), "--product-sample", "0.67", "--ncores", "1",
+                   "--json", shQuote(file.path(td, "again.json")), "--md", shQuote(file.path(td, "again.md"))), wd = root)
+  expect_equal(cp$status, 0L, info = paste(utils::tail(cp$out, 30), collapse = "\n")); ag <- jsonlite::fromJSON(file.path(td, "again.json"), simplifyVector = FALSE); expect_length(ag$products, 2L); expect_identical(ag$says, "AS PUBLISHED")
+  for (k in names(ag$tables)) for (cl in ag$tables[[k]]$columns) { expect_gt(cl$values, 0L); expect_equal(cl$within_1pct, 1, info = paste(k, cl$column)) }
   meth <- file.path(root, "docs", "methodology")
   file.copy(file.path(meth, c("liml_validation_tier1a.csv", "liml_validation_tier1b.csv",
                               "se_calibration_mc_summary.csv", "se_calibration_mc_per_param.csv",

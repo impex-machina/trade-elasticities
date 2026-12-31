@@ -300,6 +300,13 @@ How to make the estimates from it is in
 [`paper/README.md`](https://github.com/impex-machina/trade-elasticities/blob/main/paper/README.md) in the
 repository has a paragraph ready to be adapted, the exhibits and the bibliography.
 
+## Use of AI
+
+The programs behind these data, and most of the texts, were written with the help of Claude, an AI model
+made by Anthropic. No number comes from the model itself: each is made by a program from public data. What
+the model did, how its work was checked, and the wording that journals ask for are in the repository's
+[`docs/ai_use.md`](https://github.com/impex-machina/trade-elasticities/blob/main/docs/ai_use.md).
+
 ## License
 
 Data in this dataset: **CC BY 4.0**. They are made from CEPII's BACI, which is under the

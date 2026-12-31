@@ -43,8 +43,8 @@ values are not prices, and what is said about them holds for unit values.
 rules out some such worlds and leaves others (Table A9). Whether the HS6 lines of a heading differ
 in σ (Table A7, notes). How the estimates of Soderbery (2018) themselves, made from other data and
 years, do in the check against prices;
-[`analysis/check_elasticities.R`](../analysis/check_elasticities.R) can say it once they are at
-hand. Whether tariffs, exchange rates or monthly customs data would give a supply curve where BACI
+[`analysis/soderbery2018_published.R`](../analysis/soderbery2018_published.R) fetches them and makes it.
+Whether tariffs, exchange rates or monthly customs data would give a supply curve where BACI
 gives none. [`docs/measurement_log.md`](../docs/measurement_log.md) has the measurements,
 their rules and what was closed.
 
@@ -107,6 +107,7 @@ which the data editors of the American Economic Association, the *Review of Econ
 | Description of the programs, instructions | `docs/replication.md` |
 | List of tables and figures with their programs | [`exhibits.md`](exhibits.md): each names its sources; `docs/replication.md` says how each source is made |
 | References for data as well as for literature | [`references.bib`](references.bib) |
+| Use of AI | [`docs/ai_use.md`](../docs/ai_use.md): wording for the methods section, for the declaration before the references and for the editor, and what each publisher asks for |
 | Archive with a persistent identifier | at submission |
 
 What a data editor will do first is run it on a clean machine. Without BACI that is
@@ -128,12 +129,10 @@ its section 4.
 
 ## 5. What a paper on the method still needs
 
-- The published estimates of Soderbery (2018) set beside prices (section 1, *What is open*). It is
-  the first comparison a reader will miss.
+- The published estimates of Soderbery (2018) set beside prices (section 1, *What is open*; an hour).
+  It is the first comparison a reader will miss.
 - A second look at the working papers of Table 8. Their numbers can have changed since December
   2026, and `R/price_studies.R` says which version was read.
-- The records on BACI made a second time, from the release's files. What has been made twice so far
-  is in `docs/replication.md`, section 4.
 - The releases it rests on: v0.17.0 of the data, and that of the code in
   [`CITATION.cff`](../CITATION.cff). If the code changes for the paper, a new tag.
 
