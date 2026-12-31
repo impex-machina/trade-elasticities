@@ -11,7 +11,11 @@ How the pieces hang together: the pipeline turns BACI into the data files (secti
 The measurements read those files, BACI itself or synthetic panels, and each writes a
 *record*: its numbers to `results/NAME.json`, the same for readers to
 `docs/results/NAME.md` (section 3). README and record of limitations are filled in from
-the records by `scripts/build_readme.R`, so a number in them is a number in a record.
+the records by `scripts/build_readme.R`, so a number in them is a number in a record. So are
+the tables and figures for a paper: `Rscript paper/exhibits.R` makes them from the records
+([`paper/exhibits.md`](../paper/exhibits.md) names the records of each).
+
+For another edition of BACI or other trade data see [`own_data.md`](own_data.md).
 
 ## 1. What you need
 
@@ -37,6 +41,12 @@ te_sim/                 section 3.2
 
 **Memory.** The full estimation needs a large machine; 512 GB of memory were at hand, and
 128 GB are not enough. The rest runs on a PC where the entry does not say otherwise.
+
+**Disk.** BACI's yearly files, 0.9 GB for the published ones and as much for the raw cache (below),
+10 GB for the runs of section 3.4, and about 8 GB for a while during the test by HS6 line (3.3).
+
+**Randomness.** The estimation draws nothing at random. Simulations, samples of products and
+resampled intervals have fixed seeds, which stand in the scripts.
 
 **The raw cache.** Several measurements start from BACI added up to HS4 headings, one file of
 about 0.9 GB, which stands as `RAW` below. Any run of the pipeline makes it first, with about
@@ -76,7 +86,8 @@ Rscript scripts/make_data_files.R --run ../te_run --out ../te_files --compare da
 | `validation/bootstrap_se_summary.csv`, `validation/bootstrap_se_cells.csv` | `Rscript validation/bootstrap_se.R --cache RAW --stage1 data/derived/stage1/baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds --n-cells 750 --B 399 --step2-vce kclass --sigma-cap 50 --ncores 62` (15 minutes with 62 cores) |
 
 The six validation files are written to `docs/methodology`, where the committed copies
-are.
+are. In [`data/manifest.csv`](../data/manifest.csv) the column `pillar` says what a file is: 1 the
+estimation, 2 simulations of the first stage, 3 checks of standard errors.
 
 ## 3. The records
 
@@ -108,7 +119,8 @@ Minutes, on any computer.
 | Record | Command |
 |---|---|
 | `elasticities_census_v0170`, `tail_trim_census_v0170`, `stage2_shrinkage_census_v0170`, `stage2b_convergence_census_v0170`, `sigma_fallback_hierarchy_census_v0170`, `pole_na_se_census_v0170`, `pole_na_se_census_v0170_cells`, `stage2a_handoff_census_v0170` | `Rscript scripts/refresh_table_censuses.R` |
-| `stage1_summary`, `stage2b_summary`, `pillar2_summary`, `pillar3_summary`, `bootstrap_se_summary` | `Rscript analysis/master.R` |
+| `stage1_summary`, `stage2b_summary`, `pillar2_summary`, `pillar3_summary`, `bootstrap_se_summary` | `Rscript analysis/master.R`; the second pair of names is from an early plan of the paper: the first stage, and the standard errors, where the truth is known |
+| `optimal_tariff_at_prices_v0170` | `Rscript analysis/optimal_tariff_at_prices.R` |
 | `product_summary_census` | `Rscript analysis/product_summary.R --carry-reproducibility`; whether products come back in other years is measured in 3.4 |
 | `sigma_update_sensitivity_census_v0160` | `Rscript analysis/sigma_update_sensitivity_census.R --run data/derived/stage2b --json results/sigma_update_sensitivity_census_v0160.json --md docs/results/sigma_update_sensitivity_census_v0160.md` |
 | `sigma_order_own` | `Rscript analysis/sigma_order_own.R`, from two other records |
@@ -277,8 +289,8 @@ files in BACI's layout to the published files is run on synthetic data by the te
   results by date. They are out of the current version, because README and record of
   limitations no longer rest on them. They are not lost:
   `git show v0.17.0:docs/results/NAME.md` prints one. Where a comment in the code, a record,
-  the methodology notes, the dataset card or `next_session_queue.md` name a record or a file
-  that is not here, it is there, and so are the settings it was made with.
+  the methodology notes, [`releases.md`](releases.md), the dataset card or `next_session_queue.md`
+  name a record or a file that is not here, it is there, and so are the settings it was made with.
 - **The author's private storage.** Notes on earlier sessions name an S3 bucket. It holds
   copies of what the commands above make, and nothing else is needed from it.
 - **Numbers from the literature.** They are cited where they stand. Those of the study of

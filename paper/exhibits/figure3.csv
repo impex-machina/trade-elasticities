@@ -1,0 +1,18 @@
+source,years,sigma,lo,hi
+"BACI, exporters' own trends taken out",1,1.35409113,0.45708182,2.25110043
+"BACI, exporters' own trends taken out",3,1.66936628,0.59227359,2.74645898
+"BACI, exporters' own trends taken out",5,1.77805467,0.68741291,2.86869643
+"BACI, exporters' own trends taken out",10,1.65686889,1.12233878,2.191399
+"BACI, exporters' price changes",1,1.07028363,0.2051444,1.93542287
+"BACI, exporters' price changes",3,1.9369004,0.95642533,2.91737547
+"BACI, exporters' price changes",5,2.44537667,1.3391291,3.55162423
+"BACI, exporters' price changes",10,3.02557884,1.70883925,4.34231843
+changes in tariffs,1,0.76,0.544403961700594,0.975596038299406
+changes in tariffs,3,1.02,0.726005402318992,1.31399459768101
+changes in tariffs,5,1.24,0.86760684293739,1.61239315706261
+changes in tariffs,7,2.06,1.60920828355579,2.51079171644421
+changes in tariffs,10,2.12,1.49281152494718,2.74718847505282
+published,1,3.60636931,,
+published,3,3.58150003,,
+published,5,3.58282264,,
+published,10,3.57913515,,

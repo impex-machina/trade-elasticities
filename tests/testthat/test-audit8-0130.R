@@ -50,7 +50,7 @@ test_that("README: no claim that the halves are independent, and the routing bul
 })
 
 test_that("card: the v0.11.1 entry corrected, point (5) carries the A/B", {
-  card <- paste(readLines(file.path(.a30_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  card <- paste(card_lines(.a30_root()), collapse = "\n")
   expect_false(grepl("product medians reproduce across independent halves", card, fixed = TRUE))
   expect_match(card, "*(Corrected 2026-10-17, patch\n> 0130:", fixed = TRUE)
   expect_match(card, "does not do better (patch 0129, `docs/results/routing_ab.md`)", fixed = TRUE)

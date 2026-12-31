@@ -190,7 +190,7 @@ validate_tier1a <- function(n_reps = 200,
         med_fstat    = median(r$fstats, na.rm = TRUE),
         # patch 0063: per-route counts and sigma coverage, appended after the
         # ten original columns so every downstream reader of the first ten
-        # (00_setup.R, 05_pillar2_synthetic_recovery.R, the capture) is
+        # (00_setup.R, paper/exhibits.R, the capture) is
         # unchanged. Coverage is NA where the route has no replicate.
         n_hliml          = sum(r$routes %in% "hliml"),
         n_step2          = sum(r$routes %in% "step2_weighted"),

@@ -28,7 +28,7 @@
 }
 
 test_that("the card: the v0.15.0 entry with the release numbers and its data revision, v0.14.0 pinned", {
-  card <- readLines(file.path(.r150_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
+  card <- card_lines(.r150_root())
   hi <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+ \\(", card)
   v15 <- hi[grepl("^> \\*\\*v0\\.15\\.0 \\(2026-12-22\\)\\.\\*\\*", card[hi])]; expect_length(v15, 1L)
   entry <- paste(sub("^> ?", "", card[v15:(min(hi[hi > v15]) - 1L)]), collapse = " ")

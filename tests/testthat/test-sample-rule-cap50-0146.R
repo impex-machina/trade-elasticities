@@ -28,7 +28,7 @@ test_that("the cap-50 column, the methodology paragraph and the card are the cap
   skip_if(any(vapply(js, is.null, TRUE)), "the cap-50 records are not committed yet")
   doc  <- .sr_read("docs", "methodology", "sample_rule_decision.md")
   meth <- .sr_read("docs", "methodology", "stage1_liml.md")
-  card <- .sr_read("docs", "hf_dataset_card.md")
+  card <- paste(card_lines(), collapse = "\n")
   base <- js$t2$sigma_median$shipped
   rises_in_doc <- regmatches(doc, gregexpr("\\+[0-9]+%", doc))[[1]]
   for (k in names(js)) {
@@ -58,5 +58,5 @@ test_that("the cap-50 column, the methodology paragraph and the card are the cap
 
 test_that(".renvignore keeps renv's dependency discovery out of the data trees", {
   ri <- trimws(readLines(file.path(.sr_root(), ".renvignore"), warn = FALSE))
-  for (e in c("data/", "grid/", "te_*/", "inst/legacy_verification/", "docs/", "results/")) expect_true(e %in% ri, info = e)          # the last two: patch 0193
+  for (e in c("data/", "grid/", "te_*/", "docs/", "results/")) expect_true(e %in% ri, info = e)          # the last two: patch 0193
 })

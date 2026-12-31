@@ -100,8 +100,10 @@ Outputs cover {{format_int(req(r$stage1, "n_products"))}} HS4 products across {{
 cells across {{req(r$stage1, "n_importers")}} importers, returning an estimate for
 {{format_int(req(r$stage1$status_breakdown, "ok"))}} of them{{asymmetry_phrase(req(r$stage2b, "n_importers_asymmetry_vs_stage1"))}}.{{release_truth_overview(KTR, KSL)}}
 
-The accompanying paper is in preparation; this repo will be the reference
-replication artifact when it is submitted.
+How the estimation works from start to end, with every equation and setting:
+[`docs/methodology/estimator.md`](docs/methodology/estimator.md). What a paper can say with
+these estimates and the measurements beside them, its tables and figures, and what a journal
+asks for: [`paper/README.md`](paper/README.md).
 
 ## Citation
 
@@ -127,17 +129,15 @@ and in either case the underlying source data:
 
 | If you want to ... | Do this | Wall time |
 |---|---|---|
-| Read the methodology and analytic choices | [`docs/methodology/README.md`](docs/methodology/README.md) | — |
-| Reproduce paper figures and tables from published outputs | `Rscript scripts/download_outputs.R` → `Rscript analysis/master.R` | ~30 min |
+| Use the elasticities | [A worked example](#a-worked-example); in a paper: [`paper/README.md`](paper/README.md), section 6 | minutes |
+| Know what the estimation does | [`docs/methodology/estimator.md`](docs/methodology/estimator.md): every step, equation and setting | — |
+| Write or check a paper on it | [`paper/README.md`](paper/README.md): what the evidence supports, tables, figures, bibliography; `Rscript paper/exhibits.R` makes them | seconds |
 | Make a number of this page or a data file again | [`docs/replication.md`](docs/replication.md): the script, the command, what it needs | seconds to hours |
-| Re-run the validation pillars (synthetic recovery, SE Monte Carlo) | `Rscript analysis/master.R --rerun-pillars` | ~1 hour |
-| Re-run the full estimation pipeline from BACI raw → outputs | Download BACI from CEPII, then `Rscript scripts/run_estimation.R --data <dir>` | r7a.16xlarge, 1 to 1½ hours |
+| Estimate elasticities from other trade data | [`docs/own_data.md`](docs/own_data.md) | minutes to hours |
+| Check elasticities from anywhere against prices | [`analysis/check_elasticities.R`](analysis/check_elasticities.R) ([`docs/own_data.md`](docs/own_data.md), section 4) | up to an hour |
+| Run the full estimation again | Download BACI from CEPII, then `Rscript scripts/run_estimation.R --data <dir>` | r7a.16xlarge, 1 to 1½ hours |
 
-## Quick start (figure reproducer)
-
-The fastest path: clone, restore the environment, download published
-outputs, make figures. Expect ~30 minutes wall time, most of it the
-output download.
+## Quick start
 
 ```bash
 # 1. Clone the repo
@@ -147,16 +147,18 @@ cd trade-elasticities
 # 2. Restore the R environment (installs all pinned packages from renv.lock)
 R --no-save -e "renv::restore()"
 
-# 3. Download published outputs from HuggingFace into data/derived/
+# 3. Make the paper's tables and figures from the records in this repository (seconds)
+Rscript paper/exhibits.R
+
+# 4. Download the published files from Hugging Face into data/derived/ (0.9 GB), checked against data/manifest.csv
 Rscript scripts/download_outputs.R
 
-# 4. Reproduce the paper figures and tables
+# 5. Work out from them the summaries that this page and the tables rest on (a few minutes)
 Rscript analysis/master.R
 ```
 
-Outputs are written to `analysis/figures/*.pdf` and
-`analysis/figures/tables/*.csv`, with a run log at
-`analysis/figures/run_log.txt`.
+The tables and figures are on one page, [`paper/exhibits.md`](paper/exhibits.md), and as LaTeX,
+CSV, PDF and PNG in `paper/exhibits/`.
 
 If `renv::restore()` fails (most often on Linux for want of a system
 library, or anywhere for want of a C++ toolchain), see
@@ -247,17 +249,19 @@ The same paths work in DuckDB (`SELECT * FROM 'hf://datasets/impex-machina/trade
 trade-elasticities/
 ├── R/                 # estimation library (HLIML, Stage 2 solvers, SEs, CLI)
 ├── scripts/           # entry points: run_estimation.R, make_data_files.R, download_outputs.R, build_readme.R
-├── analysis/          # master.R + 7 numbered pillar scripts (figures/tables)
-├── validation/        # synthetic-recovery and SE Monte Carlo harnesses
+├── analysis/          # the measurements: each script writes one record; check_elasticities.R for any table
+├── validation/        # simulations with a known truth, and the Monte Carlo of the standard errors
+├── paper/             # tables and figures from the records, what they support, bibliography
 ├── tests/             # testthat suite
 ├── data/
 │   ├── raw/           # BACI input (gitignored; not redistributed)
 │   ├── derived/       # published outputs (downloaded from HF; gitignored)
 │   └── manifest.csv   # the {{manifest_n_files}} published data files, with SHA-256 checksums
-├── docs/methodology/  # methodology write-up + three-pillar evidence base
+├── docs/methodology/  # estimator.md, the method from start to end, and the notes behind it
+├── docs/own_data.md   # the method on other data
 ├── docs/replication.md # how to make every number and every data file again
-├── inst/              # one-off verification scripts, kept for the record
-├── results/           # generated summary JSONs feeding the README build
+├── docs/releases.md   # earlier releases, notes and corrections
+├── results/           # the records (JSON); for reading in docs/results/
 ├── renv.lock          # pinned package versions
 ├── CITATION.cff       # how to cite code and dataset
 ├── README.template.md # README source; do not edit README.md directly
@@ -270,27 +274,18 @@ translates them.
 
 ## Methodology
 
-For the full methodology and the three-pillar evidence base, see
-[`docs/methodology/README.md`](docs/methodology/README.md), which indexes:
+[`docs/methodology/estimator.md`](docs/methodology/estimator.md) describes the estimator from
+start to end: data, equations, weights, the order of the steps, every setting, and where it
+departs from the two papers. [`docs/methodology/README.md`](docs/methodology/README.md) lists the
+notes behind it and the simulations.
 
-- **Pillar 1** — BACI HS4 empirical core (Stage 1 / 2a / 2b production).
-- **Pillar 2** — Synthetic recovery validation (Tier 1 of `validate_liml.R`).
-- **Pillar 3** — SE calibration Monte Carlo.
-- **Stage-2 structural-DGP harness** (`validation/stage2_structural_dgp.R`)
-  — the moment-identity check that guards the Eq. (10)/(11) coefficients
-  against the paper's reduced-form supply and demand curves, Eqs. (5)–(6)
-  and (8)–(9): {{dgp_harness_line(r$stage2_dgp)}}
-
-The `analysis/` scripts regenerate every paper figure and table from the
-published outputs; pass `--rerun-pillars` to regenerate the validation
-inputs from the harnesses in `validation/` rather than reading the
-published CSVs.
+The equations are checked against the model's supply and demand curves, Eqs. (5)–(6) and
+(8)–(9) of Soderbery (2018), by `validation/stage2_structural_dgp.R`: {{dgp_harness_line(r$stage2_dgp)}}
 
 ## Replication setup
 
 This section is for readers re-running the **full pipeline from raw BACI
-data**. Skip it if you only want to reproduce figures from published
-outputs (use the [Quick start](#quick-start-figure-reproducer)).
+data**. For everything else the [Quick start](#quick-start) is enough.
 
 <details>
 <summary><b>System requirements</b></summary>
@@ -313,9 +308,8 @@ outputs (use the [Quick start](#quick-start-figure-reproducer)).
 Stage 1 is memory-bound. The production run uses an AWS `r7a.16xlarge`
 (512 GB RAM): the master process holds a ~30 GB working copy of the trade
 data and then forks across worker cores, so a 128 GB instance is not
-sufficient. Stages 2a/2b are lighter. The figure-reproducer path
-(`download_outputs.R` → `master.R`) runs comfortably on a laptop; only a
-from-raw re-estimation needs the large instance.
+sufficient. Stages 2a/2b are lighter. Everything that starts from the published
+files runs on a laptop; only the estimation from BACI needs the large instance.
 </details>
 
 <details>
@@ -344,7 +338,7 @@ This pipeline consumes CEPII BACI HS92 V202601. The published *outputs*
 (elasticity estimates and validation CSVs) are hosted on HuggingFace and
 listed, with SHA-256 checksums, in [`data/manifest.csv`](data/manifest.csv);
 `scripts/download_outputs.R` fetches and verifies them. Each release stays on
-the hub, with the files and columns it had, at its data revision (the dataset card lists them) under a tag of the
+the hub, with the files and columns it had, at its data revision under a tag of the
 release's name;
 `Rscript scripts/download_outputs.R --release v0.10.2 --dir ../te_v0.10.2`
 fetches an earlier one into a folder of its own. BACI raw *inputs*
@@ -352,11 +346,11 @@ are not redistributed (see [Getting BACI](#replication-setup)).
 
 ## Known limitations
 
-In short form. The long form — every measurement that bears on each point and the release in which each rule changed — is generated from the same `results/*.json` into [`docs/known_limitations_record.md`](docs/known_limitations_record.md), so its numbers are as current as these; the release-by-release history is the dataset card's changelog ([`docs/hf_dataset_card.md`](docs/hf_dataset_card.md)).
+In short form. The long form, with every measurement that bears on each point, is generated from the same `results/*.json`: [`docs/known_limitations_record.md`](docs/known_limitations_record.md). What each release changed is in [`docs/releases.md`](docs/releases.md) and, for the latest, on the [dataset card](docs/hf_dataset_card.md).
 
 {{supply_level_bullet(PRC, KFLAT, EXS)}}{{sigma_level_bullet(SXP)}}- **What the published numbers support.**{{release_truth_support(KTR, KFLAT, PRC, KSL)}} The result is σ by product, for comparing products. In the supply file the order of products is a weak guide, and differences between exporters are none (record §1 and §4).
 - **σ is one number per product.** What a single cell adds to its product's σ does not carry over from one period to the other, so none is published; importers may differ, but these data do not show how. `demand_elasticity` adds market shares to it, nothing else. {{sigma_outside_text(CEPII, SORD, SSHK)}}{{second_update_sentence(KTU)}} (Record §13.)
-- **σ at Stage 1: small-sample bias, weak instruments, the σ = 1 pole.** On the Pillar-2 grid{{pillar2_cap_note(r$pillar2, r$stage1)}} the estimator returns an estimate in {{format_prop_pct(req(r$pillar2$tier1a_summary, "min_success_rate"))}}–{{format_prop_pct(req(r$pillar2$tier1a_summary, "max_success_rate"))}} of replications (a yield, not a recovery rate) and, conditional on success, the median σ bias runs from {{format_prop_pct(min(sapply(r$pillar2$tier1a, function(x) x$sigma_bias)))}} to {{format_prop_pct(max(sapply(r$pillar2$tier1a, function(x) x$sigma_bias)))}}, so no upward bias of the Feenstra–Broda–Weinstein kind should be assumed. {{format_pct(req(r$stage1, "sy_fails"), req(r$stage1, "sy_evaluated"))}} of cells fail the Stock–Yogo 10% maximal-size screen and {{format_pct(req(r$stage1, "sy_pass_gs25"), req(r$stage1, "sy_gs25_evaluated"))}} pass Grant–Soderbery's 25% rule; per-cell flags ship in the Stage-1 table. Since v0.12.0 the Stage-1 σ is not the published one; it starts Stage 2 (the `sigma_stage1` row). The Step-2 route overstates σ at known truth; it stays because the alternative predicts the other period's σ worse (record §1, §6 and the Step-2 route bullet after §4).
+- **σ at Stage 1: small-sample bias, weak instruments, the σ = 1 pole.** On simulated markets (`docs/methodology/liml_validation.md`){{pillar2_cap_note(r$pillar2, r$stage1)}} the estimator returns an estimate in {{format_prop_pct(req(r$pillar2$tier1a_summary, "min_success_rate"))}}–{{format_prop_pct(req(r$pillar2$tier1a_summary, "max_success_rate"))}} of replications (a yield, not a recovery rate) and, conditional on success, the median σ bias runs from {{format_prop_pct(min(sapply(r$pillar2$tier1a, function(x) x$sigma_bias)))}} to {{format_prop_pct(max(sapply(r$pillar2$tier1a, function(x) x$sigma_bias)))}}, so no upward bias of the Feenstra–Broda–Weinstein kind should be assumed. {{format_pct(req(r$stage1, "sy_fails"), req(r$stage1, "sy_evaluated"))}} of cells fail the Stock–Yogo 10% maximal-size screen and {{format_pct(req(r$stage1, "sy_pass_gs25"), req(r$stage1, "sy_gs25_evaluated"))}} pass Grant–Soderbery's 25% rule; per-cell flags ship in the Stage-1 table. Since v0.12.0 the Stage-1 σ is not the published one; it starts Stage 2 (the `sigma_stage1` row). The Step-2 route overstates σ at known truth; it stays because the alternative predicts the other period's σ worse (record §1, §6 and the Step-2 route bullet after §4).
 - **Estimator-provenance composition.** {{provenance_lead(r$stage1)}}{{boundary_phrase(r$stage1$routing_summary, req(r$stage1, "n_cells"), r$stage1$edge_se)}}. Conditional on `status == "ok"` the interior rate is {{format_pct(req(r$stage1$provenance_rates$interior_conditional_on_ok, "numerator"), req(r$stage1$provenance_rates$interior_conditional_on_ok, "denominator"))}}. Headline σ medians are reported on the canonical {{format_int(req(r$stage1, "n_products"))}}-product universe (record §6).
 - **Supply-side boundaries: two ends of the ω axis.** A point whose ρ exceeds (σ−1)/σ has no positive ω (it is the continuation past ω = +∞); since v0.7.0 such points are inadmissible and take the constrained boundary optimum, mostly at the ω cap. The ω floor holds {{format_pct(req(r$stage1$omega_floor, "n_floor"), req(r$stage1$omega_floor, "denominator"))}} of cells ({{format_int(req(r$stage1$omega_floor, "n_floor_boundary_edge"))}} floor-edge optima, `adjust` 6, `omega_floored`); {{format_int(req(r$stage1$negative_omega, "n_sigma_without_omega"))}} cells report a Step-2 σ with ω undetermined and {{format_int(req(r$stage1$negative_omega, "n_boundary_corner"))}} floor-edge optima were reached from a beyond-∞ point (`boundary_corner`; filter them for supply-side uses). Where ω is floored, γ and `opt_tariff` collapse toward zero — an identification artifact, not an interior estimate (record §8).
 - **Standard errors are conditional on σ.** `gamma_se` holds σ at the common level the γ's are estimated at (`sigma_used_for_gamma`). {{format_pct(req(r$stage2b$se_status, "ok"), req(r$stage2b$se_status, "total"))}} of rows carry a clean cell-specific SE, {{format_pct(req(r$stage2b$se_status, "tier3_prior"), req(r$stage2b$se_status, "total"))}} are the good-level prior with none (Tier 3, and reference rows of cells with nothing else to estimate) and {{format_pct(req(r$stage2b$se_status, "other"), req(r$stage2b$se_status, "total"))}} are extremes or non-converged fits. No SE includes the uncertainty about σ (the `gamma_se_total` row), and none says that the level is off (first point): read `gamma_se` as a lower bound, often as large as the estimate (record §9).

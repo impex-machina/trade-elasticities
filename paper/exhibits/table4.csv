@@ -1,0 +1,16 @@
+item,Its assumptions hold,Supply nearly flat,Prices and sales move as on BACI: low σ,middle σ,high σ
+Supply: the median product's γ,"","","","",""
+True,0.7,0.036,–,–,–
+Returned over true,1.5,14.2,–,–,–
+Returned optimal tariff over the true one,1.4,8.8,–,–,–
+Demand: the median product's σ,"","","","",""
+True,–,2.88,1.62,2.81,3.70
+Returned,–,2.62,2.16,2.49,2.99
+"Error in ln(σ − 1), median product",0.10,0.11,0.62,0.29,0.36
+Correlation with the truth,"","","","",""
+Products: σ,0.87,0.97,−0.08,0.65,0.51
+Products: γ,0.56,0.26,–,–,–
+Products: optimal tariff,0.77,0.38,–,–,–
+Importers within a product: γ,0.33,0.04,–,–,–
+Exporters within a market: γ,0.09,0.02,–,–,–
+Panels,3,3,2,2,2

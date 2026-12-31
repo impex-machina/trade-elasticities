@@ -368,7 +368,7 @@ pole_accuracy_clause <- function(pa) {
   s <- g("sigma_true"); e1 <- g("tariff_err_P1"); e2 <- g("tariff_err_P2"); dr <- g("pole_drop_share_of_usable")
   fmt <- function(v) if (length(v)) paste(as.character(v), collapse = ", ") else "none"   # per value: format() pads 8 to 8.0 beside 1.2
   hi <- s >= 3
-  sprintf(" At known truth the rule does not make the tariff its \u03c3 implies more accurate (patch 0117: Pillar 2's simulator at \u03c3 = %s): the median tariff error is higher with the rule at \u03c3 = %s and lower at \u03c3 = %s, and at \u03c3 \u2265 3 the rule drops %s\u2013%s of usable fits \u2014 cells far from the pole whose standard errors are large. Its measured benefit is the stability above (`docs/results/pole_rule_accuracy.md`).",
+  sprintf(" At known truth the rule does not make the tariff its \u03c3 implies more accurate (patch 0117: the simulated markets of `validation/validate_liml.R` at \u03c3 = %s): the median tariff error is higher with the rule at \u03c3 = %s and lower at \u03c3 = %s, and at \u03c3 \u2265 3 the rule drops %s\u2013%s of usable fits \u2014 cells far from the pole whose standard errors are large. Its measured benefit is the stability above (`docs/results/pole_rule_accuracy.md`).",
           fmt(s), fmt(s[e2 > e1]), fmt(s[e2 < e1]),
           if (any(hi)) format_prop_pct(min(dr[hi])) else "NA", if (any(hi)) format_prop_pct(max(dr[hi])) else "NA")
 }

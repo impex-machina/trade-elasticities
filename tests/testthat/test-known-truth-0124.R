@@ -11,7 +11,7 @@
 
 test_that("the R4 record says what the card quotes, and the card carries it", {
   kts <- .k24_json("known_truth_structured.json"); expect_identical(kts$readings$R4a_between_goods$verdict, "recovered"); expect_identical(kts$readings$R4b_within_goods$verdict, "partial")
-  card <- paste(readLines(file.path(.k24_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  card <- paste(card_lines(.k24_root()), collapse = "\n")
   expect_match(card, "patches 0122\u20130", fixed = TRUE)   # 0124; 0126 extended the range
   expect_match(card, "Differences between products are recovered; differences\nbetween importers within a product weakly", fixed = TRUE)
   expect_false(grepl("is\nbeing measured on structured synthetic panels", card, fixed = TRUE))

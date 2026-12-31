@@ -15,7 +15,7 @@
 # is now required filled -- patch 0162's card file had reverted it to <fill>,
 # and this test allowed that.
 test_that("the card carries the v0.12.0 entry, with the release numbers, its data revision and v0.11.4 pinned", {
-  card <- readLines(file.path(.rv120_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
+  card <- card_lines(.rv120_root())
   heads <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+ \\(", card, value = TRUE)
   expect_true(any(grepl("^> \\*\\*v0\\.12\\.0 \\(2026-11-0[89]\\)\\.\\*\\*", heads)))
   i0 <- grep("^> \\*\\*v0\\.12\\.0 ", card); i1 <- grep("^> \\*\\*v0\\.11\\.4 ", card)

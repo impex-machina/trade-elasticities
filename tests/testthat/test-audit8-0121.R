@@ -8,7 +8,7 @@
 #   3. each committed shrinkage-census markdown names the data-share formula its
 #      JSON says it used (through 0120 the header always printed the legacy one);
 #   4. the undated Pillar-3 per-param twin in docs/methodology is the newest
-#      dated capture, and master.R --rerun-pillars refreshes it;
+#      dated capture, and master.R --rerun-validation refreshes it;
 #   5. 00_setup.R counts fallback rows from sigma_source where the table has it.
 # The behaviour behind 5 is exercised end to end in test-runner-e2e-smoke.R.
 # ============================================================================

@@ -13,8 +13,7 @@
 #       hashes are verified);
 #   A1 / A8 / A7 / M4  build_readme.R's 0116 phrases, extracted by parsing
 #       the script's top-level function definitions;
-#   A8  analysis/01, 02, 04 and 06 on synthetic tables: boundary cells are a
-#       route of their own, Tier-3 rows stay out of the heterogeneity table.
+#       (A8's scripts, analysis/01 to 06, were taken out in patch 0206.)
 # ============================================================================
 
 .a7_root <- function() dirname(locate_source_dir())
@@ -194,39 +193,4 @@ test_that("README phrases (0116): provenance shares, coverage, the convergence c
   conv <- list(data = list(census = list(n_nonconverged = 50L, n_estimated = 1000L, n_cells_nonconverged = 4L,
                                          n_cells_estimated = 100L)), key = "stage2b_convergence_census_v0110", fresh = TRUE)
   expect_match(env$convergence_clause(conv), "did not converge on 5.0% of directly estimated rows (4 of 100 fitted cells)", fixed = TRUE)
-})
-
-test_that("A8: the Pillar-1 scripts route boundary cells and keep Tier 3 out of the heterogeneity table", {
-  skip_if_not_installed("ggplot2")
-  root <- .a7_root()
-  for (f in c("01_pillar1_empirical_overview.R", "02_pillar1_sigma_provenance.R", "04_pillar1_heterogeneity.R"))
-    skip_if_not(file.exists(file.path(root, "analysis", f)))
-  env <- new.env()
-  env$OUTPUT_DIR <- tempfile("fig_"); dir.create(file.path(env$OUTPUT_DIR, "tables"), recursive = TRUE)
-  on.exit(unlink(env$OUTPUT_DIR, recursive = TRUE), add = TRUE)
-  evalq({
-    suppressPackageStartupMessages(library(ggplot2))
-    theme_paper <- function(base_size = 11) ggplot2::theme_minimal(base_size = base_size)
-    save_figure <- function(plot, name, width = 6.5, height = 4.5) invisible(file.path(OUTPUT_DIR, paste0(name, ".pdf")))
-    save_table  <- function(x, name) { p <- file.path(OUTPUT_DIR, "tables", paste0(name, ".csv")); data.table::fwrite(x, p); invisible(p) }
-    stage1 <- data.table::data.table(importer = as.character(1:10), good = "0101",
-                                     adjust = c(0L, 0L, 1L, 4L, 6L, 7L, 8L, 8L, NA, NA),
-                                     status = c(rep("ok", 8), "all_inversions_failed", "prep_thin_total"))
-    stage1[, sigma := c(2, 3, 2.5, 50, 1.2, 50, 4, 5, NA, NA)]
-    stage2b <- data.table::data.table(importer = rep(as.character(1:4), each = 4), exporter = rep(letters[1:4], 4), good = "0101",
-                                      tier = rep(c(0L, 1L, 2L, 3L), 4), convergence = rep(c(0L, 0L, 0L, -1L), 4),
-                                      gamma = rep(c(0.5, 1.5, 2.5, 9), 4), sigma = 2.4728, sigma_source = "fallback_sigma_pole")
-  }, env)
-  for (f in c("01_pillar1_empirical_overview.R", "02_pillar1_sigma_provenance.R", "04_pillar1_heterogeneity.R"))
-    suppressMessages(sys.source(file.path(root, "analysis", f), envir = env))
-  prov <- data.table::fread(file.path(env$OUTPUT_DIR, "tables", "02_pillar1_sigma_provenance.csv"))
-  expect_identical(prov[route == "No estimate", n], 2L)                        # only the two non-ok cells
-  expect_identical(sum(prov[grepl("^Boundary", route), n]), 4L)
-  expect_identical(prov[route == "HLIML interior", n], 2L)
-  ch <- data.table::fread(file.path(env$OUTPUT_DIR, "tables", "04_pillar1_gamma_by_hs_chapter.csv"), colClasses = list(character = "hs_chapter"))
-  expect_equal(ch$gamma_med_estimated, 1.5)                                    # Tier 3's 9 excluded
-  expect_equal(ch$gamma_med_all, 2)                                            # beside the all-rows median
-  mad <- data.table::fread(file.path(env$OUTPUT_DIR, "tables", "04_pillar1_within_pair_mad.csv"))
-  expect_identical(mad$n_cells, 4L)
-  expect_equal(mad$mad_med, 1)
 })

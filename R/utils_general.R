@@ -539,7 +539,7 @@ assert_forked_results <- function(res, labels, what = "task") {
 #' one value for every such cell. Three readers tested
 #' `sigma_source == "estimated"` for "has its own sigma" and so read a v0.12.0
 #' table as 99.9% fallback: the product table's share_cells_own_sigma (0 for
-#' nearly every product in the v0.12.0 file), the pillar-1 console line and the
+#' nearly every product in the v0.12.0 file), a console line and the
 #' fallback-hierarchy census. They read this predicate (or, for the census,
 #' the Stage-1 label column) instead.
 #'

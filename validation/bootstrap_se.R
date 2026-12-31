@@ -2,8 +2,8 @@
 # bootstrap_se.R
 #
 # Exporter-cluster bootstrap benchmark for the Stage 1 sigma standard errors
-# on REAL data, implementing the design specified in
-# docs/methodology/validation_section_draft.md (Section 4):
+# on REAL data (results: docs/methodology/stage1_liml.md, "Step-2 standard
+# errors"):
 #
 #   - stratified subsample of estimated (importer, HS4) cells, strata on
 #     n_exporters x Cragg-Donald F x estimator source;

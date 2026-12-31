@@ -53,7 +53,7 @@ The Step-2 point estimate is a weighted Fuller(1) LIML, i.e. a k-class
 estimator: it solves $X_k'(y - X\eta) = 0$ with
 $X_k = ((1-\kappa)I + \kappa P_Z)X$, so $\hat\eta - \eta = K^{-1}X_k'u$ with
 $K = X_k'X$ and the heteroskedasticity-consistent sandwich is
-$K^{-1}(X_k'\,\mathrm{diag}(u^2)\,X_k)K^{-1}$ (at $\kappa = 1$ the 2SLS HC0
+$K^{-1}(X_k' \mathrm{diag}(u^2) X_k)K^{-1}$ (at $\kappa = 1$ the 2SLS HC0
 form). Through v0.7.2 `fuller_liml_core()` filled `V_eta_robust` with the
 **OLS** meat $X'\mathrm{diag}(u^2)X$ instead. Because $X$ carries
 within-exporter variation that the projected $X_k$ does not, that meat

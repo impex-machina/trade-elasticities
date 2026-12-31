@@ -1,0 +1,20 @@
+% Table A6: made by paper/exhibits.R from docs/methodology/se_calibration_mc_summary.csv. Do not edit.
+\begin{table}[htbp]
+\centering
+\caption{Standard errors of the supply parameter where the truth is known}
+\label{tab:A6}
+\footnotesize
+\begin{tabular}{p{6cm}rrrr}
+\toprule
+Simulated data & \shortstack[r]{Published\\formula} & \shortstack[r]{Without the\\shrinkage} & \shortstack[r]{White's\\sandwich} & \shortstack[r]{Weight of the\\prior} \\
+\midrule
+Equal variances, no shrinkage & 0.99 & 0.99 & 0.71 & 0.00 \\
+Unequal variances, no shrinkage & 0.98 & 0.98 & 0.66 & 0.00 \\
+Equal variances, shrinkage & 1.01 & 1.49 & 1.09 & 0.27 \\
+Unequal variances, shrinkage & 1.03 & 1.35 & 1.03 & 0.26 \\
+Unequal variances, shrinkage as strong as in the release & 1.06 & 9.78 & 8.23 & 0.90 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize \emph{Notes:} Median ratio of the estimated standard error of $\gamma$ to the standard deviation of $\gamma$ over 200 runs; 1 is right. The standard error counts sampling error alone. It does not count that $\gamma$'s level hangs on $\sigma$ and on the prior (record of limitations, section 9).\end{minipage}
+\end{table}

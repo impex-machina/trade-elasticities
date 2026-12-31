@@ -5,9 +5,8 @@
 # reported robust fraction, with a sanity check that the recompute reproduces
 # the stored flag at the production defaults (K_POLE = 2.5, INFL_THRESH = 2.0).
 #
-# Standalone: needs only the Stage-2b output. master.R does NOT source this --
-# its loader globs analysis/^\d+_.*\.R and this file is intentionally unnumbered,
-# so it never runs as part of the figure path. Run it directly:
+# Standalone: needs only the Stage-2b output, and master.R does not run it. Run
+# it directly:
 #   Rscript analysis/sensitivity_sweep.R
 # It reads the Stage-2b table that scripts/download_outputs.R places under
 # data/derived/stage2b/, falling back to an ad-hoc copy in ~/Downloads.

@@ -21,7 +21,7 @@
 
 test_that("the card: v0.16.0 on top with its records' numbers, v0.15.0 pinned, only the top entry may lack its revision", {
   skip_if_not_installed("jsonlite")
-  card <- readLines(file.path(.r160_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
+  card <- card_lines(.r160_root())
   hi <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+ \\(", card); v16 <- hi[grepl("^> \\*\\*v0\\.16\\.0 \\(202[67]-[0-9-]+\\)\\.\\*\\*", card[hi])]; expect_length(v16, 1L)
   e <- paste(sub("^> ?", "", card[v16:(min(hi[hi > v16]) - 1L)]), collapse = " ")
   for (s in c("`--stage2-moment-window 3`", "one σ per product", "`sigma_gamma`", "`updated_product`", "5.3 / (n + 5.3)", "`_sigma_by_product.csv`", "`_sigma_track.csv`", "0.017 (0.0085 in Stage 2a) instead of 0.1 and 0.05",
@@ -50,7 +50,7 @@ test_that("the records are in the repo, and the table was made under the setting
 test_that("the manifest: one tag, and the two files of the products' sigma", {
   m <- .r160_man(); expect_length(unique(sub("^.*/resolve/([^/]+)/.*$", "\\1", m$hf_url)), 1L); expect_true(all(grepl("^[0-9a-f]{64}$", m$sha256)))
   for (f in c("sigma_track.csv", "sigma_by_product.csv")) { i <- grep(paste0("stage2b/.*_", f, "$"), m$local_path); expect_length(i, 1L); expect_false(grepl("^0+$", m$sha256[i])); expect_gt(m$size_bytes[i], 0) }
-  expect_match(.r160_rd("docs", "hf_dataset_card.md"), "| `stage2b/..._sigma_by_product.csv` | 1 |", fixed = TRUE)
+  expect_match(.r160_rd("docs", "hf_dataset_card.md"), "| `stage2b/..._sigma_by_product.csv` | Per product: ", fixed = TRUE)
 })
 
 test_that("queue and note record the run", {

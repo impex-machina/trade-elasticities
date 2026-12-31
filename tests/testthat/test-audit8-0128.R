@@ -73,7 +73,7 @@ test_that("README: the product-table section and the routing bullet", {
 })
 
 test_that("card: the v0.11.1 entry (placeholder before the upload, its revision after), the Step-2 disclosure", {
-  card <- readLines(file.path(.a28_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
+  card <- card_lines(.a28_root())
   starts <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+", card)
   v0111 <- grep("^> \\*\\*v0\\.11\\.1 ", card)
   expect_length(v0111, 1L)

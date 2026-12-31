@@ -37,7 +37,7 @@ test_that("round trip: write, read back, compare; a changed value is caught", {
 })
 
 test_that("card configs, the v0.11.2 entry and the README section", {
-  card <- readLines(file.path(.p37_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
+  card <- card_lines(.p37_root())
   y <- card[2:(which(card == "---")[2] - 1L)]
   i <- grep("^  - config_name:", y)
   expect_identical(sub("^  - config_name: ", "", y[i[1:4]]), c("product_summary", "stage2b_country", "stage1_country", "stage2a_regional"))

@@ -62,7 +62,8 @@ The release train (`scripts/make_data_files.R` places, splits and copies the tab
 folder of its own and compares them with the published ones; patch 0204): place the tables, re-run the gate locally, `compare_runs.R`, make the
 main table and the supply file out of the run's one table (`Rscript
 scripts/split_supply_side.R --in <the run's _fixed_sigma.rds>`; patch 0196), the product
-tables (`analysis/product_summary.R`), the Parquet copies, `analysis/master.R`, README build and CR-normalized lock check, pin the manifest to
+tables (`analysis/product_summary.R`), the Parquet copies, `analysis/master.R` (the summaries, and the exhibits of `paper/`),
+`analysis/optimal_tariff_at_prices.R --label vXYZ`, README build and CR-normalized lock check, pin the manifest to
 the release tag (`Rscript scripts/pin_manifest_revision.R --revision vX.Y.Z`; patch
 0116), `rehash_manifest.R`, suite, commit, tag **before** the upload,
 `hf_upload_release.py` (Gate 0 refuses a second upload for a released card entry),
@@ -71,4 +72,7 @@ on the uploaded commit -- the pinned manifest's URLs resolve only once it exists
 without a message, because the refs listing of an annotated tag reports the tag object,
 not the commit (patch 0118), checks that it resolves to that commit, and writes the
 revision into the card. Commit the card, push, and `--card` puts it on the hub.
+Since patch 0206 the card holds only the releases whose numbers are the current ones, two at
+least: move an older entry to the top of `docs/releases.md`, as it is. `paper/exhibits.R` names
+its records, so give it the new release's, and read `paper/README.md` against the new exhibits.
 Every PowerShell block wrapped in `& { … }` so a `throw` ends it.

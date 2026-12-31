@@ -1,0 +1,35 @@
+% Table 1: made by paper/exhibits.R from results/price_response_census_v0161.json, results/stage1_summary.json, results/stage2b_summary.json, results/elasticities_census_v0170.json. Do not edit.
+\begin{table}[htbp]
+\centering
+\caption{Sample and coverage}
+\label{tab:1}
+\footnotesize
+\begin{tabular}{p{11cm}r}
+\toprule
+ & Number \\
+\midrule
+\multicolumn{2}{l}{\emph{Trade data: CEPII BACI, HS 1992, release 202601}} \\
+Years & 1995--2024 \\
+Flows with a value and a quantity (importer $\times$ exporter $\times$ HS4 product $\times$ year) & 113,781,209 \\
+Importer $\times$ exporter $\times$ product combinations that ever trade & 11,849,476 \\
+Products (HS4 headings) & 1,240 \\
+Countries & 234 \\
+\multicolumn{2}{l}{\emph{First stage, by market (importer $\times$ product)}} \\
+Markets & 280,649 \\
+with a first estimate of $\sigma$ & 182,912 \\
+\multicolumn{2}{l}{\emph{Main table, by importer $\times$ exporter $\times$ product}} \\
+Combinations & 6,892,008 \\
+Markets & 232,246 \\
+Importers and exporters & 233 and 233 \\
+Share of its imports of the product that they cover, median market & 99.1\% \\
+the same, market at the 5th percentile & 55.5\% \\
+\multicolumn{2}{l}{\emph{Supply side, by Soderbery's method}} \\
+$\gamma$ estimated from the combination's own trade & 3,584,046 \\
+their share of trade & 98.9\% \\
+$\gamma$ set to the product's value, too few years & 3,271,758 \\
+$\gamma$ among the 0.5\% most extreme at either end, left out of all statistics & 36,204 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize \emph{Notes:} A flow counts if BACI records both its value and its quantity, because a unit value needs both. HS6 lines are added up to the 1,240 four-digit headings. The first stage and the main table use changes from one year to the next, so a combination needs trade in consecutive years.\end{minipage}
+\end{table}

@@ -61,7 +61,7 @@ test_that("the record is complete and placeholder-free", {
   txt <- paste(rec, collapse = "\n")
   expect_true(grepl("The Broda\u2013Weinstein row weights are not fn. 14 as printed", txt, fixed = TRUE))
   expect_true(grepl("Stated forthrightly:", txt, fixed = TRUE))
-  expect_true(grepl("docs/hf_dataset_card.md", txt, fixed = TRUE))
+  expect_true(grepl("docs/releases.md", txt, fixed = TRUE))
 })
 
 test_that("the README's Known limitations are the short form and point to the record", {

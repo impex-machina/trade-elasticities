@@ -250,7 +250,7 @@ test_that("README: the number words reach the cap, and the threshold census is t
 })
 
 test_that("card, queue, methodology note and the box setup record patch 0169", {
-  card <- readLines(file.path(.r169_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
+  card <- card_lines(.r169_root())
   hi <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+ \\(", card)
   v13 <- hi[grepl("^> \\*\\*v0\\.13\\.0 ", card[hi])]; expect_length(v13, 1L)
   entry <- paste(sub("^> ?", "", card[v13:(min(hi[hi > v13]) - 1L)]), collapse = " ")

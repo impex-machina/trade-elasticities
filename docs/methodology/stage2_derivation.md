@@ -14,8 +14,8 @@ Compute publication-grade standard errors for $\gamma_k$ and each $\gamma_j$ pro
 The objective at cell level is (ignoring shrinkage penalty for now; see §6):
 
 $$
-Q(\theta) = \underbrace{\sum_{j=1}^{J} w^{imp}_j \, r^{imp}_j(\theta)^2}_{\text{import side}}
-          + \underbrace{\sum_{m=1}^{N_{exp}} w^{exp}_m \, r^{exp}_m(\theta)^2}_{\text{export side}}
+Q(\theta) = \underbrace{\sum_{j=1}^{J} w^{imp}_j r^{imp}_j(\theta)^2}_{\text{import side}}
+          + \underbrace{\sum_{m=1}^{N_{exp}} w^{exp}_m r^{exp}_m(\theta)^2}_{\text{export side}}
 $$
 
 where $\theta = (\gamma_k, \gamma_1, \ldots, \gamma_J)$ has $K = J+1$ parameters. The optimizer returns $\hat\theta = \arg\min Q$.
@@ -24,17 +24,17 @@ For weighted nonlinear least squares, the heteroskedasticity-robust ("sandwich")
 
 $$
 \widehat{\text{Var}}(\hat\theta)
-  = A^{-1} \, B \, A^{-1}
+  = A^{-1} B A^{-1}
 $$
 
 where
 
 $$
-A = \sum_{i=1}^{n} w_i \, \nabla r_i \, \nabla r_i^\top
+A = \sum_{i=1}^{n} w_i \nabla r_i \nabla r_i^\top
 $$
 
 $$
-B = \sum_{i=1}^{n} w_i^2 \, r_i^2 \, \nabla r_i \, \nabla r_i^\top
+B = \sum_{i=1}^{n} w_i^2 r_i^2 \nabla r_i \nabla r_i^\top
 $$
 
 The sum runs over all $n = J + N_{exp}$ residuals (imports + exports), $r_i = r_i(\hat\theta)$ are the residuals at the optimum, and $\nabla r_i = \partial r_i / \partial \theta$ is the $K$-vector of partial derivatives at $\hat\theta$.
@@ -54,8 +54,8 @@ $$
 Once we have $\mathbf{J}$ and the residual vector $\mathbf{r}$, both $A$ and $B$ are simple weighted outer-product sums:
 
 $$
-A = \mathbf{J}^\top W \, \mathbf{J}, \quad
-B = \mathbf{J}^\top W^2 R^2 \, \mathbf{J}
+A = \mathbf{J}^\top W \mathbf{J}, \quad
+B = \mathbf{J}^\top W^2 R^2 \mathbf{J}
 $$
 
 where $W = \text{diag}(w_i)$ and $R = \text{diag}(r_i)$.
@@ -122,7 +122,7 @@ $$
 \frac{\partial \text{pred}^{imp}_j}{\partial \gamma_j}
 = \frac{X^{imp}_{j,0}}{(1+\gamma_j)^2 (\sigma-1)}
 + \frac{X^{imp}_{j,1}}{(1+\gamma_j)^2}
-+ \frac{(1+\gamma_k) \, X^{imp}_{j,3}}{\gamma_k (1+\gamma_j)^2 (\sigma-1)}
++ \frac{(1+\gamma_k) X^{imp}_{j,3}}{\gamma_k (1+\gamma_j)^2 (\sigma-1)}
 + \frac{(1+\gamma_k) X^{imp}_{j,4}}{\gamma_k (1+\gamma_j)^2}
 $$
 
@@ -140,8 +140,8 @@ So:
 
 $$
 \frac{\partial \text{pred}^{imp}_j}{\partial \gamma_k}
-= -\frac{\gamma_j \, X^{imp}_{j,3}}{\gamma_k^2 (1+\gamma_j) (\sigma-1)}
-- \frac{\gamma_j \, X^{imp}_{j,4}}{\gamma_k^2 (1+\gamma_j)}
+= -\frac{\gamma_j X^{imp}_{j,3}}{\gamma_k^2 (1+\gamma_j) (\sigma-1)}
+- \frac{\gamma_j X^{imp}_{j,4}}{\gamma_k^2 (1+\gamma_j)}
 $$
 
 ## Derivation: export-side residual gradient
@@ -219,11 +219,11 @@ Note $\partial \text{pred}^{exp}_m / \partial \gamma_k$ is zero unless $\gamma_I
 - **Sparse $\mathbf{J}$.** With $K = J+1$ parameters and $n = J + N_{exp}$ residuals, the dense Jacobian would be $n \times K$. Sparsity: each import row has 2 nonzeros, each export row has 1 nonzero. We can compute $A$ and $B$ directly via row-wise contribution without materializing $\mathbf{J}$ at all — this is the C++ implementation strategy.
 - **Edge case: $A$ singular.** If the Hessian-equivalent $A$ is singular, the cell is underidentified. Return `gamma_se = NA` for all parameters in that cell. Detected via `solve()` failure or via tiny minimum eigenvalue.
 - **Edge case: $B$ near zero.** Means all residuals are near zero or all weights are zero. SE → 0. Treat as NA for safety.
-- **Cost.** Per-cell: ~$(J + N_{exp}) \cdot K$ flops for Jacobian + $K^2$ for $A$ inversion. For a cell with $J = 30, N_{exp} = 200$: a few thousand flops per cell. Stage 2b runs ~290K cells. Total cost dominated by the existing optim() call; SE computation adds maybe 5–10% overhead.
+- **Cost.** Per-cell: about $(J + N_{exp}) \cdot K$ flops for Jacobian + $K^2$ for $A$ inversion. For a cell with $J = 30, N_{exp} = 200$: a few thousand flops per cell. Stage 2b runs ~290K cells. Total cost dominated by the existing optim() call; SE computation adds maybe 5–10% overhead.
 
 ## What's NOT yet handled
 
-- **Shrinkage penalty (handled since v0.7.4; this note predates it).** The shipped variance is the penalized sandwich $s^2 A^{-1} \mathbf{J}^\top W \mathbf{J} A^{-1}$ with $A = \mathbf{J}^\top W \mathbf{J} + \lambda\,\text{diag}(1/\gamma_i^2)$ -- the log-ridge's curvature in $\gamma$ units -- and $s^2 = \text{SSR}/\text{df}$, i.e. homoskedastic across moment rows rather than the White form $B$ derived above; since v0.8.0 the import-side constant is concentrated out of $\mathbf{J}^\top W \mathbf{J}$ with one degree of freedom. `compute_penalized_gn_se()` is the implementation and Pillar 3 (`validation/monte_carlo_se.R`) the calibration record. The sections above remain the Jacobian derivation the implementation uses.
+- **Shrinkage penalty (handled since v0.7.4; this note predates it).** The shipped variance is the penalized sandwich $s^2 A^{-1} \mathbf{J}^\top W \mathbf{J} A^{-1}$ with $A = \mathbf{J}^\top W \mathbf{J} + \lambda \text{diag}(1/\gamma_i^2)$ -- the log-ridge's curvature in $\gamma$ units -- and $s^2 = \text{SSR}/\text{df}$, i.e. homoskedastic across moment rows rather than the White form $B$ derived above; since v0.8.0 the import-side constant is concentrated out of $\mathbf{J}^\top W \mathbf{J}$ with one degree of freedom. `compute_penalized_gn_se()` is the implementation and Pillar 3 (`validation/monte_carlo_se.R`) the calibration record. The sections above remain the Jacobian derivation the implementation uses.
 - **Tier 3.** Tier 3 rows have prior-assigned $\gamma$ (not optimized). Their SE is the SE of the prior, not computable here. Set $\gamma_{se} = NA$ for Tier 3.
 
 ## Verification plan

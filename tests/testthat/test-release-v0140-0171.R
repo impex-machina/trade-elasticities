@@ -30,7 +30,7 @@
 # (patch 0174) v0.15.0 sits above v0.14.0 since that release: the v0.14.0 entry is found by its version and
 # must carry its data revision; the only-the-top-entry rule moved to the newest release's test
 test_that("the card: the v0.14.0 entry with the release numbers and its data revision, v0.13.0 pinned", {
-  card <- readLines(file.path(.r140_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
+  card <- card_lines(.r140_root())
   hi <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+ \\(", card)
   i0 <- grep("^> \\*\\*v0\\.14\\.0 \\(2026-12-(2[1-9]|3[01])\\)\\.\\*\\*", card)
   expect_length(i0, 1L)

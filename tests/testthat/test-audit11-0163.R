@@ -46,10 +46,8 @@ test_that("sigma_is_cell_specific: the update's labels are a cell's own sigma; t
   root <- .a63_root()
   rd <- function(f) paste(readLines(file.path(root, f), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   # the readers: none decides "own sigma" by the label "estimated" alone any more
-  p1 <- rd("analysis/01_pillar1_empirical_overview.R"); ps <- rd("analysis/product_summary.R"); hc <- rd("analysis/sigma_fallback_hierarchy_census.R")
+  ps <- rd("analysis/product_summary.R"); hc <- rd("analysis/sigma_fallback_hierarchy_census.R")
   code <- function(txt) paste(grep("^\\s*#", strsplit(txt, "\n", fixed = TRUE)[[1L]], invert = TRUE, value = TRUE), collapse = "\n")
-  expect_false(grepl("sigma_source %in% \"estimated\"", code(p1), fixed = TRUE))
-  expect_match(code(p1), "sigma_is_cell_specific(s2$sigma_source)", fixed = TRUE)
   expect_false(grepl("sigma_source[1L] == \"estimated\"", code(ps), fixed = TRUE))
   expect_match(code(ps), "sigma_is_cell_specific(sigma_source[1L])", fixed = TRUE)
   expect_false(grepl("pub[sigma_source != \"estimated\"", code(hc), fixed = TRUE))
@@ -212,7 +210,7 @@ test_that("the generated documents say what the table holds", {
   expect_false(grepl("Number of exporters in the estimating set for the cell", readme, fixed = TRUE))
   expect_match(readme, "The level also depends on the unit-value rule of the panel it is solved on, which drops changes with \\|Δ ln p\\| ≥ 2", fixed = TRUE)   # the trimmed-panel caveat (measured since patch 0166; since patch 0198 only in the `sigma` row)
   # the card carries the corrections, and the legacy filter section of the methodology note is no longer there
-  card <- paste(readLines(file.path(root, "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  card <- paste(card_lines(root), collapse = "\n")
   expect_match(card, "**Corrections (2026-11-09, patch 0163; no estimate changes).**", fixed = TRUE)
   expect_match(card, "It is populated on\nno row", fixed = TRUE)
   expect_match(card, "Addendum 2026-11-09 (patch 0163)", fixed = TRUE)

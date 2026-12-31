@@ -3,3 +3,6 @@
 # lookup, so hooks and .sh files must round-trip through git as LF.
 scripts/hooks/* text eol=lf
 *.sh text eol=lf
+# Figures are never text (patch 0206).
+*.png binary
+*.pdf binary

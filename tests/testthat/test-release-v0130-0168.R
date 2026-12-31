@@ -176,7 +176,7 @@ test_that("README phrases: no standard error for an updated sigma, and the thres
 # (patch 0171) v0.14.0 is the card's top entry since that release: v0.13.0's entry is found by its version
 # and must carry its data revision; the only-the-top-entry rule moved to test-release-v0140-0171.R
 test_that("the card: the v0.13.0 entry with the release numbers and its data revision, v0.12.1 pinned", {
-  card <- readLines(file.path(.r130_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
+  card <- card_lines(.r130_root())
   hi <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+ \\(", card)
   i0 <- grep("^> \\*\\*v0\\.13\\.0 \\(2026-11-(19|2[0-9])\\)\\.\\*\\*", card)
   expect_length(i0, 1L)

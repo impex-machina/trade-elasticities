@@ -19,7 +19,7 @@ test_that("README: the independent periods' level gap, from the census the READM
 })
 
 test_that("card: the v0.11.1 correction carries the independent result", {
-  card <- paste(readLines(file.path(.a31_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  card <- paste(card_lines(.a31_root()), collapse = "\n")
   expect_match(card, "product medians correlate at 0.64 for \u03b3\n> and 0.76 for `opt_tariff`", fixed = TRUE)
   expect_match(card, "by a median of 25.5% for \u03b3 (94.9% at the 90th percentile) and 16.0% for `opt_tariff`", fixed = TRUE)
   expect_false(grepl("is reported in the README's product-table section", card, fixed = TRUE))

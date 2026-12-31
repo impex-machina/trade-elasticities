@@ -1,0 +1,10 @@
+item,Products,Published σ
+Rank correlation of σ (95% interval) with,"",""
+the products' own σ from exporters' price changes,838,0.41 (0.35 to 0.47)
+"elasticities from tariffs, differences between countries (Fontagné et al. 2022)","1,190",0.08 (0.02 to 0.14)
+the share of a product's lines traded on exchanges or by reference price (Rauch 1999),"1,171",0.28 (0.22 to 0.33)
+Median σ by Rauch's classes,"",""
+Exchange-traded,94,4.11
+Reference price,364,3.68
+Mixed,28,3.54
+Differentiated,685,3.35

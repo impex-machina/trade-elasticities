@@ -28,8 +28,8 @@ From the repo root, with access to the bucket:
 
 ```
 aws s3 cp s3://trade-elast-baci-hs92-v202601-hs4/references/soderbery_2018.pdf docs/methodology/
-aws s3 cp s3://trade-elast-baci-hs92-v202601-hs4/references/grant_soderbery_2024_heteroskedastic_estimation.pdf inst/
+aws s3 cp s3://trade-elast-baci-hs92-v202601-hs4/references/grant_soderbery_2024_heteroskedastic_estimation.pdf docs/methodology/
 ```
 
-Git ignores PDFs in both folders. `tests/testthat/test-reference-papers-0184.R`
+Git ignores PDFs in this folder. `tests/testthat/test-reference-papers-0184.R`
 fails if one of the two papers is committed again.

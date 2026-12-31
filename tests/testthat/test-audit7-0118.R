@@ -101,7 +101,7 @@ test_that("stage2b_convergence_census.R counts cells whose non-converged rows we
 })
 
 test_that("the card keeps the v0.11.0 entry (under v0.11.1 since patch 0128) and carries the corrections note", {
-  card <- readLines(file.path(.a18_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
+  card <- card_lines(.a18_root())
   heads <- regmatches(card, regexpr("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+", card))   # hf_upload_release.py's Gate 0 pattern
   expect_true(all(c("> **v0.11.1", "> **v0.11.0") %in% heads))                  # (patch 0137) v0.11.2 now on top
   expect_lt(match("> **v0.11.1", heads), match("> **v0.11.0", heads))

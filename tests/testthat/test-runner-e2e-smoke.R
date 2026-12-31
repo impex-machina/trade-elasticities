@@ -14,8 +14,8 @@
 #      defaults (Stage 1, Stage 2a, a Stage-2b pass, the sigma update, the
 #      refreshes, the products' sigma);
 #   2. analysis/master.R on its outputs, in a scratch copy of the analysis
-#      layer (it writes results/*.json and figures relative to its working
-#      directory, so it must not run in the repo);
+#      layer (it writes results/*.json and the paper's tables relative to its
+#      working directory, so it must not run in the repo);
 #   3. scripts/build_readme.R on the JSONs that run wrote.
 #
 # Assertions are structural (schema, labels, files, exit codes), not numeric,
@@ -141,6 +141,11 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
   expect_true(any(is.finite(pub$gamma_v_resid)))
   expect_true(all(pub[tier == 3L, convergence] == -1L))
 
+  # (patch 0206) docs/own_data.md, section 4: a run's table beside the prices of its own raw cache. Three products settle nothing, so only that it runs and what it writes
+  ck <- .e2e_run(c("analysis/check_elasticities.R", "--elasticities", shQuote(f$s2b), "--raw", shQuote(paste0(pre, "_country_hs4_raw_cache.rds")), "--out", shQuote(file.path(td, "check")), "--min-other-flows", "5"), wd = root)
+  expect_equal(ck$status, 0L, info = paste(utils::tail(ck$out, 20), collapse = "\n")); cj <- jsonlite::fromJSON(file.path(td, "check", "check.json")); expect_identical(cj$meta$goods, 3L); expect_true(is.character(cj$supply$says) && !is.null(cj$sigma$says))
+  expect_match(readLines(file.path(td, "check", "check.md"), encoding = "UTF-8")[1L], "Do prices and sales bear out these elasticities?", fixed = TRUE)
+
   # --- 2. the analysis layer on those outputs ---------------------------------
   work <- file.path(td, "repo"); dir.create(work)
   for (d in c("analysis", "R", "results")) {
@@ -154,7 +159,8 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
             file.path(work, "docs", "methodology"))
   dir.create(file.path(work, "data"))
   file.copy(file.path(root, "data", "manifest.csv"), file.path(work, "data"))            # build_readme.R counts it
-  unlink(file.path(work, "analysis", "figures"), recursive = TRUE)
+  dir.create(file.path(work, "paper")); file.copy(file.path(root, "paper", "exhibits.R"), file.path(work, "paper"))                         # patch 0206: master.R makes the exhibits
+  dir.create(file.path(work, "docs", "results")); file.copy(file.path(root, "docs", "results", "release_preview_v0160.csv"), file.path(work, "docs", "results"))
   dv <- file.path(work, "data", "derived")
   for (s in c("stage1", "stage2a", "stage2b", "validation")) dir.create(file.path(dv, s), recursive = TRUE)
   file.copy(f$s1, file.path(dv, "stage1")); file.copy(f$s2a, file.path(dv, "stage2a"))
@@ -219,15 +225,11 @@ test_that("runner -> analysis layer -> README build run end to end on synthetic 
 
   ma <- .e2e_run(file.path("analysis", "master.R"), wd = work)
   expect_equal(ma$status, 0L, info = paste(utils::tail(ma$out, 40), collapse = "\n"))
-  # (patch 0163) pillar 1's headline line does not call a cell's updated sigma "the fallback"
-  mlog <- paste(ma$out, collapse = "\n")
-  expect_match(mlog, "published sigma median (Stage-2b rows, the README's headline)", fixed = TRUE)
-  expect_false(grepl("the fallback sigma [0-9.]+ is on", mlog))
-  lvl_share <- mean(!(ug$sigma_is_cell_specific(pub$sigma_source) | pub$sigma_source == "updated_product"))
-  if (lvl_share > 0) expect_match(mlog, sprintf("%.1f%% of rows carry the level / fallback sigma", 100 * lvl_share), fixed = TRUE)
   s1j  <- jsonlite::fromJSON(file.path(work, "results", "stage1_summary.json"))
   s2bj <- jsonlite::fromJSON(file.path(work, "results", "stage2b_summary.json"))
   expect_equal(s1j$n_cells, nrow(readRDS(f$s1)))
+  # (patch 0206) the paper's tables are made from the summaries this run wrote
+  tb1 <- readLines(file.path(work, "paper", "exhibits", "table1.csv"), warn = FALSE, encoding = "UTF-8"); expect_true(any(tb1 %in% paste0("Markets,", c("", "\""), format(s1j$n_cells, big.mark = ","), c("", "\"")))); expect_true(file.exists(file.path(work, "paper", "exhibits.md")))
   expect_equal(s2bj$n_cells, nrow(pub))
   # patch 0121: the fallback count is the sigma_source count, not the value spike
   expect_equal(s2bj$sigma_provenance$n_fallback, sum(startsWith(pub$sigma_source, "fallback_")))   # patch 0155: an updated_* row is not a fallback

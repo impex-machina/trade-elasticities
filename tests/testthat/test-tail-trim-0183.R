@@ -52,7 +52,7 @@ test_that("the README's two sentences come from the record", {
 })
 
 test_that("the card's configurations are all Parquet, and the CSV files are still listed", {
-  card <- readLines(file.path(.tt_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"); y <- card[2:(which(card == "---")[2] - 1L)]
+  card <- card_lines(.tt_root()); y <- card[2:(which(card == "---")[2] - 1L)]
   f <- grep("^    data_files:", y, value = TRUE); expect_length(f, sum(grepl("^  - config_name:", y))); expect_true(all(grepl('\\.parquet"$', f)))
   for (k in c("bootstrap_se_cells", "bootstrap_se_summary", "liml_validation_tier1a", "liml_validation_tier1b", "se_calibration_mc_summary", "se_calibration_mc_per_param")) expect_true(any(grepl(sprintf("| `validation/%s.csv` |", k), card, fixed = TRUE)), info = k)
 })

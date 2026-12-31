@@ -48,7 +48,7 @@ test_that("the 0125 readings are recorded and the card carries the hub check", {
   expect_match(doc, "raw cache, 113.8 million rows, 1995\u20132024): closed, both rules stay.**", fixed = TRUE)
   rm_src <- paste(readLines(file.path(.a26_root(), "R", "region_map.R"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   expect_match(rm_src, "0.0060% of trade value as importers", fixed = TRUE)
-  card <- paste(readLines(file.path(.a26_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  card <- paste(card_lines(.a26_root()), collapse = "\n")
   expect_match(card, "patches 0122\u20130", fixed = TRUE)   # 0126; 0128 extended the range
   expect_match(card, "(`docs/results/gate_hub_v0110.md`)", fixed = TRUE)
 })

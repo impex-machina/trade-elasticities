@@ -16,7 +16,7 @@
 # boundary-routed baseline cell -- would have counted as a failed replicate.
 # The 2026-07-10 run predates boundary routing and was unaffected.
 #
-# Branch tagging (the follow-up named in validation_section_draft.md S4):
+# Branch tagging:
 # each replicate records the route estimate_cell_liml() took
 # (`final_source`: hliml / step2_weighted / hliml_boundary), so a cell's
 # bootstrap dispersion decomposes into within-branch dispersion (replicates

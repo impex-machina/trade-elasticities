@@ -71,7 +71,7 @@ test_that("README rows and note; the card's v0.11.3 entry", {
   z <- jsonlite::fromJSON(file.path(.o39_root(), "results", "stage2b_summary.json"))$tariff_cells                 # patch 0182: the two medians of the shipped table
   if (!is.null(z)) expect_match(readme, sprintf("Over cells its median is %.3f, against %.3f for `opt_tariff`", z$median_total, z$median), fixed = TRUE)
   expect_match(readme, "`opt_tariff_total_median`", fixed = TRUE)
-  card <- paste(readLines(file.path(.o39_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  card <- paste(card_lines(.o39_root()), collapse = "\n")
   expect_match(card, "> **v0.11.3 (2026-10-25).**", fixed = TRUE)
   expect_match(card, "Data revision: `(<fill>|[0-9a-f]{40})`. \\*\\*v0.11.2 remains available pinned at revision")
 })

@@ -127,3 +127,12 @@ generated_templates_text <- function(root = dirname(locate_source_dir())) {
           readLines(file.path(root, "docs", "known_limitations_record.template.md"), warn = FALSE, encoding = "UTF-8")),
         collapse = "\n")
 }
+
+#' (patch 0206) The dataset card and, after it, docs/releases.md, as lines. Until that
+#' patch the earlier releases, notes and corrections stood on the card itself; the tests
+#' that hold their sentences to the records read both. What belongs on the card alone:
+#' test-paper-0206.R.
+card_lines <- function(root = dirname(locate_source_dir())) {
+  c(readLines(file.path(root, "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"),
+    readLines(file.path(root, "docs", "releases.md"), warn = FALSE, encoding = "UTF-8"))
+}

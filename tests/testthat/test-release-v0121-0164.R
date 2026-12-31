@@ -172,7 +172,7 @@ test_that("stage2_reliability.R: the JSON follows the record", {
 # (patch 0168) v0.13.0 is the card's top entry since that release: v0.12.1's entry is found by its
 # version and must carry its data revision; the only-the-top-entry rule moved to test-release-v0130-0168.R
 test_that("the card: the v0.12.1 entry, its data revision, v0.12.0 pinned", {
-  card <- readLines(file.path(.r121_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
+  card <- card_lines(.r121_root())
   hi <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+ \\(", card)
   i0 <- grep("^> \\*\\*v0\\.12\\.1 \\(2026-11-(09|1[0-2])\\)\\.\\*\\*", card)
   expect_length(i0, 1L)

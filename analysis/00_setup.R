@@ -1,59 +1,21 @@
 #' analysis/00_setup.R
 #'
-#' Shared setup for the analysis layer. Sourced into the GLOBAL environment
-#' by master.R before any pillar script runs, so the objects and helpers it
-#' defines are visible to 01_*.R through 07_*.R.
+#' The summaries of the published files. Reads the tables of Stages 1 and 2b and
+#' the validation files from data/derived, and writes what README, record of
+#' limitations and the paper's tables take from them to results/*_summary.json.
+#' Run by analysis/master.R, in the global environment.
 #'
-#' Responsibilities:
-#'   - load the published Stage 1 / Stage 2 outputs from data/derived/
-#'   - load the published validation CSVs (pillars 2/3/4)
-#'   - define a shared ggplot2 theme and the figure/table writers
-#'
-#' Depends on: R/dependencies.R (sourced by master.R), R/load_outputs.R
-#'
-#' NB: assumes data/derived/ is already populated (master.R calls
-#' verify_manifest_complete() before sourcing this). Run
-#' scripts/download_outputs.R first if needed.
-
-library(ggplot2)
+#' Depends on: R/dependencies.R, R/load_outputs.R, R/utils_general.R (sourced by
+#' master.R), R/country_table.R. data/derived has to be there:
+#' scripts/download_outputs.R.
 
 # --- shared paths ----------------------------------------------------------
 DERIVED      <- "data/derived"
 DERIVED_S1   <- file.path(DERIVED, "stage1")
-DERIVED_S2A  <- file.path(DERIVED, "stage2a")
 DERIVED_S2B  <- file.path(DERIVED, "stage2b")
 DERIVED_VAL  <- file.path(DERIVED, "validation")
 
-# OUTPUT_DIR is set by master.R; fall back if 00_setup.R is sourced directly.
-if (!exists("OUTPUT_DIR")) OUTPUT_DIR <- "analysis/figures"
-
-# --- shared theme ----------------------------------------------------------
-theme_paper <- function(base_size = 11) {
-  theme_minimal(base_size = base_size) +
-    theme(
-      panel.grid.minor = element_blank(),
-      plot.title       = element_text(face = "bold"),
-      legend.position  = "bottom"
-    )
-}
-theme_set(theme_paper())
-
-# --- figure / table writers ------------------------------------------------
-# Every pillar script writes figures and tables through these so paths and
-# formats stay consistent and master's run log can find them.
-save_figure <- function(plot, name, width = 6.5, height = 4.5) {
-  path <- file.path(OUTPUT_DIR, paste0(name, ".pdf"))
-  ggplot2::ggsave(path, plot, width = width, height = height)
-  invisible(path)
-}
-save_table <- function(x, name) {
-  path <- file.path(OUTPUT_DIR, "tables", paste0(name, ".csv"))
-  data.table::fwrite(x, path)
-  invisible(path)
-}
-
 # --- load published outputs ------------------------------------------------
-# Pillar 1 (empirical core). Loaded once; pillar-1 scripts read these objects.
 stage1 <- readRDS(file.path(
   DERIVED_S1, "baci_hs92_v202601_elast_country_hs4_feenstra_sigma.rds"))
 # (patch 0196) since v0.17.0 the country table is published in two files, the main table and its supply side; here they are one again
@@ -62,7 +24,7 @@ stage2b <- read_country_table(file.path(
   DERIVED_S2B, "baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds"))
 
 # (patch 0093) a table produced under --stage2-trim-action flag carries its
-# trimmed rows with trim_reason set; every pillar reads the published rows
+# trimmed rows with trim_reason set; the summaries read the published rows
 # (trim_reason NA), as the pipeline's own statistics do. The flagged rows
 # are kept aside in stage2b_flagged for a diagnostic that wants them.
 stage2b_flagged <- if ("trim_reason" %in% names(stage2b)) stage2b[!is.na(trim_reason)] else stage2b[0L]
@@ -71,12 +33,14 @@ if ("trim_reason" %in% names(stage2b)) stage2b <- stage2b[is.na(trim_reason)]
 message("00_setup.R: loaded stage1 (", nrow(stage1), " rows) and ",
         "stage2b (", nrow(stage2b), " published rows; ", nrow(stage2b_flagged), " flagged trimmed rows kept aside)")
 
-# --- emit summaries for README build artifact ------------------------------
-# Architecture: README.md is a generated build artifact. Numbers flow through
-# results/*.json (this script) -> build_readme.R (TODO) -> README.md, with a
-# CI diff-check between the regeneration and the committed README as the
-# lock that prevents prose drifting from data. Full design doc will live at
-# docs/methodology/build_readme.md once build_readme.R lands.
+# --- the summaries ----------------------------------------------------------
+# Numbers go from here to results/*.json and from there, through
+# scripts/build_readme.R, into README.md and the record of limitations, and
+# through paper/exhibits.R into the tables. The test suite makes the generated
+# files again and compares.
+#
+# pillar2_summary and pillar3_summary have their names from an early plan of the
+# paper: the first stage, and the standard errors, where the truth is known.
 #
 # Conventions enforced here:
 #   - numbers stored at FULL PRECISION (digits = NA); formatting at render
@@ -102,7 +66,7 @@ emit_json <- function(obj, name) {
 stage1_summary <- list(
   # (patch 0109) the Stage-1 sigma cap the table was estimated under (the
   # value on its sigma_capped cells; 10 through v0.8.3, 50 since v0.9.0), so
-  # the README can compare Pillar 2's capture cap with the shipped one.
+  # the README can compare the simulations' cap (pillar2) with the shipped one.
   sigma_cap    = if ("sigma_capped" %in% names(stage1) && any(stage1$sigma_capped %in% TRUE))
                    round(max(stage1$sigma[stage1$sigma_capped %in% TRUE], na.rm = TRUE)) else NA_real_,
   n_cells      = nrow(stage1),
@@ -586,7 +550,7 @@ rm(stage2b_dt)
 stage2b_summary$n_importers_asymmetry_vs_stage1 <-
   stage1_summary$n_importers - stage2b_summary$n_importers
 
-# --- Pillar 2: synthetic recovery (validate_liml.R Tier 1) ----------------
+# --- pillar2: the first stage where the truth is known (validate_liml.R) ----
 # Reads two committed CSVs in docs/methodology/. Field names mirror CSV
 # column names exactly so the chain "validate_liml.R -> CSV -> JSON ->
 # template" has no rename steps. Full tables are emitted for CI-locking;
@@ -640,7 +604,7 @@ pillar2_summary <- list(
 )
 rm(tier1a, tier1b)
 
-# --- Pillar 3: SE calibration (monte_carlo_se.R) --------------------------
+# --- pillar3: standard errors where the truth is known (monte_carlo_se.R) ---
 # Reads the summary CSV (5 regimes x 4 formulas since patch 0076). The
 # production formula is pen_sandwich since v0.7.4 (pen_gn, penalized
 # Gauss-Newton, through v0.7.3; see the pen_sandwich block below); the

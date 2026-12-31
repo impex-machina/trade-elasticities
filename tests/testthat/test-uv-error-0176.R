@@ -134,7 +134,7 @@ test_that("moment_window_census.R --by-trim: unit_value_error()'s numbers at its
 test_that("the card's correction of 2026-12-23: the level of v0.15.0's sigma is more likely too low than too high, with the record's numbers", {
   skip_if_not_installed("jsonlite"); k <- jsonlite::fromJSON(file.path(.ue_root(), "results/known_truth_product_ranking.json"), simplifyVector = FALSE); z <- Filter(function(x) identical(x$error, "baci"), k$scores)
   bias <- function(a) vapply(Filter(function(x) identical(x$arm, a), z), function(x) (x$sigma_median - 1) / (x$sigma_true - 1) - 1, 1); s <- bias("shipped"); expect_true(all(s < 0))
-  card <- gsub("\\s+", " ", paste(readLines(file.path(.ue_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8"), collapse = "\n"))
+  card <- gsub("\\s+", " ", paste(card_lines(.ue_root()), collapse = "\n"))
   expect_match(card, "**Corrections (2026-12-23, patches 0175\u20130176; no estimate changes).**", fixed = TRUE); expect_match(card, "Read the (published \u03c3|\u03c3 of v0[.]15[.]0 and earlier releases) as more likely too low than too high[.]")
   expect_match(card, sprintf("%.0f\u2013%.0f%% too low at the median", 100 * min(abs(s)), 100 * max(abs(s))), fixed = TRUE)
 })

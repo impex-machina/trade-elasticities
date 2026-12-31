@@ -4,8 +4,8 @@
 
 The export-side moment equation as **printed** in Soderbery (2018, JIE 114,
 Eq. 11) carries the wrong sign on two of its nine coefficients — the terms on
-$\Delta\ln s^J_{Vjgt}\,\Delta\ln p^J_{Vjgt}$ (x5) and
-$\Delta\ln s^J_{ijgt}\,\Delta\ln p^J_{Vjgt}$ (x6). The proof is internal to
+$\Delta\ln s^J_{Vjgt} \Delta\ln p^J_{Vjgt}$ (x5) and
+$\Delta\ln s^J_{ijgt} \Delta\ln p^J_{Vjgt}$ (x6). The proof is internal to
 the published paper: Eq. (11) is stated to follow from "multiplying our error
 terms from Eqs. (8) and (9) together," and carrying out exactly that
 multiplication with the paper's own printed Eqs. (8)–(9) reproduces the
@@ -26,16 +26,16 @@ and $\Delta^v z \equiv \Delta z_i - \Delta z_V$ (focal destination $i$ minus
 reference destination $V$):
 
 **Supply (Eq. 8):**
-$\Delta^v \ln p = g_I \,\Delta\ln s_i - g_V\, \Delta\ln s_V + q$
+$\Delta^v \ln p = g_I \Delta\ln s_i - g_V \Delta\ln s_V + q$
 
 **Demand (Eq. 9):**
-$\Delta^v \ln s = (1-\sigma)\,\Delta\ln p_i - (1-\sigma_V)\,\Delta\ln p_V + \varepsilon$
+$\Delta^v \ln s = (1-\sigma) \Delta\ln p_i - (1-\sigma_V) \Delta\ln p_V + \varepsilon$
 
 So the residuals are
 $q = \Delta p_i - \Delta p_V - g_I \Delta s_i + g_V \Delta s_V$ and
 $\varepsilon = \Delta s_i - \Delta s_V + (\sigma-1)\Delta p_i - (\sigma_V-1)\Delta p_V$
 (dropping "ln" for brevity). Expanding $q\varepsilon$, collecting the nine
-monomials, pulling $(\sigma-1)\,Y$ with $Y=(\Delta p_i - \Delta p_V)^2$ out of
+monomials, pulling $(\sigma-1) Y$ with $Y=(\Delta p_i - \Delta p_V)^2$ out of
 the price terms, and imposing $E[q\varepsilon]=0$ gives
 $Y = \sum_m c_m x_m + q\varepsilon/(\sigma-1)$ with:
 
@@ -103,7 +103,7 @@ closing the moment identity: $Y - \sum_m c_m x_m$ is exactly proportional
 to the residual product. But the proportionality constant consistent with
 the printed coefficients is
 
-$$u \;=\; -\,\frac{\gamma_j}{(1+\gamma_j)(\sigma-1)}\, q\,\tilde\varepsilon,$$
+$$u = - \frac{\gamma_j}{(1+\gamma_j)(\sigma-1)} q \tilde\varepsilon,$$
 
 with $q,\tilde\varepsilon$ as printed in Eqs. (5)–(6), whereas the paper
 prints the **positive** sign; the residual difference between the two
@@ -111,7 +111,7 @@ conventions is exactly $2u$. This is estimation-irrelevant — only
 $E[u]=0$ enters the moment condition, and both signs are mean-zero — so
 unlike the x5/x6 flips above it changes no estimate and no code. Note the
 contrast: the analogous check on Eq. (11) closes with its printed error
-term ($+q\varepsilon/(\sigma-1)$) as-is.
+term, $+q\varepsilon/(\sigma-1)$, as-is.
 
 Verified 2026-07-26 against the typeset PDF
 (`soderbery_2018.pdf`, see [`reference_papers.md`](reference_papers.md),

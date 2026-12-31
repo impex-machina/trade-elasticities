@@ -1,0 +1,10 @@
+panel,what,sigma,lo,hi,published
+Thirds of the products by published σ,the highest third,1.72916652,1.13762704,2.32070599,4.34899263
+Thirds of the products by published σ,the middle third,1.22947967,0.67209427,1.78686507,3.462744
+Thirds of the products by published σ,the lowest third,1.0258253,0.41307768,1.63857292,2.99397201
+Groups of products,Agriculture and food (HS 01–24),1.51247632,0.97046395,2.05448869,4.13620912
+Groups of products,Minerals and fuels (25–27),1.16129555,0.44257289,1.88001822,3.9042167
+Groups of products,Chemicals and plastics (28–40),1.37041335,0.7269011,2.0139256,3.47313033
+Groups of products,"Leather, wood, paper, textiles, footwear (41–67)",1.58934777,0.99147284,2.1872227,3.5979615
+Groups of products,"Stone, glass, metals (68–83)",1.50136044,0.78822064,2.21450024,3.57810069
+Groups of products,"Machinery, vehicles, instruments, other (84–97)",1.05931801,0.46057775,1.65805827,3.49481418

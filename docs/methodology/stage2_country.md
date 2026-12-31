@@ -1,10 +1,11 @@
 # Stage 2 — Country gamma with fixed σ and shrinkage
 
-> **How to read this file.** It is the methodology of Stage 2 together with the record of how
-> it got there: the sections follow the patches, so a later one can revise an earlier one. The
-> settings in force are in "The defaults since v0.16.0", the columns and the numbers of the
-> published tables in the repository's README, and how to make each measurement again in
-> [`../replication.md`](../replication.md). A record named here that is not in `docs/results`
+> **How to read this file.** It is a notebook, not a description. What the pipeline does today,
+> from start to end and with every setting, is in [`estimator.md`](estimator.md). This file says
+> how each choice in Stage 2 was made: the sections follow the patches, so a later one can revise
+> an earlier one, and the first ones describe settings that are no longer in force. The columns and
+> the numbers of the published tables are in the repository's README, and how to make each
+> measurement again in [`../replication.md`](../replication.md). A record named here that is not in `docs/results`
 > is in the tag `v0.17.0` (`git show v0.17.0:docs/results/NAME.md`); so are the sections that
 > described the run of May 2026, which nobody could make again (taken out in patch 0204).
 
@@ -1071,7 +1072,7 @@ $s^J_{ij} = x_{ij}/V_j$ enters Eq. (11) separately for destination $i$ and
 for the reference destination $v$, with coefficients built from $\gamma_I$
 and $\gamma_V$. With measured $V_j(1 - m_{jt})$, where $m_{jt}$ is the value
 share of j's exports lacking a quantity, the mismeasurement contributes a
-term proportional to $(\gamma_I - \gamma_V)\,\Delta\ln(1 - m_{jt})$: it
+term proportional to $(\gamma_I - \gamma_V) \Delta\ln(1 - m_{jt})$: it
 cancels only where $\gamma_I = \gamma_V$, i.e. it sits in exactly the
 variation that identifies exporter-specific γ. Expected small on average
 (value-only flows are a small share of value, only the *change* in the
@@ -1151,9 +1152,9 @@ exporter total enters nothing.
 ### The export moment on values: `--stage2-export-moment {share|value}` (patch 0110, design fixed before the numbers)
 
 **The issue.** Soderbery's Eq. (8) writes the export supply curve with prices
-on export shares, $D^v\ln p_{ij} = \rho_I\,\Delta\ln s^J_{ij} - \rho_V\,\Delta\ln s^J_{vj} + \delta$.
+on export shares, $D^v\ln p_{ij} = \rho_I \Delta\ln s^J_{ij} - \rho_V \Delta\ln s^J_{vj} + \delta$.
 His own Eq. (7) gives $\ln p_{ij} = \eta_{ij}/(1+\gamma_{ij}) + \rho_{ij}\ln s^J_{ij} + \rho_{ij}\ln V_j$,
-so the reference-differenced curve carries $(\rho_I - \rho_V)\,\Delta\ln V_j$, with
+so the reference-differenced curve carries $(\rho_I - \rho_V) \Delta\ln V_j$, with
 $V_j$ the exporter's total sales. Eq. (8) leaves that term in the error, where
 it is correlated with the Eq. (9) demand residual through $V_j$ whenever
 $\gamma_I \neq \gamma_V$ -- the variation the model exists to estimate. The
@@ -1162,7 +1163,7 @@ importer total cancels. Patch 0107's denominator finding was the
 measurement-error face of the same term. Tests A-E of the structural-DGP
 harness draw data from Eqs. (8)-(9) themselves and could not see it.
 
-**The fix, default-off.** With $R = p\,x$ the supply curve is exact on log
+**The fix, default-off.** With $R = p x$ the supply curve is exact on log
 values, $\ln p = \eta/(1+\gamma) + \rho\ln R$, so Eq. (8) holds with
 $\Delta\ln R$ in place of $\Delta\ln s^J$; Eq. (9) is a difference across
 destinations and is unchanged. The nine-term Eq. (11), its coefficients, the
@@ -1371,7 +1372,7 @@ alone (p99 0.64): the full run adds the handoff change -- which moved 757 of
   lost over-allocation.
 
 **The Eq. (8) correction, for the paper and for the note to Soderbery.** The
-printed Eq. (8) (prices on export shares) omits $(\rho_I - \rho_V)\,\Delta\ln V_j$,
+printed Eq. (8) (prices on export shares) omits $(\rho_I - \rho_V) \Delta\ln V_j$,
 which inverting his Eq. (7) leaves. His footnote 8 (p. 48) defers how the
 equations are built and the errors defined to an online Appendix A, which is in
 neither copy of the article at hand; his §3.3 (p. 52) describes the export-side

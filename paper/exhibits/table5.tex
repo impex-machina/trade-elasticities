@@ -1,0 +1,23 @@
+% Table 5: made by paper/exhibits.R from results/sigma_product_census_0180.json, results/product_window_census.json, results/product_summary_census.json, results/stage2_reliability_v0160_cfg.json, results/sigma_window_census_v0110.json. Do not edit.
+\begin{table}[htbp]
+\centering
+\caption{What comes back when the estimation is repeated on other years}
+\label{tab:5}
+\footnotesize
+\begin{tabular}{p{6cm}rr}
+\toprule
+Rank correlation between two estimates & \shortstack[r]{1995--2009 and\\2010--2024} & \shortstack[r]{Odd and even\\years} \\
+\midrule
+\multicolumn{3}{l}{\emph{Differences between products}} \\
+$\sigma$, the product's median market & 0.93 (0.82 to 0.97) & -- \\
+$\gamma$, the product's median combination & 0.60 (0.26 to 0.78) & 1.00 (0.98 to 1.00) \\
+Optimal tariff, the product's median market & 0.50 (0.08 to 0.77) & 0.95 (0.85 to 0.98) \\
+\multicolumn{3}{l}{\emph{Differences between the importers of a product}} \\
+$\sigma$ of the single market, first stage & 0.05 & -- \\
+\multicolumn{3}{l}{\emph{Differences between the exporters in a market}} \\
+$\gamma$, less the market's mean & 0.04 & 0.19 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize \emph{Notes:} 25 products drawn at random, each period estimated on its own from the first stage on; 95\% intervals with the products resampled. Odd and even years share the first two stages, and their moments reach into neighboring years, so the last column is an upper bound. Adding an importer's own $\sigma$ to its product's lowers the error of predicting the other period by 0.003 ($-$0.006 to 0.010) in ln($\sigma$ $-$ 1); giving every product its own in place of one number for all lowers it by 0.133 (0.077 to 0.199). So $\sigma$ is published by product.\end{minipage}
+\end{table}

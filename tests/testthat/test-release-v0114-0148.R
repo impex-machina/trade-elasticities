@@ -77,7 +77,7 @@ test_that("the summary text says the within-cell spread is lambda-dependent", {
 })
 
 test_that("the card carries the v0.11.4 entry, with the compare run's numbers and v0.11.3 pinned", {
-  card <- readLines(file.path(.rv_root(), "docs", "hf_dataset_card.md"), warn = FALSE, encoding = "UTF-8")
+  card <- card_lines(.rv_root())
   heads <- grep("^> \\*\\*v[0-9]+\\.[0-9]+\\.[0-9]+ \\(", card, value = TRUE)
   expect_true(any(grepl("^> \\*\\*v0\\.11\\.4 \\(2026-10-2[67]\\)\\.\\*\\*", heads)))   # (patch 0158) no longer the top entry: v0.12.0 sits above it
   i0 <- grep("^> \\*\\*v0\\.11\\.4 ", card); i1 <- grep("^> \\*\\*v0\\.11\\.3 ", card)

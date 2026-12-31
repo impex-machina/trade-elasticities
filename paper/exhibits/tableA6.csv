@@ -1,0 +1,6 @@
+Simulated data,Published formula,Without the shrinkage,White's sandwich,Weight of the prior
+"Equal variances, no shrinkage",0.99,0.99,0.71,0.00
+"Unequal variances, no shrinkage",0.98,0.98,0.66,0.00
+"Equal variances, shrinkage",1.01,1.49,1.09,0.27
+"Unequal variances, shrinkage",1.03,1.35,1.03,0.26
+"Unequal variances, shrinkage as strong as in the release",1.06,9.78,8.23,0.90

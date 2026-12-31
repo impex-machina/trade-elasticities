@@ -23,19 +23,11 @@
 #' detectCores(), makeCluster(), parLapply(), mclapply() etc. UNqualified,
 #' so it must be attached here (library below), not merely installed.
 #'
-#' ggplot2 is attached here because the analysis layer (analysis/00_setup.R
-#' and the numbered pillar scripts) builds figures with unqualified ggplot()
-#' calls and theme functions.
+#' ggplot2 draws the paper's figures (paper/exhibits.R, namespace-qualified) and
+#' is not attached here (patch 0206).
 #'
 #' Other base/recommended packages used via :: (stats, utils, methods, tools)
 #' are attached by default or namespace-qualified, and are NOT declared here.
-#'
-#' NOTE (D89): this is a living artifact, not a write-once N+6 output. Packages
-#' introduced after N+6 — openssl (N+9, Section 3), ggplot2 (N+11, Section 4
-#' analysis layer) — are appended here and verified against the renv snapshot
-#' at N+11 before the lockfile is locked. The N+10 validation/ migration was
-#' re-inventoried at N+11 (D91): no new attached deps beyond ggplot2; the
-#' optional arrow fast-path in validate_liml.R was removed rather than locked.
 #'
 #' Depends on: none
 suppressPackageStartupMessages({
@@ -43,5 +35,4 @@ suppressPackageStartupMessages({
   library(parallel)
   library(Rcpp)
   library(optparse)
-  library(ggplot2)
 })

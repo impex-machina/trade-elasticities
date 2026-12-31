@@ -8,7 +8,8 @@ a run, and the record of what was measured on the way to each release since v0.1
 
 What the main table says rests on sigma and on trade shares since the supply side left
 it with v0.17.0 ((i) of the record). One question about sigma is left, number 2 of the
-record. Whoever takes it up fixes its rule here before looking at any numbers.
+record, and one for a paper, number 3. Whoever takes one up fixes its rule here before
+looking at any numbers.
 
 2. **Whether sigma solved once per product orders them better still** ((l), step 2). The
    published order is borne out by what trade shows. But on synthetic panels that move as
@@ -16,6 +17,14 @@ record. Whoever takes it up fixes its rule here before looking at any numbers.
    true one at 0.90 to 0.96, and the released one at 0.29 to 0.48. Where the pipeline's own
    assumptions hold it is the other way round, 0.58 against 0.73. The measure that has to
    say which it is on BACI is not sharp enough yet.
+
+3. **Whether the estimates that Soderbery (2018) published agree with prices.** What is said
+   here of supply is said of this pipeline's estimates on BACI. His own were made from other
+   data and other years, and anyone can download them. `analysis/check_elasticities.R` sets
+   any table of elasticities beside BACI's prices and sales, and the rule is the one it has.
+   Supply, over three years: TOO STEEP if the 95% interval of the measured price response
+   lies below what the table implies, TOO FLAT if it lies more than 0.08 above, otherwise IN
+   LINE. Sigma: as in (j).
 
 Answered with patch 0205: *the level of sigma beyond three years* ((e), step 15), in (n).
 Over three years BACI reads the published level TOO HIGH ((j)): the average product's sigma is
@@ -232,6 +241,8 @@ the rule was fixed. No rule, record or text rests on them.
 **Patch 0204 (2026-12-30), no estimate changes:** everything that the README mentions and everything that is an output can be made again (the author's rule of the same day). `docs/replication.md` has the script, the command, the inputs and the time for every record and data file, and `tests/testthat/test-replication-0204.R` keeps it complete. New for that: `scripts/make_data_files.R` (from a run to the published files), `scripts/subsample_runs.R` (the runs on 2% of the products, until then started by hand), `scripts/compare_record.R`, `scripts/check_raw_cache.R` and `scripts/download_outputs.R --release` (an earlier release's files, in a folder of their own); and BACI is read one year at a time, so that the raw cache, from which most measurements start, can be made on an ordinary PC. Out of the current version, and still in the tag `v0.17.0`, are the records of earlier releases and of closed trials that nothing rests on, copies by date, the run sheets of v0.3.0 to v0.7.0, and the texts on the run of May 2026. Numbers from quick queries on public extracts gave way to those of the records on all of BACI. It takes the place of a patch 0203 (the files by year as part of the dataset), which was never run.
 
 **Patch 0205 (2026-12-30), no estimate changes:** (n). README, card and record give the level of sigma that changes in tariffs show. A table of the products at that level did not pass its test. On the same day the raw cache was set beside BACI's 30 yearly files on the author's PC (`scripts/check_raw_cache.R`): all 113,781,209 rows are the same. A script no longer waits for renv to compare the installed packages with the lock file, which took 12 to 15 seconds three times per commit.
+
+**Patch 0206 (2026-12-30), no estimate changes:** the repository as the source of a paper. New: `docs/methodology/estimator.md`, the estimation from start to end with every equation and setting; `paper/`, tables and figures made from the records, what each supports, and what a journal asks for; `docs/own_data.md`, the method on other data; `analysis/check_elasticities.R`, which sets any table of elasticities beside prices (open question 3); and `analysis/optimal_tariff_at_prices.R`, the optimal tariffs at the supply that prices show, market by market. The dataset card keeps the releases whose numbers are the current ones; the others, with all notes and corrections, are in `docs/releases.md`. Out of the current version, and still in the tag `v0.17.0`: the figure scripts `analysis/01_…` to `06_…`, which drew the numbers of earlier releases, the draft of a validation section (v0.3 to v0.7), the history of the refactoring and two early verification scripts.
 
 The flag in all of Stage 2 and the weaker ridge are the defaults since patch 0182 (step 12). Since patch 0176 the README and the dataset card say what this error does to sigma's level and to the products (step 4's published arm; step 3), and the card withdraws its sentence that a trim in Stage 1 would remove identifying price variance (`docs/methodology/sample_rule_decision.md`, addendum).
 

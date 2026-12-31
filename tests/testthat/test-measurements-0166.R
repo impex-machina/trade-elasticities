@@ -76,7 +76,7 @@ test_that("prepare_raw_data: the universe is taken before the year window", {
 test_that("README, record and card state the 2026-11-11 measurements, and cite records that are in the repo", {
   root <- .m66_root()
   rd <- function(...) paste(readLines(file.path(root, ...), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  readme <- rd("README.md"); rec <- rd("docs", "known_limitations_record.md"); card <- rd("docs", "hf_dataset_card.md")
+  readme <- rd("README.md"); rec <- rd("docs", "known_limitations_record.md"); card <- paste(card_lines(root), collapse = "\n")
   # (patch 0182) the shrinkage gain and the threshold curve under the annual moments left the README with v0.16.0; the
   # record keeps the curve beside the new one
   expect_true(grepl("the 2% subsample: 2.29 / 2.50 / 2.75 / 3.21", rec, fixed = TRUE)); expect_false(grepl("has not been measured", readme, fixed = TRUE))
