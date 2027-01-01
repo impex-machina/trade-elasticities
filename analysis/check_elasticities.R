@@ -38,7 +38,7 @@
 #   Rscript analysis/check_elasticities.R --elasticities FILE (--raw FILE | --data DIR [--keep-raw FILE])
 #       --out DIR [--label TEXT] [--columns ...] [--countries FILE|table1] [--only supply|sigma]
 #       [--min-other-flows 200] [--chunk 3000000]
-# On all of BACI at HS4: supply 40 minutes, sigma 17. Writes DIR/check.md, what it
+# On all of BACI at HS4: half an hour for both. Writes DIR/check.md, what it
 # says, and DIR/check.json, all numbers.
 #
 # --min-other-flows: sigma is read from exporters that sell at least so many flows

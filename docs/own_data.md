@@ -112,7 +112,7 @@ to within 0.02, or up to 0.08 too high where one curve serves all of an exporter
 where σ is low or middling; where it is high it comes out too high
 ([`results/known_truth_sigma_level.md`](results/known_truth_sigma_level.md)). It needs many products
 and exporters: on a few dozen products the intervals are too wide to tell anything about σ. Over all of
-BACI it takes 40 minutes for supply and 17 for σ, on a PC.
+BACI it takes half an hour for both, on a PC.
 
 ## 5. An example that runs in two minutes
 

@@ -19,7 +19,7 @@
 #                             solved after three passes of Stage 2b instead of one (the
 #                             setting of patch 0180, when the question was read)
 #
-# Usage (repo root; the published files in data/derived; a few hours with 10 cores, about
+# Usage (repo root; the published files in data/derived; 1 1/2 hours with 10 cores, about
 # 10 GB of disk):
 #   Rscript scripts/subsample_runs.R --data ../BACI_HS92_V202601 --out ../te_2pct [--ncores N]
 #       [--only full,odd] [--read-only] [--stage1 FILE] [--product-sample 0.02] [--published data/derived]

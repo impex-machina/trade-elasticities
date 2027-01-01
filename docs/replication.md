@@ -88,7 +88,7 @@ Rscript scripts/check_products.R --data ../BACI_HS92_V202601 --out ../te_product
 ```
 
 It estimates 25 products from BACI's yearly files, both stages, and sets them beside the published
-tables, in about 1½ hours. The few numbers that are taken over all products come from the published
+tables, in about 40 minutes with 10 cores. The few numbers that are taken over all products come from the published
 files. Another `--product-seed` gives other products.
 
 | Data file | How it is made |
@@ -194,9 +194,9 @@ missing in their folder and read what is there. Times are for one core.
 
 | Record | Command | Time |
 |---|---|---|
-| `price_response_census_v0161` | `Rscript analysis/price_response_census.R --raw RAW` | 40 minutes |
+| `price_response_census_v0161` | `Rscript analysis/price_response_census.R --raw RAW` | 20 minutes |
 | `exporter_supply_census_v0161` | `Rscript analysis/exporter_supply_census.R --raw RAW` | 15 minutes |
-| `sigma_exporter_prices_census_v0170` | `Rscript analysis/sigma_exporter_prices_census.R --raw RAW` | 17 minutes |
+| `sigma_exporter_prices_census_v0170` | `Rscript analysis/sigma_exporter_prices_census.R --raw RAW` | 10 minutes |
 | `sigma_line_census_v0170` | `Rscript analysis/sigma_line_census.R --data ../BACI_HS92_V202601` | 7 minutes |
 | `demand_by_year` | `Rscript scripts/demand_by_year.R --raw RAW --out ../te_by_year` | 5 minutes |
 | `moment_window_census` | `Rscript analysis/moment_window_census.R --data ../BACI_HS92_V202601 --raw-cache RAW --table ../te_v0.15.0/data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds`, with v0.15.0's files as in 3.1 | 52 minutes |
@@ -205,15 +205,15 @@ missing in their folder and read what is there. Times are for one core.
 | `tariff_weight_census` | `Rscript analysis/tariff_weight_census.R --raw-cache RAW --stage2b ../te_v0.11.2/data/derived/stage2b/baci_hs92_v202601_elast_country_hs4_fixed_sigma.rds`, with v0.11.2's files as in 3.1 | 8 minutes |
 | `sigma_uv_trim_sensitivity_cap50_t3`, `sigma_uv_trim_sensitivity_cap50_t2`, `sigma_uv_trim_sensitivity_cap50_t15` | `Rscript analysis/sigma_uv_trim_sensitivity.R --cache RAW --thresholds 3,2,1.5 --sigma-cap 50 --out-prefix results/sigma_uv_trim_sensitivity_cap50 --md-prefix docs/results/sigma_uv_trim_sensitivity_cap50`; Stage 1 again on 3% of the cells | 1 hour |
 
-The first three also read the published files; they state the release they were set
-beside, v0.16.1 for two of them, whose γ are those of v0.17.0's supply file.
+The first three also read the published files, and state the release that they were set
+beside. Where that is v0.16.1, the γ are those of v0.17.0's supply file.
 
 ### 3.4 From runs on 2% of the products
 
 Whether something comes back in other years can only be seen by estimating it twice. That
 is done on 25 of the 1,240 products, drawn with a fixed seed: once on all years, once
 each on odd and on even years, and on 1995–2009 and 2010–2024. One command makes the
-runs, a few hours with 10 cores, reads them and compares with the committed records:
+runs, in 1½ hours with 10 cores, reads them and compares with the committed records:
 
 ```
 Rscript scripts/subsample_runs.R --data ../BACI_HS92_V202601 --out ../te_2pct --ncores 10
@@ -292,8 +292,11 @@ Rscript scripts/second_run.R --data ../BACI_HS92_V202601 --out ../te_second --nc
 This starts from BACI's yearly files and the published files. It makes again the records from BACI that
 README, card, codebook and the paper's exhibits quote, and the estimates of 25 products (section 2), and
 says of each how far it is from the committed one. The last two files are those of 3.5; without them
-`sigma_order_census` is left out. What was measured under earlier settings (3.6) is not among them, nor
-what only the record of limitations mentions. It takes 8 to 10 hours and can be stopped and started.
+`sigma_order_census` is left out. It takes 3¼ hours with 10 cores and can be stopped and started.
+
+Not among them are what was measured under earlier settings (3.6), what only the record of limitations
+mentions, and two records that need the tables of earlier releases: `country_table_split`, and
+`sigma_cepii_check`, whose correlation is in `sigma_order_census` as well.
 
 <!-- second run, entry: written by scripts/second_run.R -->
 

@@ -6,7 +6,7 @@ following Soderbery (2018) with the Grant & Soderbery (2024) HLIML
 estimator for Stage 1.
 
 **Status:** Pre-publication. Every number on this page and every data file can be made again:
-[`docs/replication.md`](docs/replication.md) says how.
+[`docs/replication.md`](docs/replication.md) says how.{{second_run_text(r$second_run)}}
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey.svg)](#license)
@@ -125,12 +125,12 @@ the papers whose method it is (Soderbery 2018, Grant and Soderbery 2024; see
 If you use the code, a measurement, a table or a figure, please cite this repository as well
 ([`CITATION.cff`](CITATION.cff)):
 
-> impex-machina (2026). *trade-elasticities*, {{code_release}} [Computer software].
+> impex-machina ({{code_year}}). *trade-elasticities*, {{code_release}} [Computer software].
 > GitHub. https://github.com/impex-machina/trade-elasticities
 
 Data and code are numbered apart. {{release_tag}} is the current release of the estimates;
-{{code_release}} is that of the code and documents, with the replication guide, the codebook and the
-tables and figures made from those estimates.
+{{code_release}} is that of the code and documents, with the replication guide, the codebook, the
+measurements, and the tables and figures made from those estimates.
 
 ## What you can do with this repo
 
@@ -140,7 +140,7 @@ tables and figures made from those estimates.
 | Know what the estimation does | [`docs/methodology/estimator.md`](docs/methodology/estimator.md): every step, equation and setting | — |
 | Write or check a paper on it | [`paper/README.md`](paper/README.md): what the evidence supports, tables, figures, bibliography; `Rscript paper/exhibits.R` makes them | seconds |
 | Make a number of this page or a data file again | [`docs/replication.md`](docs/replication.md): the script, the command, what it needs | seconds to hours |
-| Make the published estimates of some products again on a PC | `Rscript scripts/check_products.R --data <dir> --out <dir>`: 25 products, from BACI's yearly files, set beside the published ones | 1½ hours |
+| Make the published estimates of some products again on a PC | `Rscript scripts/check_products.R --data <dir> --out <dir>`: 25 products, from BACI's yearly files, set beside the published ones | 40 minutes with 10 cores |
 | Estimate elasticities from other trade data | [`docs/own_data.md`](docs/own_data.md) | minutes to hours |
 | Check elasticities from anywhere against prices | [`analysis/check_elasticities.R`](analysis/check_elasticities.R) ([`docs/own_data.md`](docs/own_data.md), section 4) | up to an hour |
 | Run the full estimation again | Download BACI from CEPII, then `Rscript scripts/run_estimation.R --data <dir>` | r7a.16xlarge, 1 to 1½ hours |

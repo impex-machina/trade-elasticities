@@ -271,12 +271,26 @@ manifest_release_tag <- function(hf_url) {
 release_tag <- manifest_release_tag(MANIFEST$hf_url)
 # --- end release tag (patch 0141) --------------------------------------------
 # (patch 0210) Code, documents, tables and figures have releases of their own between those of the
-# data. CITATION.cff names the current one.
+# data. CITATION.cff names the current one, and its day, whose year README's citation has (patch 0214).
 code_release <- local({
   v <- sub("^version: ", "", grep("^version: ", readLines("CITATION.cff", warn = FALSE), value = TRUE))
   if (length(v) != 1L || !grepl("^v[0-9]+[.][0-9]+[.][0-9]+$", v)) stop("CITATION.cff names no code release (version: vX.Y.Z)", call. = FALSE)
   v
 })
+code_year <- local({
+  d <- sub("^date-released: ", "", grep("^date-released: ", readLines("CITATION.cff", warn = FALSE), value = TRUE))
+  if (length(d) != 1L || !grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", d)) stop("CITATION.cff does not say when the code was released (date-released: YYYY-MM-DD)", call. = FALSE)
+  substr(d, 1L, 4L)
+})
+# (patch 0214) README's sentence on the measurements made a second time (scripts/second_run.R); nothing before there is a record of it.
+second_run_text <- function(z) {
+  if (is.null(z)) return("")
+  rec <- req(z, "records"); same <- sum(vapply(rec, function(x) isTRUE(x$made) && identical(as.integer(x$moved), 0L), NA)); left <- length(rec) - same; pub <- identical(as.character(req(z$products, "says")), "AS PUBLISHED")
+  why <- left > 0L && all(vapply(Filter(function(x) !isTRUE(x$made) || x$moved > 0L, rec), function(x) !is.null(x$note), NA))
+  sprintf(" That has been done for the estimates of %d products and for %d records from BACI behind this page, the documents and the paper's tables. %s; the [list](docs/results/second_run.md) %s.", length(req(z$products, "products")), length(rec),
+          if (pub && left == 0L) "All of it came out as before" else sprintf("The estimates came out %s and %d of the records as before", if (pub) "as published" else "not all as published", same),
+          if (left == 0L) "has the details" else sprintf("says what moved in the other%s%s", if (left > 1L) "s" else "", if (why) ", and why" else ""))
+}
 
 # --- patch 0116 phrases (fresh-eyes audit #7) ---------------------------------
 # A1: the provenance bullet. Through patch 0115 it read "the rest fall to the
@@ -980,7 +994,7 @@ gamma_level_record <- function(s2b, shrink, ktu) {
           z$g, z$s, z$rise, z$at[1], z$at[2], z$at[3], format_num(req(shrink$data$q1$shrink_wt, "p50")), kt)
 }
 # (patch 0193) the level of gamma against what prices show: the newest analysis/price_response_census.R, `fresh` if it was made on the shipped table.
-# It takes 40 minutes and the raw data, so a release that changes gamma may come before it: the text then names the table it was made on.
+# It takes 20 to 40 minutes and the raw data, so a release that changes gamma may come before it: the text then names the table it was made on.
 pick_price_response <- function(res = r) {
   p <- pick_latest("price_response_census", res); if (is.null(p)) return(NULL)
   p$vintage <- release_of_suffix(sub("^price_response_census_", "", p$key)); sha <- p$data$meta[["stage2b_sha256"]]
@@ -1423,6 +1437,8 @@ render_env$fallback_clause <- fallback_clause          # patch 0080
 render_env$manifest_n_files <- manifest_n_files
 render_env$release_tag <- release_tag                  # patch 0141: the manifest's hub tag
 render_env$code_release <- code_release                # patch 0210: CITATION.cff's
+render_env$code_year <- code_year                      # patch 0214
+render_env$second_run_text <- second_run_text          # patch 0214
 # (patch 0109) census picks for the template: the shipped table's census if
 # one exists, else the newest with its vintage stated (stale_note()).
 render_env$SHRINK   <- pick_census("stage2_shrinkage_census")

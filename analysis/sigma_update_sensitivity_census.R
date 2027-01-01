@@ -141,11 +141,12 @@ trim_grid_reading <- function(tg, ref = "2") {
   list(reference = ref, curve = curve, between_1.5_and_3 = p13, reading = reading)
 }
 
-#' rows of the final table by trim reason
+#' rows of the final table by trim reason; of two with as many rows the low end comes first, whatever the table's order.
+#' A published table has its reasons in the supply file, and read_country_table() puts the two together (patch 0214).
 trim_reason_counts <- function(tab) {
   tab <- as.data.table(tab)
   if (!"trim_reason" %in% names(tab)) return(data.table(trim_reason = "published", rows = nrow(tab)))
-  tab[, .(rows = .N), by = .(trim_reason = fifelse(is.na(trim_reason), "published", trim_reason))][order(-rows)]
+  tab[, .(rows = .N), by = .(trim_reason = fifelse(is.na(trim_reason), "published", trim_reason))][order(-rows, match(trim_reason, c("published", "sigma_lo", "sigma_hi", "gamma_lo", "gamma_hi")))]
 }
 
 if (sys.nframe() == 0L) {
@@ -159,7 +160,8 @@ if (sys.nframe() == 0L) {
   r1 <- if (!is.null(f_prof)) profile_method_reading(fread(f_prof, colClasses = list(character = c("importer", "good")))) else NULL
   r2 <- if (!is.null(f_ref)) refresh_reading(fread(f_ref)) else NULL
   r3 <- if (!is.null(f_tg)) trim_grid_reading(fread(f_tg, colClasses = list(character = c("importer", "good", "threshold")))) else NULL
-  r4 <- if (!is.null(f_tab)) trim_reason_counts(readRDS(f_tab)) else NULL
+  source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])), "..", "R", "country_table.R"))   # patch 0214
+  r4 <- if (!is.null(f_tab)) trim_reason_counts(read_country_table(f_tab)) else NULL
   rev <- tryCatch(system2("git", c("rev-parse", "--short", "HEAD"), stdout = TRUE, stderr = FALSE)[1], error = function(e) NA_character_)
   meta <- list(run = run, git_rev = rev, timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"))
   dir.create(dirname(js), recursive = TRUE, showWarnings = FALSE); dir.create(dirname(md), recursive = TRUE, showWarnings = FALSE)

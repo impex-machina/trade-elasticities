@@ -147,8 +147,8 @@ If you use the code, a measurement, a table or a figure, please cite this reposi
 > GitHub. https://github.com/impex-machina/trade-elasticities
 
 Data and code are numbered apart. v0.17.0 is the current release of the estimates;
-v0.17.1 is that of the code and documents, with the replication guide, the codebook and the
-tables and figures made from those estimates.
+v0.17.1 is that of the code and documents, with the replication guide, the codebook, the
+measurements, and the tables and figures made from those estimates.
 
 ## What you can do with this repo
 
@@ -158,7 +158,7 @@ tables and figures made from those estimates.
 | Know what the estimation does | [`docs/methodology/estimator.md`](docs/methodology/estimator.md): every step, equation and setting | — |
 | Write or check a paper on it | [`paper/README.md`](paper/README.md): what the evidence supports, tables, figures, bibliography; `Rscript paper/exhibits.R` makes them | seconds |
 | Make a number of this page or a data file again | [`docs/replication.md`](docs/replication.md): the script, the command, what it needs | seconds to hours |
-| Make the published estimates of some products again on a PC | `Rscript scripts/check_products.R --data <dir> --out <dir>`: 25 products, from BACI's yearly files, set beside the published ones | 1½ hours |
+| Make the published estimates of some products again on a PC | `Rscript scripts/check_products.R --data <dir> --out <dir>`: 25 products, from BACI's yearly files, set beside the published ones | 40 minutes with 10 cores |
 | Estimate elasticities from other trade data | [`docs/own_data.md`](docs/own_data.md) | minutes to hours |
 | Check elasticities from anywhere against prices | [`analysis/check_elasticities.R`](analysis/check_elasticities.R) ([`docs/own_data.md`](docs/own_data.md), section 4) | up to an hour |
 | Run the full estimation again | Download BACI from CEPII, then `Rscript scripts/run_estimation.R --data <dir>` | r7a.16xlarge, 1 to 1½ hours |

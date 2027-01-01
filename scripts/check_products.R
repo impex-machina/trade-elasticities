@@ -26,7 +26,7 @@
 #   Rscript scripts/check_products.R --data ../BACI_HS92_V202601 --out ../te_products [--ncores N]
 #       [--product-sample 0.02] [--product-seed 20260926] [--raw RAW] [--published data/derived]
 #       [--json OUT/products_again.json] [--md OUT/products_again.md] [--read-only]
-# On 2% of the products about 1 1/2 hours with 10 cores and 10 GB of memory. Another seed
+# On 2% of the products about 40 minutes with 10 cores and 10 GB of memory. Another seed
 # gives other products. --raw takes a raw cache of all products (docs/replication.md,
 # section 1) instead of reading the yearly files again. A finished run is not made again,
 # one that was cut short starts afresh.
