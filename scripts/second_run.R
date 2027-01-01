@@ -140,10 +140,10 @@ if (sys.nframe() == 0L) {
     if (!ok) { failed <- c(failed, s$id); next }
     m <- as.numeric(difftime(Sys.time(), t0, units = "mins")); write_json(list(id = s$id, what = s$what, date = format(Sys.Date()), minutes = m), done(s$id), auto_unbox = TRUE, digits = 4); say(sprintf("%s: done in %.0f minutes", s$id, m))
   }
-  cmr <- new.env(); sys.source("scripts/compare_record.R", envir = cmr); committed <- function(r) cmr$cmr_parse(sub("\r$", "", enc2utf8(git("show", paste0("HEAD:results/", r, ".json")))))
+  cmr <- new.env(); sys.source("scripts/compare_record.R", envir = cmr); committed <- function(r) cmr$cmr_parse(cmr$cmr_git("HEAD", paste0("results/", r, ".json")))
   is_done <- vapply(ids, function(i) file.exists(done(i)), TRUE); ready <- steps[ids != "products" & is_done]; prod <- if (is_done[["products"]]) parse(sr_made(steps$products, "products_again", out))
   o <- list(meta = list(git_rev = git("rev-parse", "--short", "HEAD")[1L], timestamp = format(Sys.time(), tz = "UTC", usetz = TRUE), r = sprintf("R %s.%s on %s", R.version$major, R.version$minor, Sys.info()[["sysname"]]), release = if (is.null(prod)) NA else prod$meta$release), steps = lapply(ids[is_done], function(i) parse(done(i))), products = prod,
-            records = unlist(lapply(unname(ready), function(s) lapply(s$records, function(r) sr_compare(r, committed(r), parse(sr_made(s, r, out)), s$tol, cmr$cmr_moved))), recursive = FALSE))
+            records = unlist(lapply(unname(ready), function(s) lapply(s$records, function(r) tryCatch(sr_compare(r, committed(r), parse(sr_made(s, r, out)), s$tol, cmr$cmr_moved), error = function(e) stop(r, " could not be compared: ", conditionMessage(e), call. = FALSE)))), recursive = FALSE))
   cat("\n"); if (!is.null(prod)) cat("published rows: ", sr_products_words(prod), "\n", sep = ""); for (r in o$records) cat(r$record, ": ", gsub("→", "->", gsub("`", "", sr_words(r))), "\n", sep = "")
   if (length(failed)) { cat("\nnot done: ", paste(failed, collapse = ", "), "\n", sep = ""); quit(save = "no", status = 1L) }
   if (!all(is_done)) { cat("\nleft: ", paste(ids[!is_done], collapse = ", "), "\n", sep = ""); quit(save = "no", status = 3L) }

@@ -44,6 +44,13 @@ cmr_moved <- function(a, b, tol = 0.001) {
 #' A record as nested lists. @param text its lines. @param csv a table instead of JSON: one list per column.
 cmr_parse <- function(text, csv = FALSE) if (csv) lapply(utils::read.csv(text = text, stringsAsFactors = FALSE, check.names = FALSE), as.list) else jsonlite::fromJSON(paste(text, collapse = "\n"), simplifyVector = FALSE)
 
+#' A file as Git has it, as lines. It goes through a file: on Windows R cuts the lines that it reads from a program at 8,095
+#' bytes, and a record can be one long line (patch 0213). @param ref a revision. @param file its path in the repository.
+cmr_git <- function(ref, file) {
+  to <- tempfile(); on.exit(unlink(to)); s <- suppressWarnings(system2("git", c("show", shQuote(paste0(ref, ":", gsub("\\\\", "/", file)))), stdout = to, stderr = FALSE))
+  if (!identical(as.integer(s), 0L)) stop("Git has no ", file, " at ", ref, call. = FALSE); sub("\r$", "", readLines(to, warn = FALSE, encoding = "UTF-8"))
+}
+
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE); opt <- c("--ref", "--tolerance", "--with"); i <- match(opt, args); val <- function(k, default) if (is.na(i[k])) default else args[i[k] + 1L]
   files <- args[setdiff(seq_along(args), c(i, i + 1L))]; if (!length(files)) stop("usage: Rscript scripts/compare_record.R results/NAME.json [more files] [--ref HEAD] [--tolerance 0.001] [--with OTHER]", call. = FALSE)
@@ -51,9 +58,7 @@ if (sys.nframe() == 0L) {
   read <- function(f) cmr_parse(readLines(f, warn = FALSE, encoding = "UTF-8"), grepl("[.]csv$", f))
   for (f in files) {
     if (!file.exists(f)) stop("no file ", f, call. = FALSE)
-    a <- if (!is.na(other)) read(other) else {
-      t <- suppressWarnings(system2("git", c("show", shQuote(paste0(val(1L, "HEAD"), ":", gsub("\\\\", "/", f)))), stdout = TRUE, stderr = FALSE)); if (!is.null(attr(t, "status"))) stop("Git has no ", f, " at ", val(1L, "HEAD"), call. = FALSE)
-      cmr_parse(sub("\r$", "", enc2utf8(t)), grepl("[.]csv$", f)) }
+    a <- if (!is.na(other)) read(other) else cmr_parse(cmr_git(val(1L, "HEAD"), f), grepl("[.]csv$", f))
     r <- cmr_moved(a, read(f), tol); n <- attr(r, "values"); moved <- moved || nrow(r) > 0L
     cat(sprintf("%s: %s\n", f, if (!nrow(r)) sprintf("all %d values agree (within %g)", n, tol) else sprintf("%d of %d values moved by more than %g", nrow(r), n, tol)))
     for (k in seq_len(min(nrow(r), 20L))) cat(sprintf("  %s: %s -> %s\n", r$at[k], r$old[k], r$new[k])); if (nrow(r) > 20L) cat(sprintf("  and %d more\n", nrow(r) - 20L))
