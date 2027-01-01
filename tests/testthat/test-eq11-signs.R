@@ -3,9 +3,9 @@
 #
 # Regression lock for the Eq. (11) sign correction (G1, v0.4.1).
 #
-# Soderbery (2018) Eq. (11) as PRINTED carries flipped signs on the x5
-# (Dls_V * Dlp_V) and x6 (Dls_i * Dlp_V) coefficients relative to the
-# product of the paper's own Eq. (8) and Eq. (9) residuals; see
+# In Soderbery (2018), Eq. (11), the x5 (Dls_V * Dlp_V) and x6
+# (Dls_i * Dlp_V) coefficients have the opposite sign to those that the
+# product of the Eq. (8) and Eq. (9) residuals gives; see
 # docs/methodology/eq11_sign_correction.md. Three locks here:
 #
 #   1. The export-side moment identity holds at truth under the CORRECTED

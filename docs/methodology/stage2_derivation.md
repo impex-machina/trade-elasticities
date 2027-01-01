@@ -168,13 +168,12 @@ The export prediction is (from `het_obj_fixed_sigma_rcpp.cpp` lines 103-112):
 ```
 
 **Sign note (patch 0090, 2026-10-10 fresh-eyes review).** The $X_4$ and $X_5$
-coefficients above carry the G1 correction of v0.4.1 (`s56 = -1` in both
-`.cpp` files): the printed Eq. (11) has them negated, and an independent
-re-derivation from the product of the Eq. (8) and Eq. (9) residuals gives the
-signs shown here. Through v0.9.0 this document listed the printed signs while
-the code (objective, gradient, Jacobian and `tests/testthat/test-eq11-signs.R`)
-already used the corrected ones; the derivative of $X_5$ below is the
-corrected coefficient's.
+coefficients above have the signs that the product of the Eq. (8) and Eq. (9)
+residuals gives, derived twice independently; the printed Eq. (11) has the
+opposite ones ([`eq11_sign_correction.md`](eq11_sign_correction.md)). The code
+has used them since v0.4.1 (`s56 = -1` in both `.cpp` files). Through v0.9.0
+this document still listed the printed signs; the derivative of $X_5$ below
+goes with the coefficient shown.
 
 Where $\gamma_I$ is the parameter at index `exp_jmap[m]` in $\theta$. Differentiate with respect to $\gamma_I$:
 

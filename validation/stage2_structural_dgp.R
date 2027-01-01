@@ -41,14 +41,14 @@
 # G2 (v0.4.1): export-side coverage. The v0.4.0 harness passed empty export
 # matrices, leaving Eq. (11) unvalidated -- the same gap class that let the
 # Eq. (10) term-4 bug live for three releases. The audit that closed it also
-# established that the x5/x6 coefficients as PRINTED in Soderbery (2018)
-# Eq. (11) are sign-flipped relative to the product of the paper's own
-# Eq. (8) and Eq. (9) residuals (see
-# docs/methodology/eq11_sign_correction.md). Two tests are added:
+# found that the product of the Eq. (8) and Eq. (9) residuals of Soderbery
+# (2018) gives the x5/x6 coefficients of Eq. (11) with the opposite sign to
+# the printed ones (see docs/methodology/eq11_sign_correction.md). Two tests
+# are added:
 #   D. Export-side moment identity at truth (corrected signs), written
-#      directly from Eqs. (8)-(9); the negative control is the PRINTED
-#      equation itself (paper_exact_eq11 = TRUE), which must miss by a
-#      clear margin -- so any regression toward the printed signs fails CI.
+#      directly from Eqs. (8)-(9); the negative control is the printed
+#      equation (paper_exact_eq11 = TRUE), which has to come out differently
+#      by a clear margin, so that the code cannot change back unnoticed.
 #   E. Joint per-exporter gamma recovery from import + export rows
 #      together, mirroring a Tier-1 cell.
 #

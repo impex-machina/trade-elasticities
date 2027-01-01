@@ -93,18 +93,17 @@ het_obj <- function(d, imp_Y, imp_X, exp_Y, exp_X,
     inv_1pgI <- 1 / (1 + gam_I)
     inv_1pgV <- 1 / (1 + gam_V)
 
-    # G1 FIX (v0.4.1): the x5/x6 coefficients as PRINTED in Soderbery (2018)
-    # Eq. (11) carry the wrong sign. Expanding the product of the paper's own
-    # printed error terms (Eq. 8 supply residual x Eq. 9 demand residual) and
-    # solving for (D^v lp)^2 reproduces the printed Eq. (11) exactly --
-    # including its stated error term u = q*eps/(sigma-1) -- on seven of nine
-    # coefficients, but yields x5 and x6 NEGATED. Verified symbolically
-    # (sympy) and by exact-equilibrium simulation; the corrected signs
-    # satisfy the population moment identity to Monte Carlo error while the
-    # printed signs miss by ~7-8% of the outcome scale. See
-    # docs/methodology/eq11_sign_correction.md. s56 = -1 applies the
-    # correction; paper_exact_eq11 = TRUE reproduces the printed (v0.4.0)
-    # behaviour for comparison runs.
+    # G1 FIX (v0.4.1): x5 and x6 have the signs that the product of the paper's
+    # error terms gives (Eq. 8 supply residual x Eq. 9 demand residual, solved
+    # for (D^v lp)^2). The printed Eq. (11) of Soderbery (2018) has the opposite
+    # ones; its seven other coefficients and its error term
+    # u = q*eps/(sigma-1) come out as printed. Verified symbolically (sympy) and
+    # by exact-equilibrium simulation: with the derived signs the population
+    # moment identity holds to Monte Carlo error, with the printed ones it is
+    # off by ~7-8% of the outcome scale. See
+    # docs/methodology/eq11_sign_correction.md. s56 = -1 gives the derived
+    # signs; paper_exact_eq11 = TRUE gives the printed ones (v0.4.0) for
+    # comparison runs.
     s56 <- if (isTRUE(paper_exact_eq11)) 1 else -1
 
     pred_exp <- (gam_I * inv_1pgI / sm1)                                     * exp_X[, 1] +

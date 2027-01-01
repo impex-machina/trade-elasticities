@@ -566,7 +566,7 @@ dgp_harness_line <- function(dgp) {
   verdict  <- if (isTRUE(req(dgp, "overall_pass"))) "All tests passed" else "**Some tests FAILED**"
   meta     <- req(dgp, "meta")
   coverage <- if (!is.null(dgp$test_D))
-    "the import and the export side, Eqs. (10) and (11), the latter with [the signs corrected](docs/methodology/eq11_sign_correction.md)"
+    "the import and the export side, Eqs. (10) and (11), the latter with [the signs that Eqs. (8) and (9) give](docs/methodology/eq11_sign_correction.md)"
   else
     "the import side only, Eq. (10)"
   quick_note <- if (isTRUE(meta$quick)) ", a short run that no release should rest on" else ""

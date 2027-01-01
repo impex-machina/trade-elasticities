@@ -314,7 +314,7 @@ departs from the two papers. [`docs/methodology/README.md`](docs/methodology/REA
 notes behind it and the simulations.
 
 The equations are checked against the model's supply and demand curves, Eqs. (5)–(6) and
-(8)–(9) of Soderbery (2018), by `validation/stage2_structural_dgp.R`. All tests passed on 2026-10-13 (commit `1e5d5ac`, seed 20260717): the import and the export side, Eqs. (10) and (11), the latter with [the signs corrected](docs/methodology/eq11_sign_correction.md). On export values, the form used since v0.11.0, the export side holds (its residual at the truth is at most 0.4% of the outcome); in shares, the form of the printed Eq. (8), it misses by up to 10.0% when γ_I ≠ γ_V.
+(8)–(9) of Soderbery (2018), by `validation/stage2_structural_dgp.R`. All tests passed on 2026-10-13 (commit `1e5d5ac`, seed 20260717): the import and the export side, Eqs. (10) and (11), the latter with [the signs that Eqs. (8) and (9) give](docs/methodology/eq11_sign_correction.md). On export values, the form used since v0.11.0, the export side holds (its residual at the truth is at most 0.4% of the outcome); in shares, the form of the printed Eq. (8), it misses by up to 10.0% when γ_I ≠ γ_V.
 
 ## Replication setup
 

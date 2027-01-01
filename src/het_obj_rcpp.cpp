@@ -91,12 +91,11 @@ double het_obj_rcpp(NumericVector d,
     double inv_1pgI = 1.0 / (1.0 + gam_I);
     double inv_1pgV = 1.0 / (1.0 + gam_V);
 
-    // G1 FIX (v0.4.1): printed Eq. (11) x5/x6 signs are wrong -- the product
-    // of the paper's own Eq. (8) and Eq. (9) residuals yields these two
-    // coefficients NEGATED (all seven others and the stated error term match
-    // exactly). s56 = -1.0 applies the correction; paper_exact_eq11 = true
-    // reproduces the printed (v0.4.0) behaviour.
-    // See docs/methodology/eq11_sign_correction.md.
+    // G1 FIX (v0.4.1): x5 and x6 have the signs that the product of the paper's
+    // Eq. (8) and Eq. (9) residuals gives. The printed Eq. (11) has the opposite
+    // ones; its seven other coefficients and its error term come out as printed.
+    // s56 = -1.0 gives the derived signs, paper_exact_eq11 = true the printed ones
+    // (v0.4.0). See docs/methodology/eq11_sign_correction.md.
     const double s56 = paper_exact_eq11 ? 1.0 : -1.0;
 
     double pred = (gam_I * inv_1pgI / sm1)                                         * exp_X(m, 0) +

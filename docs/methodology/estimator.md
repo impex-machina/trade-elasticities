@@ -129,7 +129,8 @@ $$q = (\Delta\ln p_I - g_I \Delta\ln x_I) - (\Delta\ln p_V - g_V \Delta\ln x_V),
 
 $$d = \big(\Delta\ln x_I + (\sigma-1)\Delta\ln p_I\big) - \big(\Delta\ln x_V + (\sigma_V-1)\Delta\ln p_V\big), \qquad r_m = \frac{E_w[q d]}{\sigma-1} .$$
 
-This is his Eq. (11), with two signs corrected and values in the place of shares (section 10).
+This is his Eq. (11), with two signs as the product gives them and values in the place of shares
+(section 10).
 $\gamma_V$ is the exporter's own γ in $V$, from the pass before. The average is over the years that are
 usable in both markets, one at least, with the weights of $I$. The reference exporter has such an
 equation too.
@@ -300,8 +301,8 @@ point; [`../own_data.md`](../own_data.md) says how to set them again.
 
 From **Soderbery (2018)**:
 
-1. Two of the nine terms of his Eq. (11) have the opposite sign here. As printed the equation does
-   not follow from his Eqs. (8) and (9) ([`eq11_sign_correction.md`](eq11_sign_correction.md)).
+1. Two of the nine terms of his Eq. (11) have the opposite sign here, the one that the product of his
+   Eqs. (8) and (9) gives ([`eq11_sign_correction.md`](eq11_sign_correction.md)).
 2. The export side is on values, not on the shares of his Eq. (8). The supply line of section 2
    holds on values. On shares it misses a term with the exporter's total sales
    (`docs/results/known_truth_eq11.md`).
