@@ -8,8 +8,8 @@ title: "trade-elasticities"
 abstract: "Trade elasticities by HS4 product, importer and exporter, estimated from CEPII BACI (HS92, 1995-2024) after Soderbery (2018) and Grant and Soderbery (2024)."
 authors:
   - name: "impex-machina"
-version: v0.17.1
-date-released: 2026-12-31
+version: v0.17.2
+date-released: 2027-01-01
 license: MIT
 repository-code: "https://github.com/impex-machina/trade-elasticities"
 keywords:

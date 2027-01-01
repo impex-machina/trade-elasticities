@@ -1,0 +1,121 @@
+{
+  "meta": {
+    "date": "2026-12-31",
+    "timestamp": "2026-12-31 23:46:27 UTC",
+    "git_rev": "ffbfbc1",
+    "release": "v0.17.0",
+    "seed": "20260926",
+    "share": 0.02,
+    "r": "R 4.6.0 on Windows",
+    "minutes": {
+      "stage1": 20,
+      "stage2": 19
+    },
+    "products_published": 1240,
+    "passes": 7
+  },
+  "products": ["0803", "2201", "2202", "2812", "2817", "2901", "2905", "2917", "3201", "3307", "3404", "4302", "4504", "5209", "5303", "5404", "5702", "5705", "7321", "7325", "8432", "8433", "9018", "9109", "9111"],
+  "says": "AS PUBLISHED",
+  "tables": {
+    "stage1": {
+      "rows": 5721,
+      "only_again": 0,
+      "only_published": 0,
+      "columns": [
+        {
+          "column": "sigma",
+          "values": 4029,
+          "within_0.1pct": 1,
+          "within_1pct": 1,
+          "p99": 1.56837473e-08,
+          "max": 1.52498298e-07
+        },
+        {
+          "column": "gamma",
+          "values": 3699,
+          "within_0.1pct": 1,
+          "within_1pct": 1,
+          "p99": 8.82389546e-14,
+          "max": 1.18157908e-07
+        }
+      ]
+    },
+    "stage2a": {
+      "rows": 8958,
+      "only_again": 0,
+      "only_published": 0,
+      "columns": [
+        {
+          "column": "gamma",
+          "values": 8958,
+          "within_0.1pct": 1,
+          "within_1pct": 1,
+          "p99": 3.54349144e-11,
+          "max": 4.84633827e-09
+        }
+      ]
+    },
+    "stage2b_main": {
+      "rows": 153701,
+      "only_again": 0,
+      "only_published": 0,
+      "columns": [
+        {
+          "column": "substitution_elasticity",
+          "values": 153701,
+          "within_0.1pct": 0.96515312,
+          "within_1pct": 1,
+          "p99": 0.00612386,
+          "max": 0.00612386
+        },
+        {
+          "column": "demand_elasticity",
+          "values": 153701,
+          "within_0.1pct": 0.96528324,
+          "within_1pct": 1,
+          "p99": 0.00602429,
+          "max": 0.00612385
+        },
+        {
+          "column": "import_share",
+          "values": 153701,
+          "within_0.1pct": 1,
+          "within_1pct": 1,
+          "p99": 0,
+          "max": 0
+        }
+      ]
+    },
+    "stage2b_supply": {
+      "rows": 153701,
+      "only_again": 0,
+      "only_published": 0,
+      "columns": [
+        {
+          "column": "gamma",
+          "values": 153701,
+          "within_0.1pct": 1,
+          "within_1pct": 1,
+          "p99": 1.69655702e-07,
+          "max": 0.00006163
+        },
+        {
+          "column": "gamma_se",
+          "values": 82153,
+          "within_0.1pct": 0.99997566,
+          "within_1pct": 0.99997566,
+          "p99": 1.78403199e-06,
+          "max": "Inf"
+        },
+        {
+          "column": "opt_tariff",
+          "values": 148890,
+          "within_0.1pct": 0.99435153,
+          "within_1pct": 1,
+          "p99": 0.00038712,
+          "max": 0.00319671
+        }
+      ]
+    }
+  }
+}

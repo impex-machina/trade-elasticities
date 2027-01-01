@@ -6,7 +6,7 @@ following Soderbery (2018) with the Grant & Soderbery (2024) HLIML
 estimator for Stage 1.
 
 **Status:** Pre-publication. Every number on this page and every data file can be made again:
-[`docs/replication.md`](docs/replication.md) says how.
+[`docs/replication.md`](docs/replication.md) says how. That has been done for the estimates of 25 products and for 28 records from BACI behind this page, the documents and the paper's tables. The estimates came out as published and 27 of the records as before; the [list](docs/results/second_run.md) says what moved in the other, and why.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey.svg)](#license)
@@ -143,11 +143,11 @@ the papers whose method it is (Soderbery 2018, Grant and Soderbery 2024; see
 If you use the code, a measurement, a table or a figure, please cite this repository as well
 ([`CITATION.cff`](CITATION.cff)):
 
-> impex-machina (2026). *trade-elasticities*, v0.17.1 [Computer software].
+> impex-machina (2027). *trade-elasticities*, v0.17.2 [Computer software].
 > GitHub. https://github.com/impex-machina/trade-elasticities
 
 Data and code are numbered apart. v0.17.0 is the current release of the estimates;
-v0.17.1 is that of the code and documents, with the replication guide, the codebook, the
+v0.17.2 is that of the code and documents, with the replication guide, the codebook, the
 measurements, and the tables and figures made from those estimates.
 
 ## What you can do with this repo

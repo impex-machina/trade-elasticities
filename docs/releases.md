@@ -19,12 +19,21 @@ current numbers moves here, to the top of the list.
 
 ## Releases of the code alone
 
+- **v0.17.2**, 2027-01-01. The estimates and all published files are those of v0.17.0. New since
+  v0.17.1: the records on BACI and the estimates of 25 products made a second time
+  ([`results/second_run.md`](results/second_run.md)) with the scripts that do it, a statement on the use
+  of AI with wording for a paper ([`ai_use.md`](ai_use.md)), and a clearer note on the two signs in
+  Eq. (11) ([`methodology/eq11_sign_correction.md`](methodology/eq11_sign_correction.md)). One record
+  changed, `price_response_census_v0161`: it had been made before its script was improved, and the one
+  from the second run has taken its place. 22 numbers in its part on single products differ; what the
+  documents and tables quote from that part stays the same at the digits given. Cite this release for
+  the code, and v0.17.0 for the data.
 - **v0.17.1**, 2026-12-31. The estimates and all published files are those of v0.17.0. New since that
   tag: how to make every number and file again ([`replication.md`](replication.md)), the estimator
   from start to end ([`methodology/estimator.md`](methodology/estimator.md)), a description of every
   column ([`codebook.md`](codebook.md)), the tables and figures for a paper ([`../paper/`](../paper)),
   the method on other data ([`own_data.md`](own_data.md)), and a check of any table of elasticities
-  against prices. Cite this release for the code, and v0.17.0 for the data. Records and notes that
+  against prices. Records and notes that
   were superseded before it are only in the tag `v0.17.0`. On the hub the tag `v0.17.0` was moved to the
   commit that has this release's card and the same files; until then it showed the card of v0.16.1.
 

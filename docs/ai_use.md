@@ -7,7 +7,7 @@ rests on this repository, and section 5 says which journal asks for what.
 ## 1. In short
 
 - **The tool.** Claude, a large language model made by Anthropic, in the versions that were current
-  from spring to December 2026. The last two were Claude Opus 5.5 and Claude Opus 5.6.
+  from spring 2026 to January 2027. The last two were Claude Opus 5.5 and Claude Opus 5.6.
 - **What it was used for.** Writing and changing most of the code and of the documentation, looking
   for errors, proposing tests and ways to measure, and running simulations.
 - **What it was not used for.** The model supplied no data and no results of its own. Every number in
@@ -67,9 +67,9 @@ of the code and the numbers that the paper uses.
 > Claude Opus 5.6). It also ran simulations and drafted the documentation. The author[s] chose the
 > question, the data and the method, decided on every change to the programs, and ran the estimation
 > and the measurements on the trade data. The model supplied no data and no results of its own: every
-> number comes from the published programs (impex-machina 2026), run on public data or on trade that
+> number comes from the published programs (impex-machina 2027), run on public data or on trade that
 > they simulate, and the figures are drawn from these numbers by code. The programs were checked on
-> simulated trade with known elasticities, and [the main results were] made a second time. The
+> simulated trade with known elasticities, and the main results were made a second time. The
 > repository has a full account in `docs/ai_use.md`.
 
 **Before the references.** The heading is Elsevier's; where a journal has no such section, the text

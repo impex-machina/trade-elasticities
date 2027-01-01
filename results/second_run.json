@@ -1,0 +1,480 @@
+{
+  "meta": {
+    "git_rev": "e1d5991",
+    "timestamp": "2027-01-01 07:58:31 UTC",
+    "r": "R 4.6.0 on Windows",
+    "release": "v0.17.0"
+  },
+  "steps": [
+    {
+      "id": "products",
+      "what": "the published rows of 25 products, from BACI's yearly files",
+      "date": "2026-12-31",
+      "minutes": 39.2936,
+      "git_rev": "ffbfbc1"
+    },
+    {
+      "id": "prices",
+      "what": "whether prices answer to demand",
+      "date": "2026-12-31",
+      "minutes": 19.6237,
+      "git_rev": "ffbfbc1"
+    },
+    {
+      "id": "supply",
+      "what": "whether exporters have one supply curve",
+      "date": "2026-12-31",
+      "minutes": 14.1167,
+      "git_rev": "ffbfbc1"
+    },
+    {
+      "id": "sigma",
+      "what": "sigma from exporters' prices",
+      "date": "2026-12-31",
+      "minutes": 9.3936,
+      "git_rev": "ffbfbc1"
+    },
+    {
+      "id": "lines",
+      "what": "sigma by HS6 line",
+      "date": "2026-12-31",
+      "minutes": 7.1008,
+      "git_rev": "ffbfbc1"
+    },
+    {
+      "id": "years",
+      "what": "elasticities by year",
+      "date": "2026-12-31",
+      "minutes": 3.5363,
+      "git_rev": "ffbfbc1"
+    },
+    {
+      "id": "tables",
+      "what": "percentiles, tails and shrinkage of the published tables",
+      "date": "2026-12-31",
+      "minutes": 3.9539,
+      "git_rev": "ffbfbc1"
+    },
+    {
+      "id": "summaries",
+      "what": "the summaries that README and exhibits quote",
+      "date": "2026-12-31",
+      "minutes": 0.5313,
+      "git_rev": "ffbfbc1"
+    },
+    {
+      "id": "passes",
+      "what": "the last passes of the published run",
+      "date": "2027-01-01",
+      "minutes": 0.3025,
+      "git_rev": "e1d5991"
+    },
+    {
+      "id": "tariffs",
+      "what": "optimal tariffs at the supply that prices show",
+      "date": "2026-12-31",
+      "minutes": 0.4254,
+      "git_rev": "ffbfbc1"
+    },
+    {
+      "id": "order",
+      "what": "which order of the products goes with trade",
+      "date": "2026-12-31",
+      "minutes": 0.1149,
+      "git_rev": "ffbfbc1"
+    },
+    {
+      "id": "outside",
+      "what": "the order of the products beside CEPII's and Rauch's",
+      "date": "2026-12-31",
+      "minutes": 0.4874,
+      "git_rev": "ae38e32"
+    },
+    {
+      "id": "halves",
+      "what": "seven runs on 2% of the products",
+      "date": "2026-12-31",
+      "minutes": 96.4134,
+      "git_rev": "ae38e32"
+    }
+  ],
+  "products": {
+    "meta": {
+      "date": "2026-12-31",
+      "timestamp": "2026-12-31 23:46:27 UTC",
+      "git_rev": "ffbfbc1",
+      "release": "v0.17.0",
+      "seed": "20260926",
+      "share": 0.02,
+      "r": "R 4.6.0 on Windows",
+      "minutes": {
+        "stage1": 20,
+        "stage2": 19
+      },
+      "products_published": 1240,
+      "passes": 7
+    },
+    "products": [
+      "0803",
+      "2201",
+      "2202",
+      "2812",
+      "2817",
+      "2901",
+      "2905",
+      "2917",
+      "3201",
+      "3307",
+      "3404",
+      "4302",
+      "4504",
+      "5209",
+      "5303",
+      "5404",
+      "5702",
+      "5705",
+      "7321",
+      "7325",
+      "8432",
+      "8433",
+      "9018",
+      "9109",
+      "9111"
+    ],
+    "says": "AS PUBLISHED",
+    "tables": {
+      "stage1": {
+        "rows": 5721,
+        "only_again": 0,
+        "only_published": 0,
+        "columns": [
+          {
+            "column": "sigma",
+            "values": 4029,
+            "within_0.1pct": 1,
+            "within_1pct": 1,
+            "p99": 1.56837473e-08,
+            "max": 1.52498298e-07
+          },
+          {
+            "column": "gamma",
+            "values": 3699,
+            "within_0.1pct": 1,
+            "within_1pct": 1,
+            "p99": 8.82389546e-14,
+            "max": 1.18157908e-07
+          }
+        ]
+      },
+      "stage2a": {
+        "rows": 8958,
+        "only_again": 0,
+        "only_published": 0,
+        "columns": [
+          {
+            "column": "gamma",
+            "values": 8958,
+            "within_0.1pct": 1,
+            "within_1pct": 1,
+            "p99": 3.54349144e-11,
+            "max": 4.84633827e-09
+          }
+        ]
+      },
+      "stage2b_main": {
+        "rows": 153701,
+        "only_again": 0,
+        "only_published": 0,
+        "columns": [
+          {
+            "column": "substitution_elasticity",
+            "values": 153701,
+            "within_0.1pct": 0.96515312,
+            "within_1pct": 1,
+            "p99": 0.00612386,
+            "max": 0.00612386
+          },
+          {
+            "column": "demand_elasticity",
+            "values": 153701,
+            "within_0.1pct": 0.96528324,
+            "within_1pct": 1,
+            "p99": 0.00602429,
+            "max": 0.00612385
+          },
+          {
+            "column": "import_share",
+            "values": 153701,
+            "within_0.1pct": 1,
+            "within_1pct": 1,
+            "p99": 0,
+            "max": 0
+          }
+        ]
+      },
+      "stage2b_supply": {
+        "rows": 153701,
+        "only_again": 0,
+        "only_published": 0,
+        "columns": [
+          {
+            "column": "gamma",
+            "values": 153701,
+            "within_0.1pct": 1,
+            "within_1pct": 1,
+            "p99": 1.69655702e-07,
+            "max": 0.00006163
+          },
+          {
+            "column": "gamma_se",
+            "values": 82153,
+            "within_0.1pct": 0.99997566,
+            "within_1pct": 0.99997566,
+            "p99": 1.78403199e-06,
+            "max": "Inf"
+          },
+          {
+            "column": "opt_tariff",
+            "values": 148890,
+            "within_0.1pct": 0.99435153,
+            "within_1pct": 1,
+            "p99": 0.00038712,
+            "max": 0.00319671
+          }
+        ]
+      }
+    }
+  },
+  "records": [
+    {
+      "record": "price_response_census_v0161",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 6988,
+      "moved": 22,
+      "parts": [
+        "products[1]",
+        "products[3]",
+        "by_product[165]",
+        "products[2]"
+      ],
+      "furthest": [
+        {
+          "at": "products[1]$mean",
+          "old": "nothing",
+          "new": "0.01749068"
+        },
+        {
+          "at": "products[1]$mean_se",
+          "old": "nothing",
+          "new": "0.00402222"
+        },
+        {
+          "at": "products[1]$sd",
+          "old": "nothing",
+          "new": "0.07188489"
+        },
+        {
+          "at": "products[3]$mean",
+          "old": "nothing",
+          "new": "-0.00370095"
+        },
+        {
+          "at": "products[3]$mean_se",
+          "old": "nothing",
+          "new": "0.00308177"
+        }
+      ],
+      "note": "All of them are in its part on single products. The committed record had been made before its script left products with fewer than ten importers out there; the one made now has taken its place. What the documents and tables quote from that part stays the same at the digits given"
+    },
+    {
+      "record": "exporter_supply_census_v0161",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 5313,
+      "moved": 0
+    },
+    {
+      "record": "sigma_exporter_prices_census_v0170",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 15140,
+      "moved": 0
+    },
+    {
+      "record": "sigma_line_census_v0170",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 25175,
+      "moved": 0
+    },
+    {
+      "record": "demand_by_year",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 469,
+      "moved": 0
+    },
+    {
+      "record": "elasticities_census_v0170",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 79,
+      "moved": 0
+    },
+    {
+      "record": "tail_trim_census_v0170",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 36,
+      "moved": 0
+    },
+    {
+      "record": "stage2_shrinkage_census_v0170",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 162,
+      "moved": 0
+    },
+    {
+      "record": "stage2b_convergence_census_v0170",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 31,
+      "moved": 0
+    },
+    {
+      "record": "sigma_fallback_hierarchy_census_v0170",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 51,
+      "moved": 0
+    },
+    {
+      "record": "pole_na_se_census_v0170",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 28,
+      "moved": 0
+    },
+    {
+      "record": "stage2a_handoff_census_v0170",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 19,
+      "moved": 0
+    },
+    {
+      "record": "stage1_summary",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 76,
+      "moved": 0
+    },
+    {
+      "record": "stage2b_summary",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 137,
+      "moved": 0
+    },
+    {
+      "record": "pillar2_summary",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 277,
+      "moved": 0
+    },
+    {
+      "record": "pillar3_summary",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 195,
+      "moved": 0
+    },
+    {
+      "record": "bootstrap_se_summary",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 39,
+      "moved": 0
+    },
+    {
+      "record": "sigma_update_sensitivity_census_v0160",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 89,
+      "moved": 0
+    },
+    {
+      "record": "optimal_tariff_at_prices_v0170",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 35,
+      "moved": 0
+    },
+    {
+      "record": "sigma_order_own",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 25,
+      "moved": 0
+    },
+    {
+      "record": "sigma_order_census",
+      "made": true,
+      "tolerance": 0.001,
+      "values": 90,
+      "moved": 0
+    },
+    {
+      "record": "product_window_census",
+      "made": true,
+      "tolerance": 0.01,
+      "values": 25,
+      "moved": 0
+    },
+    {
+      "record": "product_summary_census",
+      "made": true,
+      "tolerance": 0.01,
+      "values": 50,
+      "moved": 0
+    },
+    {
+      "record": "stage2_reliability_v0160_cfg",
+      "made": true,
+      "tolerance": 0.01,
+      "values": 17,
+      "moved": 0
+    },
+    {
+      "record": "sigma_product_census_0180",
+      "made": true,
+      "tolerance": 0.01,
+      "values": 167,
+      "moved": 0
+    },
+    {
+      "record": "sigma_update_sensitivity_census_0181",
+      "made": true,
+      "tolerance": 0.01,
+      "values": 131,
+      "moved": 0
+    },
+    {
+      "record": "sigma_window_census_v0110",
+      "made": true,
+      "tolerance": 0.01,
+      "values": 32,
+      "moved": 0
+    },
+    {
+      "record": "sigma_eb_period_census_v0110",
+      "made": true,
+      "tolerance": 0.01,
+      "values": 34,
+      "moved": 0
+    }
+  ]
+}

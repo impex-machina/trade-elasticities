@@ -13,7 +13,8 @@
 #      it leaves out;
 #   3. README has a sentence on it, made of its record, and cites the code with the
 #      year of CITATION.cff;
-#   4. a price record made since patch 0193 has all of its rows.
+#   4. a price record made since patch 0193 has all of its rows, and the one for three
+#      years agrees with the products' own entries and with the log.
 # ============================================================================
 
 .s4_root <- function() dirname(locate_source_dir())
@@ -95,4 +96,7 @@ test_that("the code is cited with the year of its release, everywhere", {
 test_that("a price record made since patch 0193 has all of its rows", {
   skip_if_not_installed("jsonlite"); z <- .s4_js("price_response_census_v0161.json"); md <- .s4_rd("docs", "results", "price_response_census_v0161.md"); again <- file.exists(file.path(.s4_root(), "results", "second_run.json")); if (again) expect_identical(z$meta$min_importers, 10L)          # the one of the second run has taken the first one's place
   expect_identical(vapply(z$products, function(x) x$lag, 0L), c(1L, 3L, 5L)); rows <- grep("^[|] [135] years? [|] .* of 1,240 [|]", md, value = TRUE); expect_length(rows, 3L); if (!is.null(z$meta$min_importers)) { for (x in z$products) expect_true(all(vapply(x, is.numeric, NA)), info = x$lag); expect_false(any(grepl("--|too few", rows))) }
+  # the row for three years is what the products' own entries give, and the log quotes it
+  m <- z$products[[2L]]; expect_length(z$by_product, m$products); two <- Filter(function(x) is.numeric(x$early) && is.numeric(x$late), z$by_product); expect_length(two, m$halves_products); get <- function(k) vapply(two, `[[`, 0, k); expect_equal(stats::cor(get("early"), get("late"), method = "spearman"), m$halves, tolerance = 1e-6); expect_equal(stats::median(vapply(z$by_product, `[[`, 0, "response")), m$median, tolerance = 1e-6)
+  f <- function(k) formatC(m[[k]], digits = 2L, format = "f"); expect_true(grepl(sprintf("come back in the other half of the years at %s (%s to %s), so they are no candidate for ordering products, and go with the published gammas at %s (%s to %s)", f("halves"), f("halves_lo"), f("halves_hi"), f("with_published"), f("with_published_lo"), f("with_published_hi")), paste(.s4_rd("docs", "measurement_log.md"), collapse = "\n"), fixed = TRUE))
 })

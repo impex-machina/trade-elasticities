@@ -300,7 +300,10 @@ mentions, and two records that need the tables of earlier releases: `country_tab
 
 <!-- second run, entry: written by scripts/second_run.R -->
 
-Its record will stand here once it has been made.
+| Record | What it says |
+|---|---|
+| `second_run` | how far each record came out from the committed one |
+| `products_again` | the same for the published rows of 25 products |
 
 <!-- end of the entry -->
 
@@ -324,7 +327,39 @@ the test suite (`tests/testthat/test-runner-e2e-smoke.R`).
 
 <!-- second run: written by scripts/second_run.R -->
 
-The records on BACI have not been made a second time. `scripts/second_run.R` does it (section 3.7).
+On BACI 27 of 28 records came out the same; the table says what moved in the other, and why. From 2026-12-31 to 2027-01-01 these were made again on the author's PC ([`results/second_run.md`](results/second_run.md)):
+
+| Made again | Result |
+|---|---|
+| published rows of 25 products, from BACI's yearly files | as published: 25 products, 862,533 values in 9 columns of the four tables; 98.66% within 0.1%, all but a few within 1% |
+| `price_response_census_v0161` | 22 of 6,988 values moved by more than 0.1%. All of them are in its part on single products. The committed record had been made before its script left products with fewer than ten importers out there; the one made now has taken its place. What the documents and tables quote from that part stays the same at the digits given |
+| `exporter_supply_census_v0161` | all 5,313 values agree |
+| `sigma_exporter_prices_census_v0170` | all 15,140 values agree |
+| `sigma_line_census_v0170` | all 25,175 values agree |
+| `demand_by_year` | all 469 values agree |
+| `elasticities_census_v0170` | all 79 values agree |
+| `tail_trim_census_v0170` | all 36 values agree |
+| `stage2_shrinkage_census_v0170` | all 162 values agree |
+| `stage2b_convergence_census_v0170` | all 31 values agree |
+| `sigma_fallback_hierarchy_census_v0170` | all 51 values agree |
+| `pole_na_se_census_v0170` | all 28 values agree |
+| `stage2a_handoff_census_v0170` | all 19 values agree |
+| `stage1_summary` | all 76 values agree |
+| `stage2b_summary` | all 137 values agree |
+| `pillar2_summary` | all 277 values agree |
+| `pillar3_summary` | all 195 values agree |
+| `bootstrap_se_summary` | all 39 values agree |
+| `sigma_update_sensitivity_census_v0160` | all 89 values agree |
+| `optimal_tariff_at_prices_v0170` | all 35 values agree |
+| `sigma_order_own` | all 25 values agree |
+| `sigma_order_census` | all 90 values agree |
+| `product_window_census` | all 25 values agree, within 1% |
+| `product_summary_census` | all 50 values agree, within 1% |
+| `stage2_reliability_v0160_cfg` | all 17 values agree, within 1% |
+| `sigma_product_census_0180` | all 167 values agree, within 1% |
+| `sigma_update_sensitivity_census_0181` | all 131 values agree, within 1% |
+| `sigma_window_census_v0110` | all 32 values agree, within 1% |
+| `sigma_eb_period_census_v0110` | all 34 values agree, within 1% |
 
 <!-- end of the second run -->
 

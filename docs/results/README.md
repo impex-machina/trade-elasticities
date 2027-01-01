@@ -96,6 +96,14 @@ that one. Records that later ones replaced are in the tag `v0.17.0`
 | [`known_truth_stage2`](known_truth_stage2.md), [`known_truth_structured`](known_truth_structured.md), [`known_truth_ridge`](known_truth_ridge.md), [`known_truth_eb`](known_truth_eb.md) | What v0.11 recovered: by the size of the shocks, by what products differ in, with other ridges |
 
 <!-- second run, records: written by scripts/second_run.R -->
+
+## Made a second time
+
+| Record | Question |
+|---|---|
+| [`second_run`](second_run.md) | Do the records on BACI come out the same a second time? |
+| [`products_again`](products_again.md) | And the published rows of 25 products, from BACI's yearly files? |
+
 <!-- end of the records -->
 
 Two tables come with the records: `release_preview_v0160.csv`, each product's σ, γ and tariff in v0.15.0 and in v0.16.0,

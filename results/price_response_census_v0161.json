@@ -2,11 +2,13 @@
   "meta": {
     "script": "analysis/price_response_census.R",
     "release": "v0.16.1",
-    "published": "v0.16.1's",
-    "raw": "early",
-    "git_rev": "e12ab61",
-    "timestamp": "2026-12-28 21:36:15 EST",
-    "minutes": 39.3
+    "stage2b_sha256": "1964130d738572b5a89ca61412ccc5ccedbeddf7b73ce6e6808990bf33ab478f",
+    "published": "v0.17.0's",
+    "raw": "stage1",
+    "min_importers": 10,
+    "git_rev": "ffbfbc1",
+    "timestamp": "2026-12-31 19:06:04 EST",
+    "minutes": 19.6
   },
   "pairs": [
     {
@@ -405,21 +407,21 @@
   "products": [
     {
       "lag": 1,
-      "products": 676,
+      "products": 675,
       "of": 1240,
-      "median": 0.01550875,
-      "implied": 0.45035622,
-      "mean": null,
-      "mean_se": null,
-      "sd": null,
-      "real": 0.56738068,
+      "median": 0.0155571,
+      "implied": 0.45033502,
+      "mean": 0.01749068,
+      "mean_se": 0.00402222,
+      "sd": 0.07188489,
+      "real": 0.55414742,
       "halves": 0.34350218,
       "halves_lo": 0.21286235,
       "halves_hi": 0.46418751,
       "halves_products": 214,
-      "with_published": 0.33025897,
-      "with_published_lo": 0.25833214,
-      "with_published_hi": 0.39611112
+      "with_published": 0.33041471,
+      "with_published_lo": 0.26214039,
+      "with_published_hi": 0.39834804
     },
     {
       "lag": 3,
@@ -431,31 +433,31 @@
       "mean_se": 0.00325434,
       "sd": 0.0777859,
       "real": 0.70005194,
-      "halves": 0.48025797,
-      "halves_lo": 0.40179519,
-      "halves_hi": 0.54969841,
-      "halves_products": 463,
+      "halves": 0.48061014,
+      "halves_lo": 0.40055709,
+      "halves_hi": 0.55357772,
+      "halves_products": 462,
       "with_published": 0.39083856,
       "with_published_lo": 0.33187729,
       "with_published_hi": 0.44606471
     },
     {
       "lag": 5,
-      "products": 1003,
+      "products": 1001,
       "of": 1240,
-      "median": -0.0085345,
+      "median": -0.00872048,
       "implied": 0.43165968,
-      "mean": null,
-      "mean_se": null,
-      "sd": null,
-      "real": 0.95470902,
+      "mean": -0.00370095,
+      "mean_se": 0.00308177,
+      "sd": 0.07828339,
+      "real": 0.73244211,
       "halves": 0.44937652,
       "halves_lo": 0.37067521,
       "halves_hi": 0.52477863,
       "halves_products": 481,
-      "with_published": 0.37396569,
-      "with_published_lo": 0.31698133,
-      "with_published_hi": 0.4307323
+      "with_published": 0.37684554,
+      "with_published_lo": 0.31896606,
+      "with_published_hi": 0.43277295
     }
   ],
   "by_product": [
@@ -1940,8 +1942,8 @@
       "response": -0.02933133,
       "se": 0.05562192,
       "first": 9.01158087,
-      "early": -0.47548124,
-      "late": -0.03751209,
+      "early": null,
+      "late": null,
       "implied": 0.36607289
     },
     {
